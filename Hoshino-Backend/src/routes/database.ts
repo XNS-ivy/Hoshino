@@ -51,11 +51,13 @@ export const databaseRoutes = new Elysia({ prefix: "/api/database" })
 					cleanMediaBloat: body.cleanMediaBloat,
 					autoCleanLogsEnabled: body.autoCleanLogsEnabled,
 					logRetentionDays: body.logRetentionDays,
+					autoPruneAnalyticsEnabled: body.autoPruneAnalyticsEnabled,
+					analyticsRetentionDays: body.analyticsRetentionDays,
 				})
 				return {
 					success: true,
 					data: updated,
-					message: "Database and log retention settings updated successfully",
+					message: "Database, log, and analytics retention settings updated successfully",
 				}
 			} catch (error) {
 				set.status = 500
@@ -73,6 +75,8 @@ export const databaseRoutes = new Elysia({ prefix: "/api/database" })
 				cleanMediaBloat: t.Optional(t.Boolean()),
 				autoCleanLogsEnabled: t.Optional(t.Boolean()),
 				logRetentionDays: t.Optional(t.Number()),
+				autoPruneAnalyticsEnabled: t.Optional(t.Boolean()),
+				analyticsRetentionDays: t.Optional(t.Number()),
 			}),
 		},
 	)

@@ -406,9 +406,75 @@ export async function initAuthDatabase(): Promise<void> {
 		await sql`CREATE INDEX IF NOT EXISTS idx_crash_events_issue_occurred ON public.crash_events(issue_id, occurred_at DESC);`
 		await sql`CREATE INDEX IF NOT EXISTS idx_crash_events_occurred_at ON public.crash_events(occurred_at DESC);`
 
+		// 21. Create Self-Hosted Analytics tables (Firebase Analytics alternative)
+		await sql`
+			CREATE TABLE IF NOT EXISTS public.analytics_apps (
+				app_id VARCHAR(100) PRIMARY KEY,
+				name VARCHAR(255) NOT NULL,
+				platform VARCHAR(30) NOT NULL DEFAULT 'external',
+				api_key VARCHAR(128) UNIQUE NOT NULL,
+				is_active BOOLEAN NOT NULL DEFAULT true,
+				created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+				updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+			);
+		`
+		await sql`
+			INSERT INTO public.analytics_apps (app_id, name, platform, api_key, is_active)
+			VALUES ('hoshino-internal', 'Hoshino Platform (Internal)', 'internal', 'hsh_internal_default', true)
+			ON CONFLICT (app_id) DO NOTHING;
+		`
+
+		await sql`
+			CREATE TABLE IF NOT EXISTS public.analytics_events (
+				id BIGSERIAL PRIMARY KEY,
+				app_id VARCHAR(100) NOT NULL DEFAULT 'hoshino-internal',
+				event_name VARCHAR(120) NOT NULL,
+				category VARCHAR(50) NOT NULL DEFAULT 'custom',
+				platform VARCHAR(30) NOT NULL DEFAULT 'backend',
+				agent_id VARCHAR(255),
+				user_id VARCHAR(255),
+				session_id VARCHAR(120),
+				chat_jid VARCHAR(255),
+				duration_ms DOUBLE PRECISION,
+				value DOUBLE PRECISION,
+				params JSONB NOT NULL DEFAULT '{}'::jsonb,
+				device_info JSONB NOT NULL DEFAULT '{}'::jsonb,
+				occurred_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+			);
+		`
+		await sql`CREATE INDEX IF NOT EXISTS idx_analytics_events_occurred_at ON public.analytics_events(occurred_at DESC);`
+		await sql`CREATE INDEX IF NOT EXISTS idx_analytics_events_app_time ON public.analytics_events(app_id, occurred_at DESC);`
+		await sql`CREATE INDEX IF NOT EXISTS idx_analytics_events_name_time ON public.analytics_events(event_name, occurred_at DESC);`
+		await sql`CREATE INDEX IF NOT EXISTS idx_analytics_events_agent_time ON public.analytics_events(agent_id, occurred_at DESC);`
+		await sql`CREATE INDEX IF NOT EXISTS idx_analytics_events_platform_time ON public.analytics_events(platform, occurred_at DESC);`
+		await sql`CREATE INDEX IF NOT EXISTS idx_analytics_events_user_time ON public.analytics_events(user_id, occurred_at DESC);`
+		await sql`CREATE INDEX IF NOT EXISTS idx_analytics_events_category_time ON public.analytics_events(category, occurred_at DESC);`
+
+		await sql`
+			CREATE TABLE IF NOT EXISTS public.analytics_users (
+				app_id VARCHAR(100) NOT NULL DEFAULT 'hoshino-internal',
+				platform VARCHAR(30) NOT NULL,
+				user_id VARCHAR(255) NOT NULL,
+				display_name VARCHAR(255),
+				last_agent_id VARCHAR(255),
+				first_seen_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				last_seen_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				total_events BIGINT NOT NULL DEFAULT 1,
+				total_sessions INT NOT NULL DEFAULT 1,
+				user_properties JSONB NOT NULL DEFAULT '{}'::jsonb,
+				PRIMARY KEY (app_id, platform, user_id)
+			);
+		`
+		await sql`CREATE INDEX IF NOT EXISTS idx_analytics_users_last_seen ON public.analytics_users(last_seen_at DESC);`
+		await sql`CREATE INDEX IF NOT EXISTS idx_analytics_users_first_seen ON public.analytics_users(first_seen_at DESC);`
+
+		// 21b. Extend database_settings with analytics retention columns
+		await sql`ALTER TABLE public.database_settings ADD COLUMN IF NOT EXISTS auto_prune_analytics_enabled BOOLEAN DEFAULT true;`
+		await sql`ALTER TABLE public.database_settings ADD COLUMN IF NOT EXISTS analytics_retention_days INT DEFAULT 30;`
+
 		logger.system(
 			"/utils/db.ts",
-			"PostgreSQL auth schema, agents, chats, messages, gacha, momotalk, database_settings, and crashlytics tables initialized successfully",
+			"PostgreSQL auth schema, agents, chats, messages, gacha, momotalk, database_settings, crashlytics, and analytics tables initialized successfully",
 		)
 	} catch (error) {
 		logger.error("/utils/db.ts", `Failed to initialize auth schema: ${error}`)

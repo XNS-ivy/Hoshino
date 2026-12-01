@@ -5,15 +5,18 @@ import { AgentGrid } from "../components/dashboard/AgentGrid"
 import { MetricsSummary } from "../components/dashboard/MetricsSummary"
 import { Navbar } from "../components/dashboard/Navbar"
 import { AuthModal } from "../components/modals/AuthModal"
+import { AnalyticsModal } from "../components/modals/AnalyticsModal"
 import { CrashlyticsModal } from "../components/modals/CrashlyticsModal"
 import { CreateAgentModal } from "../components/modals/CreateAgentModal"
 import { DatabaseModal } from "../components/modals/DatabaseModal"
 import { DeleteAgentModal } from "../components/modals/DeleteAgentModal"
 import { MigrateAgentModal } from "../components/modals/MigrateAgentModal"
+import { logAnalyticsEvent } from "../services/analyticsTracker"
 import {
 	createAgent,
 	deleteAgent,
 	fetchAgents,
+	fetchAnalyticsRealtime,
 	fetchCrashlyticsSummary,
 	reconnectAgent,
 } from "../services/api"
@@ -26,7 +29,9 @@ export const AgentListPage: React.FC = () => {
 	const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
 	const [isDatabaseModalOpen, setIsDatabaseModalOpen] = useState(false)
 	const [isCrashlyticsModalOpen, setIsCrashlyticsModalOpen] = useState(false)
+	const [isAnalyticsModalOpen, setIsAnalyticsModalOpen] = useState(false)
 	const [openCrashCount, setOpenCrashCount] = useState(0)
+	const [realtimeUsers30m, setRealtimeUsers30m] = useState(0)
 	const [isMigrateModalOpen, setIsMigrateModalOpen] = useState(false)
 	const [migrateSourceAgentId, setMigrateSourceAgentId] = useState<string | null>(null)
 
@@ -44,14 +49,18 @@ export const AgentListPage: React.FC = () => {
 
 	const loadAgents = useCallback(async () => {
 		try {
-			const [data, crashSummary] = await Promise.all([
+			const [data, crashSummary, realtimeSummary] = await Promise.all([
 				fetchAgents(),
 				fetchCrashlyticsSummary().catch(() => null),
+				fetchAnalyticsRealtime().catch(() => null),
 			])
 			setAgents(data)
 			setIsBackendOnline(true)
 			if (crashSummary) {
 				setOpenCrashCount(crashSummary.openIssues)
+			}
+			if (realtimeSummary) {
+				setRealtimeUsers30m(realtimeSummary.activeUsers30m)
 			}
 
 			// Keep selected agent synced with auto-polling data
@@ -110,10 +119,24 @@ export const AgentListPage: React.FC = () => {
 				isOnline={isBackendOnline}
 				isLoading={isLoading}
 				onRefresh={loadAgents}
-				onOpenCreateModal={() => setIsCreateModalOpen(true)}
-				onOpenDatabaseModal={() => setIsDatabaseModalOpen(true)}
-				onOpenCrashlyticsModal={() => setIsCrashlyticsModalOpen(true)}
+				onOpenCreateModal={() => {
+					logAnalyticsEvent("modal_open", { modal: "create_agent" })
+					setIsCreateModalOpen(true)
+				}}
+				onOpenDatabaseModal={() => {
+					logAnalyticsEvent("modal_open", { modal: "database" })
+					setIsDatabaseModalOpen(true)
+				}}
+				onOpenCrashlyticsModal={() => {
+					logAnalyticsEvent("modal_open", { modal: "crashlytics" })
+					setIsCrashlyticsModalOpen(true)
+				}}
+				onOpenAnalyticsModal={() => {
+					logAnalyticsEvent("modal_open", { modal: "analytics" })
+					setIsAnalyticsModalOpen(true)
+				}}
 				openCrashCount={openCrashCount}
+				realtimeUsers30m={realtimeUsers30m}
 			/>
 
 			<main style={{ maxWidth: "1280px", margin: "0 auto", padding: "0 24px" }}>
@@ -156,6 +179,13 @@ export const AgentListPage: React.FC = () => {
 				<CrashlyticsModal
 					onClose={() => setIsCrashlyticsModalOpen(false)}
 					onSummaryChanged={(count) => setOpenCrashCount(count)}
+				/>
+			)}
+
+			{isAnalyticsModalOpen && (
+				<AnalyticsModal
+					onClose={() => setIsAnalyticsModalOpen(false)}
+					onRealtimeCountChanged={(count) => setRealtimeUsers30m(count)}
 				/>
 			)}
 

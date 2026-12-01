@@ -1,64 +1,72 @@
 ---
 tags: [memory, backend, entrypoint, elysia]
 aliases: [Server Entrypoint, src/index.ts]
-updated: 2026-10-15
+updated: 2026-12-01
 ---
 
 # 🚀 Server Entrypoint (`src/index.ts`)
 
+**Source Code**: [Hoshino-Backend/src/index.ts](../../Hoshino-Backend/src/index.ts)
+
 > [!NOTE]
-> This file is the primary entrypoint for the Hoshino Backend application. It is responsible for initializing the Elysia web framework, registering CORS middleware, routing, executing database schema initialization, and booting active agent sessions.
+> Primary entrypoint for Hoshino Backend. Wires self-hosted Crashlytics & Analytics hooks into ElysiaJS and the global logger, registers CORS and all REST/WebSocket route modules, initializes PostgreSQL schemas, launches the automated maintenance loop, and boots active WhatsApp agent sessions.
 
 ---
 
 ## 📋 File Overview
 
 - **Workspace Path**: `Hoshino-Backend/src/index.ts`
-- **Runtime**: Bun (`bun run index.ts`)
-- **Default Port**: `3040` (or configured via ENV `PORT`)
+- **Runtime**: Bun (`bun run src/index.ts`)
+- **Default Port**: `3040` (or configured via `PORT` env var)
 - **Core Dependencies**:
-  - `elysia`: HTTP & WebSocket framework
-  - `@elysiajs/cors`: Cross-Origin Resource Sharing middleware
-  - `[[Hoshino-Backend/modules/baileys/socket|SocketManager]]`: Multi-tenant Baileys engine
-  - `[[Hoshino-Backend/routes/agents|agentRoutes]]`: Route `/api/agents`
-  - `[[Hoshino-Backend/routes/messages|messageRoutes]]`: Route `/api/agents/:id/messages` & `/ws`
-  - `[[Hoshino-Backend/utils/utils#logger|logger]]`: Logger with automatic caller stack-trace tracking
+  - `elysia`, `@elysiajs/cors`
+  - [[Hoshino-Backend/modules/baileys/socket|SocketManager]] — Multi-tenant Baileys engine
+  - [[Hoshino-Backend/routes/agents|agentRoutes]] — `/api/agents`
+  - [[Hoshino-Backend/routes/messages|messageRoutes]] — `/api/agents/:id/messages` & `/ws`
+  - [[Hoshino-Backend/routes/database|databaseRoutes]] — `/api/database` (stats, logs, prune, vacuum, cross-agent migration)
+  - [[Hoshino-Backend/routes/crashlytics|crashlyticsRoutes]] — `/api/crashlytics`
+  - [[Hoshino-Backend/routes/analytics|analyticsRoutes]] — `/api/analytics`
+  - [[Hoshino-Backend/services/crashlytics|crashlytics]] — Self-hosted crash aggregation
+  - [[Hoshino-Backend/services/analytics|analytics]] — Self-hosted Firebase-style analytics
+  - [[Hoshino-Backend/services/databaseMaintenance|databaseMaintenance]] — 6-hour retention scheduler
+  - [[Hoshino-Backend/utils/logger|logger]] — Global logger with Crashlytics breadcrumb/error hooks
+  - Related MOC: [[Hoshino-Backend/README|Hoshino Backend MOC]] | [[Hoshino-Backend/modules/baileys/README|Baileys MOC]] | [[Hoshino-Backend/routes/README|Routes MOC]] | [[Hoshino-Backend/services/README|Services MOC]] | [[Hoshino-Backend/repositories/README|Repositories MOC]]
 
 ---
 
-## ⚙️ Execution Flow & Logic
+## ⚙️ Execution Flow & Lifecycle
 
 ```mermaid
 sequenceDiagram
     participant Main as src/index.ts
+    participant Logger as Logger
     participant Elysia as Elysia HTTP Server
     participant SM as SocketManager
+    participant Maint as DatabaseMaintenance
     participant DB as PostgreSQL
 
-    Main->>Elysia: Initialize app, apply cors(), register agents & messages routes
-    Main->>Elysia: listen(PORT) -> Server Online
+    Main->>Logger: setBreadcrumbHook() & setCrashHook() -> Crashlytics
+    Main->>Elysia: Register cors(), HTTP analytics hooks, onError -> Crashlytics
+    Main->>Elysia: Mount agentRoutes, messageRoutes, databaseRoutes, crashlyticsRoutes, analyticsRoutes
+    Main->>Elysia: listen(PORT)
     Main->>SM: socketManager.initDatabase()
-    SM->>DB: Initialize auth schema & public tables
-    SM-->>Main: Database Ready
+    SM->>DB: Initialize auth schema, agents, chats, BA, database_settings, crashlytics & analytics tables
+    Main->>Maint: databaseMaintenance.start()
     Main->>SM: socketManager.bootAllAgents()
-    SM->>DB: Query agents with status 'connected' / 'connecting'
-    SM->>SM: Spawn socket session for each active agent
 ```
 
 ---
 
-## 🔍 Variables & Handlers
+## 🔍 Helpers & Middleware Hooks
 
-### `const app = new Elysia()`
-Initializes the Elysia HTTP server instance:
-- `.use(cors())`: Enables CORS for frontend dashboard interactions.
-- `.get("/", ...)`: Health check endpoint returning `{ status: "online", service: "Hoshino Backend" }`.
-- `.use(agentRoutes)`: Mounts agent management routes (`/api/agents`).
-- `.use(messageRoutes)`: Mounts messaging and real-time WebSocket routes (`/api/agents/:id/...`).
-- `.listen(PORT)`: Starts listening on the configured HTTP port.
+### `normalizeApiRoute(pathname: string): string`
+- Replaces dynamic path segments (`/api/agents/:id`, `/chats/:jid`, `/groups/:jid`, `/sensei/:userJid`, `/owners/:userJid`, `/blacklist/:userJid`, `/autodelete/:userJid`, `/messages/:msgId`, `/issues/:id`) so HTTP analytics groups routes cleanly.
 
-### `socketManager.initDatabase().then(...)`
-- Initializes tables `auth.credentials`, `auth.keys`, `public.agents`, `public.chats`, `public.messages`, etc.
-- Emits system log: `Hoshino Backend running at http://...`.
-- Calls `await socketManager.bootAllAgents()` to restore any bot sessions that were active prior to shutdown.
-- Catches initialization errors via `logger.error`.
+### `shouldSkipHttpAnalytics(method: string, pathname: string): boolean`
+- Skips `OPTIONS`, `/`, `/favicon.ico`, `/api/analytics/*`, and `/api/crashlytics/summary` to prevent dashboard polling loops from polluting HTTP latency charts.
+
+### Elysia Hooks
+- **`.onRequest`**: Records high-resolution start time (`performance.now()`) in `requestStartTimes: WeakMap<Request, number>`.
+- **`.onAfterResponse`**: Computes latency and emits `api_request` via [[Hoshino-Backend/services/analytics|analytics.track()]] with `{ method, route, statusCode }` and inferred `agentId`.
+- **`.onError`**: Captures non-404 Elysia HTTP/validation errors into [[Hoshino-Backend/services/crashlytics|crashlytics.reportCrash()]] (`platform: "http"`).
+- **Graceful Shutdown (`SIGINT` / `SIGTERM`)**: Flushes pending batched analytics events via `analytics.flush()` before exiting.

@@ -1,130 +1,80 @@
 ---
 tags: [memory, backend, socket, baileys]
-aliases: [SocketManager, socket.ts, Baileys Manager]
-updated: 2026-10-15
+aliases: [SocketManager, socketManager, groupCache, messageStore]
+updated: 2026-12-01
 ---
 
-# 🔌 Baileys Socket Engine (`src/modules/baileys/socket.ts`)
+# 🌐 Baileys Socket Manager (`socket.ts`)
+
+**Source Code**: [Hoshino-Backend/src/modules/baileys/socket.ts](../../../../Hoshino-Backend/src/modules/baileys/socket.ts)
 
 > [!NOTE]
-> This file is the core multi-tenant WhatsApp communication engine in Hoshino. It manages `WASocket` instances, connection lifecycles, pairing code/QR sessions, message caching, and Baileys event dispatching.
+> Central singleton orchestrating multiple simultaneous `WASocket` agent sessions, PostgreSQL auth binding, automatic WhatsApp Web version negotiation, outgoing media messaging, incoming media decryption, and startup session recovery.
 
 ---
 
-## 📋 File Overview & Exports
-
-- **Workspace Path**: `Hoshino-Backend/src/modules/baileys/socket.ts`
-- **Main Class**: `SocketManager` (Singleton)
-- **Additional Exports**:
-  - `groupCache`: `NodeCache` in-memory group metadata cache (stdTTL: 5 minutes).
-  - `messageStore`: `Map<string, WAMessage>` in-memory raw Baileys messages (key: `${remoteJid}:${id}`).
-  - `socketManager`: Singleton instance of `SocketManager`.
+## 🔗 Dependencies
+- **Internal**: [[Hoshino-Backend/repositories/agent.repository|agentRepository]], [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/services/wsManager|wsManager]], [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/modules/baileys/auth|auth]], [[Hoshino-Backend/modules/baileys/handlers/connection.handler|connection.handler]], [[Hoshino-Backend/modules/baileys/handlers/group.handler|group.handler]], [[Hoshino-Backend/modules/baileys/handlers/message.handler|message.handler]], [[Hoshino-Backend/modules/baileys/types|types]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser]], [[Hoshino-Backend/modules/baileys/utils/waVersion|waVersion]]
+- **External**: `node:dns/promises`, `@cacheable/node-cache`, `baileys` (`makeWASocket`, `Browsers`, `downloadMediaMessage`, `isJidBroadcast`, `makeCacheableSignalKeyStore`), `pino`
 
 ---
 
-## 🏗️ `SocketManager` Internal State
+## 📦 Exports
 
-| Member Variable | Type | Description |
-| :--- | :--- | :--- |
-| `sessions` | `Map<string, WASocket>` | Stores active Baileys sockets keyed by `safeAgentId` |
-| `sessionStates` | `Map<string, AgentSession>` | In-memory session state (status, pairingCode, qrCode, phoneNumber) |
-| `isStopping` | `Set<string>` | Flags agents stopped manually to prevent unwanted automatic reconnects |
-| `reconnectAttempts` | `Map<string, number>` | Per-agent retry counter for exponential backoff |
-| `consecutive405Attempts` | `Map<string, number>` | Per-agent consecutive HTTP 405 counter for circuit breaker (halts reconnect loop after 5 consecutive rejections) |
-
-> **WA Web Version Resolution (`src/modules/baileys/utils/waVersion.ts`)**: Automatically resolves the live WhatsApp Web protocol version via multi-source cascade (`sw.js` ➔ `web.whatsapp.com` HTML ➔ highest of PostgreSQL `auth.runtime_metadata` last-known-good vs Baileys GitHub fallback) with a 6-hour TTL, auto-invalidation on HTTP 405, and automatic PostgreSQL persistence upon QR/connection open.
+- `export const groupCache`: `NodeCache` (`stdTTL: 5 * 60`, `useClones: false`) shared with handlers for `cachedGroupMetadata`.
+- `export const messageStore`: `Map<string, WAMessage>` storing raw incoming message payloads (`${jid}:${msgId}`) for quote lookups and media downloads.
+- `export class SocketManager` (singleton exported as `export const socketManager = SocketManager.getInstance()`)
 
 ---
 
-## 🛠️ Complete Method Reference
+## 🔧 Class Methods (`SocketManager`)
 
-### 1. `getInstance(): SocketManager`
-- **Signature**: `public static getInstance(): SocketManager`
-- **Description**: Returns the singleton instance of `SocketManager`.
+### `static getInstance(): SocketManager`
+Returns the singleton `SocketManager` instance.
 
-### 2. `initDatabase(): Promise<void>`
-- **Signature**: `public async initDatabase(): Promise<void>`
-- **Description**: Ensures database migration is run via `[[Hoshino-Backend/repositories/agent.repository|agentRepository.initDatabase()]]` and initializes `[[Hoshino-Backend/services/commandLoader|commandLoader.init()]]`.
+### `async initDatabase(): Promise<void>`
+Initializes database schemas via `agentRepository.initDatabase()` and loads command modules via `commandLoader.init()`.
 
-### 3. `sanitizeAgentId(agentId: string): string`
-- **Signature**: `public sanitizeAgentId(agentId: string): string`
-- **Description**: Replaces non-alphanumeric characters (`[^a-zA-Z0-9_-]`) with underscores to prevent key and path conflicts.
+### `sanitizeAgentId(agentId: string): string`
+Replaces characters outside `[a-zA-Z0-9_-]` with `_` so DB keys and route IDs remain safe.
 
-### 4. `startSock(agentName: string, agentPhoneNumber?: string): Promise<{ sock: WASocket; session: AgentSession }>`
-- **Signature**: `async startSock(agentName: string, agentPhoneNumber?: string): Promise<{ sock: WASocket; session: AgentSession }>`
-- **Workflow**:
-  1. Sanitizes the agent name using `sanitizeAgentId()`.
-  2. Checks if an active socket already exists in `this.sessions`. If so, returns the existing socket to prevent duplicates.
-  3. Loads credentials from PostgreSQL via `[[Hoshino-Backend/modules/baileys/auth|usePostgresAuthState(safeAgentId)]]`.
-  4. Spawns `WASocket` via `makeWASocket(...)` with:
-     - `auth.creds` & `auth.keys` integrated with cacheable signal keystore.
-     - `Browser`: Chrome on Ubuntu.
-     - Custom DNS host fallback for connection stability.
-     - `getMessage` pulling cached messages from `messageStore`.
-  5. Initiates pairing code flow if `agentPhoneNumber` is provided and credentials are unregistered (`sock.authState.creds.registered == false`).
-  6. Attaches `sock.ev.process` listeners:
-     - `creds.update`: Saves credentials to PostgreSQL via `saveCreds()`.
-     - `connection.update`: Forwarded to `[[Hoshino-Backend/modules/baileys/handlers#connection-handler|handleConnectionUpdate]]`.
-     - `messages.upsert`: Forwarded to `[[Hoshino-Backend/modules/baileys/handlers#message-handler|handleMessagesUpsert]]`.
-     - `groups.update`: Forwarded to `handleGroupsUpdate`.
-     - `group-participants.update`: Forwarded to `handleGroupParticipantsUpdate`.
-  7. Updates agent status to `connecting` in PostgreSQL and broadcasts status via WebSocket (`wsManager.broadcast`).
+### `async startSock(agentName: string, agentPhoneNumber?: string): Promise<{ sock: WASocket; session: AgentSession }>`
+- **Purpose**: Boots or reuses an active `WASocket` instance for an agent.
+- **Internal Logic**:
+  1. Ensures `initDatabase()` has completed, computes `safeAgentId`, clears `isStopping`, and returns existing session immediately if already active in `this.sessions`.
+  2. Loads `usePostgresAuthState(safeAgentId)` and resolves WA Web version via `resolveWaWebVersion()`.
+  3. Initializes `AgentSession` with `status: "connecting"`, updates DB via `agentRepository.upsertAgentStatus()`, and broadcasts `"status_change"` WebSocket event.
+  4. Spawns `makeWASocket` with `Browsers.ubuntu("Chrome")`, `makeCacheableSignalKeyStore`, custom IPv4-friendly `dns.lookup` resolver (`resolveDNSHost`), `msgRetryCounterCache` (`maxMsgRetryCount: 5`), `connectTimeoutMs: 20_000`, `defaultQueryTimeoutMs: 60_000`, `keepAliveIntervalMs: 30_000`, `shouldIgnoreJid: isJidBroadcast`, `getMessage` from `messageStore`, and `cachedGroupMetadata` from `groupCache`.
+  5. If `!creds.registered && agentPhoneNumber`, schedules `requestPairingCode(...)` after `2000ms`.
+  6. Subscribes `sock.ev.process` to handle:
+     - `"creds.update"` -> `await saveCreds()`
+     - `"connection.update"` -> `handleConnectionUpdate(...)` (passing `onReconnect`, `onVersionMismatch: invalidateWaVersionCache`, `onVersionVerified: persistVerifiedWaVersion`)
+     - `"messages.upsert"` -> `handleMessagesUpsert(...)`
+     - `"groups.update"` -> `handleGroupsUpdate(...)`
+     - `"group-participants.update"` -> `handleGroupParticipantsUpdate(...)`
 
-### 5. `sendMessage(agentName: string, recipientJid: string, content: AnyMessageContent, options?: MiscMessageGenerationOptions): Promise<WAMessage>`
-- **Signature**: `async sendMessage(agentName: string, recipientJid: string, content: AnyMessageContent, options?: MiscMessageGenerationOptions): Promise<WAMessage>`
-- **Workflow**:
-  1. Verifies that the agent socket is connected; throws error if disconnected.
-  2. Normalizes `recipientJid` to a valid WhatsApp JID format.
-  3. Sends message via `sock.sendMessage(...)`.
-  4. Parses outgoing content via `parseOutgoingContent(content)`.
-  5. Saves message record to PostgreSQL via `[[Hoshino-Backend/repositories/message.repository#savemessage|messageRepository.saveMessage()]]`.
-  6. Broadcasts `message_new` event to web console subscribers.
-  7. Returns the sent raw `WAMessage`.
+### `async sendMessage(agentName: string, recipientJid: string, content: AnyMessageContent, options?: MiscMessageGenerationOptions): Promise<WAMessage>`
+- **Logic**: Validates active socket (throws `Error("Agent '...' is not connected")` if missing), appends `@s.whatsapp.net` to raw digit recipients, awaits `sock.sendMessage()`, parses outgoing metadata via `parseOutgoingContent()`, resolves group subject if applicable, persists `MessageRecord` (`status: "sent"`) in `messageRepository.saveMessage()`, and broadcasts `"message_new"`.
 
-### 6. `getSock(agentName: string): WASocket | undefined`
-- **Signature**: `getSock(agentName: string): WASocket | undefined`
-- **Description**: Returns the active `WASocket` instance for the given agent.
+### Accessors
+- `getSock(agentName: string): WASocket | undefined`
+- `getAgentSession(agentName: string): AgentSession | undefined`
+- `getAllAgentSessions(): AgentSession[]`
 
-### 7. `getAgentSession(agentName: string): AgentSession | undefined`
-- **Signature**: `getAgentSession(agentName: string): AgentSession | undefined`
-- **Description**: Retrieves in-memory session metadata for the given agent.
+### `async stopSock(agentName: string): Promise<void>`
+Marks `isStopping`, clears `reconnectAttempts` and `consecutive405Attempts`, ends `sock.end(undefined)`, resets `sessionInfo` (`status: "disconnected"`), updates PostgreSQL status, and broadcasts `"status_change"`.
 
-### 8. `getAllAgentSessions(): AgentSession[]`
-- **Signature**: `getAllAgentSessions(): AgentSession[]`
-- **Description**: Returns all in-memory active agent sessions as an array.
+### `async reconnectAgent(agentName: string, phoneNumber?: string): Promise<{ sock: WASocket; session: AgentSession }>`
+Calls `stopSock`, waits `500ms`, clears `isStopping`, and calls `startSock`.
 
-### 9. `stopSock(agentName: string): Promise<void>`
-- **Signature**: `async stopSock(agentName: string): Promise<void>`
-- **Workflow**:
-  1. Adds agent ID to `isStopping` to suppress reconnection attempts.
-  2. Deletes reconnect timers in `reconnectAttempts`.
-  3. Invokes `sock.end(undefined)` and deletes from `this.sessions`.
-  4. Sets session status to `disconnected`.
-  5. Updates PostgreSQL and broadcasts `disconnected` status via WebSocket.
+### `async bootAllAgents(): Promise<void>`
+Queries `agentRepository.findAllAgents()` on server startup and boots every agent whose DB `status` is `"connected"` or `"connecting"`. Errors per agent are caught and logged.
 
-### 10. `reconnectAgent(agentName: string, phoneNumber?: string): Promise<{ sock: WASocket; session: AgentSession }>`
-- **Signature**: `async reconnectAgent(agentName: string, phoneNumber?: string): Promise<{ sock: WASocket; session: AgentSession }>`
-- **Description**: Calls `stopSock(agentName)`, waits 500ms, and calls `startSock(agentName, phoneNumber)`.
+### `async deleteAgent(agentName: string): Promise<void>`
+Stops socket, waits `300ms`, wipes `auth.credentials`/`auth.keys` via `clearSession()`, removes PostgreSQL agent records via `agentRepository.deleteAgentRecord(agentName)`, and removes `sessionStates` entry.
 
-### 11. `bootAllAgents(): Promise<void>`
-- **Signature**: `async bootAllAgents(): Promise<void>`
-- **Workflow**:
-  1. Queries all records from `public.agents` via `agentRepository.findAllAgents()`.
-  2. Filters agents with status `connected` or `connecting`.
-  3. Boots each socket session asynchronously on server startup.
+### `async downloadMessageMedia(agentName: string, msgId: string): Promise<{ buffer: Buffer; mimetype: string } | null>`
+Looks up `rawMsg` in `messageStore`, downloads/decrypts buffer via `downloadMediaMessage` (with `reuploadRequest` fallback), infers `mimetype` (`stickerMessage`, `imageMessage`, `videoMessage`, `audioMessage`, `documentMessage`, defaulting to `"image/webp"`), and returns `null` if missing or decryption throws.
 
-### 12. `deleteAgent(agentName: string): Promise<void>`
-- **Signature**: `async deleteAgent(agentName: string): Promise<void>`
-- **Workflow**:
-  1. Shuts down active socket via `stopSock(agentName)`.
-  2. Purges authentication credentials and keys from `auth.credentials` & `auth.keys` via `clearSession()`.
-  3. Purges agent record and cascade relations via `agentRepository.deleteAgentRecord(agentName)`.
-  4. Removes session state from memory.
-
-### 13. `downloadMessageMedia(agentName: string, msgId: string): Promise<{ buffer: Buffer; mimetype: string } | null>`
-- **Signature**: `async downloadMessageMedia(agentName: string, msgId: string): Promise<{ buffer: Buffer; mimetype: string } | null>`
-- **Description**: Fetches raw `WAMessage` from `messageStore`, decrypts media stream via Baileys `downloadMediaMessage`, and returns the binary buffer with its mimetype.
-
-### 14. `getProfilePictureUrl(agentName: string, jid: string): Promise<string | null>`
-- **Signature**: `async getProfilePictureUrl(agentName: string, jid: string): Promise<string | null>`
-- **Description**: Fetches WhatsApp profile/group avatar URL via Baileys RPC `sock.profilePictureUrl(jid, "preview")`.
+### `async getProfilePictureUrl(agentName: string, jid: string): Promise<string | null>`
+Calls `sock.profilePictureUrl(jid, "preview")`, catching privacy/not-found exceptions cleanly and returning `null`.

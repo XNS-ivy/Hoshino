@@ -1,4 +1,5 @@
 import { databaseRepository } from "@repositories/database.repository"
+import { analytics } from "@services/analytics"
 import { logger } from "@utils/logger"
 
 export class DatabaseMaintenanceService {
@@ -86,6 +87,19 @@ export class DatabaseMaintenanceService {
 					logger.system(
 						"/services/databaseMaintenance.ts",
 						`Automated log cleanup complete: pruned ${logRes.deletedFiles} log file(s), freed ${logRes.freedSize}`,
+					)
+				}
+			}
+
+			// 3. Automated analytics event retention pruning
+			if (settings.autoPruneAnalyticsEnabled) {
+				const prunedEvents = await analytics.pruneOldEvents(
+					settings.analyticsRetentionDays,
+				)
+				if (prunedEvents > 0) {
+					logger.system(
+						"/services/databaseMaintenance.ts",
+						`Automated analytics cleanup complete: pruned ${prunedEvents} event(s) older than ${settings.analyticsRetentionDays}d`,
 					)
 				}
 			}

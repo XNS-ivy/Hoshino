@@ -6,6 +6,8 @@ updated: 2026-10-15
 
 # 💬 Messaging & Real-Time Endpoints (`src/routes/messages.ts`)
 
+**Source Code**: [Hoshino-Backend/src/routes/messages.ts](../../../Hoshino-Backend/src/routes/messages.ts)
+
 > [!NOTE]
 > This file exposes Elysia routes under `/api/agents/:id` for sending WhatsApp messages (text, media, location, contact), reading chat histories, streaming decrypted media, and WebSocket event feeds.
 
@@ -15,7 +17,7 @@ updated: 2026-10-15
 
 ### 1. WebSocket Real-Time Stream
 - `WS /api/agents/:id/ws`:
-  - `open(ws)`: Registers client WebSocket to `[[Hoshino-Backend/services/wsManager#subscribe|wsManager.subscribe(id, ws)]]`.
+  - `open(ws)`: Registers client WebSocket to [[Hoshino-Backend/services/wsManager|wsManager.subscribe(id, ws)]].
   - `close(ws)`: Detaches client via `wsManager.unsubscribe(id, ws)`.
   - Streams events: `message_new`, `status_change`, `qr_code`, `pairing_code`.
 
@@ -36,4 +38,9 @@ updated: 2026-10-15
 
 ### 4. Decrypted Media & Avatar Streaming
 - `GET /api/agents/:id/messages/:msgId/media`: Decrypts and streams binary media directly from WhatsApp servers with appropriate `Content-Type` and `Cache-Control: public, max-age=86400`.
-- `GET /api/agents/:id/avatar?jid=...`: Fetches high-resolution avatar URL for a contact or group.
+- `GET /api/agents/:id/avatar?jid=...`: Fetches high-resolution avatar URL for a contact or group (`400` if `jid` omitted, `404` if not found).
+
+---
+
+## 🔗 Dependencies
+- **Internal**: [[Hoshino-Backend/modules/baileys/socket|socketManager]], [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/wsManager|wsManager]]

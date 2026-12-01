@@ -9,6 +9,8 @@ export interface DatabaseSettings {
 	cleanMediaBloat: boolean
 	autoCleanLogsEnabled: boolean
 	logRetentionDays: number
+	autoPruneAnalyticsEnabled: boolean
+	analyticsRetentionDays: number
 	lastPrunedAt: string | null
 	updatedAt: string
 }
@@ -87,6 +89,14 @@ export class DatabaseRepository {
 			ADD COLUMN IF NOT EXISTS log_retention_days INT DEFAULT 7;
 		`
 		await sql`
+			ALTER TABLE public.database_settings 
+			ADD COLUMN IF NOT EXISTS auto_prune_analytics_enabled BOOLEAN DEFAULT true;
+		`
+		await sql`
+			ALTER TABLE public.database_settings 
+			ADD COLUMN IF NOT EXISTS analytics_retention_days INT DEFAULT 30;
+		`
+		await sql`
 			INSERT INTO public.database_settings (
 				id,
 				auto_prune_enabled,
@@ -94,9 +104,11 @@ export class DatabaseRepository {
 				max_messages_per_chat,
 				clean_media_bloat,
 				auto_clean_logs_enabled,
-				log_retention_days
+				log_retention_days,
+				auto_prune_analytics_enabled,
+				analytics_retention_days
 			)
-			VALUES ('default', true, 7, 500, true, true, 7)
+			VALUES ('default', true, 7, 500, true, true, 7, true, 30)
 			ON CONFLICT (id) DO NOTHING;
 		`
 	}
@@ -115,6 +127,8 @@ export class DatabaseRepository {
 				clean_media_bloat as "cleanMediaBloat",
 				COALESCE(auto_clean_logs_enabled, true) as "autoCleanLogsEnabled",
 				COALESCE(log_retention_days, 7) as "logRetentionDays",
+				COALESCE(auto_prune_analytics_enabled, true) as "autoPruneAnalyticsEnabled",
+				COALESCE(analytics_retention_days, 30) as "analyticsRetentionDays",
 				last_pruned_at as "lastPrunedAt",
 				updated_at as "updatedAt"
 			FROM public.database_settings
@@ -131,9 +145,11 @@ export class DatabaseRepository {
 					max_messages_per_chat,
 					clean_media_bloat,
 					auto_clean_logs_enabled,
-					log_retention_days
+					log_retention_days,
+					auto_prune_analytics_enabled,
+					analytics_retention_days
 				)
-				VALUES ('default', true, 7, 500, true, true, 7)
+				VALUES ('default', true, 7, 500, true, true, 7, true, 30)
 				ON CONFLICT (id) DO NOTHING
 			`
 			return {
@@ -144,6 +160,8 @@ export class DatabaseRepository {
 				cleanMediaBloat: true,
 				autoCleanLogsEnabled: true,
 				logRetentionDays: 7,
+				autoPruneAnalyticsEnabled: true,
+				analyticsRetentionDays: 30,
 				lastPrunedAt: null,
 				updatedAt: new Date().toISOString(),
 			}
@@ -154,6 +172,8 @@ export class DatabaseRepository {
 			...r,
 			autoCleanLogsEnabled: Boolean(r.autoCleanLogsEnabled ?? true),
 			logRetentionDays: Number(r.logRetentionDays ?? 7),
+			autoPruneAnalyticsEnabled: Boolean(r.autoPruneAnalyticsEnabled ?? true),
+			analyticsRetentionDays: Number(r.analyticsRetentionDays ?? 30),
 			lastPrunedAt: r.lastPrunedAt
 				? new Date(r.lastPrunedAt).toISOString()
 				: null,
@@ -186,6 +206,12 @@ export class DatabaseRepository {
 			1,
 			partial.logRetentionDays ?? current.logRetentionDays,
 		)
+		const autoPruneAnalytics =
+			partial.autoPruneAnalyticsEnabled ?? current.autoPruneAnalyticsEnabled
+		const analyticsRetentionDays = Math.max(
+			1,
+			partial.analyticsRetentionDays ?? current.analyticsRetentionDays,
+		)
 
 		await sql`
 			UPDATE public.database_settings
@@ -196,6 +222,8 @@ export class DatabaseRepository {
 				clean_media_bloat = ${cleanMedia},
 				auto_clean_logs_enabled = ${autoCleanLogs},
 				log_retention_days = ${logRetentionDays},
+				auto_prune_analytics_enabled = ${autoPruneAnalytics},
+				analytics_retention_days = ${analyticsRetentionDays},
 				updated_at = CURRENT_TIMESTAMP
 			WHERE id = 'default'
 		`

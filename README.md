@@ -65,6 +65,7 @@ Hoshino lets you run multiple isolated WhatsApp agent sessions from a single bac
 - **Per-Agent Configuration (8 Tabs)**: Manage General behavior (custom prefix, welcome/goodbye messages, auto-read, typing indicator, anti-spam cooldown), Blue Archive economy rules, Sensei player profiles, Owners, Blacklist, Auto-Delete targets, Global Command Toggles, and per-group settings/command matrices.
 - **Database Monitor & Cross-Agent Migration**: Inspect PostgreSQL table sizing, configure retention policies, flush logs, trigger manual pruning or `VACUUM FULL`, and atomically migrate agent-scoped records between agents with pre-flight row previews.
 - **Self-Hosted Crashlytics**: PostgreSQL-backed crash aggregation across `backend`, `frontend`, `http`, `socket`, and `command` platforms with SHA-256 fingerprint deduplication, logger breadcrumb ring buffers, 24-hour trends, issue triage (`open` / `resolved` / `ignored`), and automatic React `CrashErrorBoundary` reporting.
+- **Self-Hosted Hoshino Analytics (Firebase Analytics Alternative)**: Built-in PostgreSQL product & bot telemetry accessible via both the Navbar Modal and `/analytics`, featuring **Realtime (30m) DebugView**, **DAU/WAU/MAU & 7-day Cohort Retention**, **7×24 Activity Heatmap**, **Top Commands & P95 Latency Leaderboard**, **Anti-Spam Funnel**, **Blue Archive Economy Metrics**, **HTTP API Latency**, **CSV/JSON Export**, and a **Measurement Protocol API + SDK** with managed API keys for external apps.
 
 ### Bot Capabilities
 - **Blue Archive Ecosystem**: Official-rate Gacha simulator, Spark & Eleph exchange, Student upgrades (Level 1–90, Skills, Gear T1–T9, Mystic/UE) grounded in local **SchaleDB** data, 4 Striker + 2 Special Squads, playable Total Assault Raids & Weekly Bounties, Sensei PvP Duel betting, and interactive MomoTalk bonding.
@@ -303,6 +304,7 @@ The backend runs on `http://localhost:3040` by default and exposes four route gr
 | **Messages & Real-Time** | `/api/agents/:id` | Live WebSocket stream (`WS /ws`), send messages (`POST /messages`), chat list & history, read receipts, decrypted media serving, profile avatars |
 | **Database & Migration** | `/api/database` | Storage & table metrics (`/stats`), retention settings (`/settings`), log stats & flushing (`/logs`), manual pruning (`/clean`), `VACUUM FULL` (`/vacuum`), cross-agent migration preview & execution (`/migrate/preview`, `/migrate`) |
 | **Crashlytics** | `/api/crashlytics` | KPI summary & 24h trend (`/summary`), grouped issues & details (`/issues`), client report ingestion (`/report`), issue triage & clearing (`/issues/:id/status`, `/clear`), pipeline test (`/test`) |
+| **Analytics** | `/api/analytics` | Measurement Protocol ingestion (`/collect`, `/user-properties`), Overview KPIs (`/overview`), Realtime 30m DebugView (`/realtime`), Events & parameter drill-down (`/events`), Top Commands & P95 latency (`/commands`), Blue Archive economy (`/bluearchive`), Users & retention (`/users`), HTTP API latency (`/http`), JSON/CSV export (`/export`), and External App API keys (`/apps`) |
 
 ---
 
@@ -333,7 +335,7 @@ bun run lint       # Run Oxlint checks
 
 Located in `.github/workflows/`:
 - **`ci.yml`** — Runs automatically on pushes and pull requests to `main`: executes Bun install, TypeScript typecheck, and Biome lint for `Hoshino-Backend`, plus typecheck, Oxlint, and production build for `Hoshino-Frontend`.
-- **`deploy.yml`** — Manual `workflow_dispatch` workflow that deploys a chosen branch to a VPS over SSH (`VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_APP_DIR`, optional `VPS_PORT`), builds the frontend, typechecks the backend, and reloads PM2 (`pm2 startOrReload ecosystem.config.cjs --update-env`).
+- **`deploy.yml`** — Automated CD workflow running on a **`self-hosted`** GitHub Actions runner: triggers automatically when `CI — Typecheck, Lint & Build` succeeds on `main` (or manually via `workflow_dispatch` for a chosen branch), pulls the latest commits, typechecks the backend, builds the frontend, and reloads PM2 (`pm2 startOrReload ecosystem.config.cjs --update-env`).
 - **`sync-private.yml`** — Automatically merges pushes on `main` into the `private` branch.
 
 ---

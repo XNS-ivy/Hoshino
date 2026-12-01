@@ -1,22 +1,51 @@
 {
-  "collapse-filter": true,
+  "collapse-filter": false,
   "search": "",
-  "showTags": false,
+  "showTags": true,
   "showAttachments": false,
   "hideUnresolved": false,
   "showOrphans": true,
-  "collapse-color-groups": true,
-  "colorGroups": [],
+  "collapse-color-groups": false,
+  "colorGroups": [
+    {
+      "query": "path:Hoshino-Backend/commands",
+      "color": { "a": 1, "rgb": 16019894 }
+    },
+    {
+      "query": "path:Hoshino-Backend/services",
+      "color": { "a": 1, "rgb": 62206 }
+    },
+    {
+      "query": "path:Hoshino-Backend/repositories",
+      "color": { "a": 1, "rgb": 3462553 }
+    },
+    {
+      "query": "path:Hoshino-Backend/routes",
+      "color": { "a": 1, "rgb": 16498475 }
+    },
+    {
+      "query": "path:Hoshino-Backend/modules",
+      "color": { "a": 1, "rgb": 3718648 }
+    },
+    {
+      "query": "path:Hoshino-Backend/utils",
+      "color": { "a": 1, "rgb": 10984186 }
+    },
+    {
+      "query": "path:Hoshino-Frontend",
+      "color": { "a": 1, "rgb": 12616956 }
+    }
+  ],
   "collapse-display": true,
-  "showArrow": false,
+  "showArrow": true,
   "textFadeMultiplier": 0,
-  "nodeSizeMultiplier": 1,
+  "nodeSizeMultiplier": 1.05,
   "lineSizeMultiplier": 1,
   "collapse-forces": true,
-  "centerStrength": 0.518713248970312,
+  "centerStrength": 0.52,
   "repelStrength": 10,
   "linkStrength": 1,
-  "linkDistance": 250,
-  "scale": 0.9999999999999968,
+  "linkDistance": 220,
+  "scale": 1,
   "close": false
 }

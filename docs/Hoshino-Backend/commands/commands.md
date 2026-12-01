@@ -1,13 +1,16 @@
 ---
 tags: [memory, backend, commands, matrix, architecture]
 aliases: [Commands Index, src/commands/, Command Matrix]
-updated: 2026-10-31
+updated: 2026-12-01
 ---
 
 # 📜 Bot Command Matrix (`src/commands/`)
 
+> **Source Directory**: [Hoshino-Backend/src/commands](../../../Hoshino-Backend/src/commands/)
+> **Directory MOC**: [[Hoshino-Backend/commands/README|Backend Commands MOC]] · **Parent**: [[Hoshino-Backend/README|Backend Root MOC]]
+
 > [!NOTE]
-> All command modules implement the `ICommand` interface and are dispatched via `[[Hoshino-Backend/services/commandLoader|CommandLoader]]`.
+> Master command matrix for all **45 commands** across 6 categories. Every command module implements `ICommand` ([[Hoshino-Backend/types/command|Command Types]]) and is dynamically loaded and dispatched by [[Hoshino-Backend/services/commandLoader|CommandLoader]].
 
 ---
 
@@ -26,86 +29,97 @@ updated: 2026-10-31
 
 ## 1. Blue Archive (`src/commands/bluearchive/`)
 
-| File Script | Trigger Name(s) | Access | Description & Execution Logic |
-| :--- | :--- | :--- | :--- |
-| `gacha.ts` | `gacha`, `pull` | `user` | Official 3% rate Blue Archive gacha recruitment simulator (`1x` for 120 Pyroxenes, `10x` for 1,200 Pyroxenes with guaranteed `2★+` slot and HD `3★` collection artwork) |
-| `daily.ts` | `daily` | `user` | Claims Arona's daily Sensei work bonus (`+1,200 Pyroxenes`, `+250,000 Credits`, `Activity Reports`, and daily Raid/Bounty ticket refresh at 06:00 WIB) |
-| `spark.ts` | `spark` | `user` | Exchanges `200` Recruitment Spark Points for a guaranteed `3★` Blue Archive student |
-| `mystudent.ts` | `mystudent`, `students`, `pyroxene` | `user` | Sensei profile, Pyroxene balance, recruited student collection filtered by star grade (`.mystudent [1\|2\|3\|4\|5]`), and detailed owned student + MomoTalk bond inspection (`.mystudent <name>`) |
-| `eleph.ts` | `eleph`, `claimeleph`, `claim` | `user` | Duplicate student Eleph inventory breakdown and fair Eleph-to-Pyroxene exchange (`.eleph`, `.claim eleph [1\|2\|3\|4\|5\|student]`) |
-| `upgrade.ts` | `upgrade`, `levelup`, `skillup`, `gearup`, `mystic` | `user` | Student RPG progression system using authentic SchaleDB materials (`items.json` & `equipment.json`): upgrade student Level (`1➔90`), EX Skill (`1➔5`), Basic/Passive/Sub Skills (`1➔10`), Equipment Slots 1-3 (`T1➔T9`), and Mystic Star Liberation (`1★➔5★ + UE 1★-3★`). Also exports shared helpers `resolveCanonicalSensei`, `findOwnedStudentByQuery`, and `resolveSenseiSquad` |
-| `inventory.ts` | `inventory`, `bag`, `materials` | `user` | Displays Sensei's SchaleDB upgrade material inventory (Activity Reports, Tactical Blu-rays, Tech Notes, Oopart Artifacts, Equipment Blueprints, Credits, Pyroxenes, and Raid/Bounty tickets) |
-| `squad.ts` | `squad`, `party` | `user` | Configures Sensei's `4 Striker + 2 Special` tactical squad formation (`.squad`, `.squad set <students>`, `.squad auto`) supporting both comma-separated and space-separated student names |
-| `raid.ts` | `raid`, `boss`, `totalassault`, `grandassault` | `user` | Playable PvE Total Assault Raid Boss combat (`Normal` through `Insane` & `Torment`) using SchaleDB `raids.json`, boss guides (`.raid <boss>`), boss list (`.raid list`), and server leaderboards (`.raid rank`). Exports shared raid helpers for `weeklyboss.ts` |
-| `weeklyboss.ts` | `weeklyboss`, `bounty` | `user` | Playable Weekly Boss Bounty combat consuming Bounty tickets (`3/day`) for targeted school upgrade materials, Equipment Blueprints, Credits, and Pyroxenes |
-| `momotalk.ts` | `momo`, `momotalk`, `bond` | `user` | Game-accurate interactive MomoTalk messenger that scrapes authentic student MomoTalk episodes & dialogue trees from `bluearchive.wiki/w/api.php` (cached in `data/schaledb/momotalk/`), renders visual **MomoTalk UI Chat Cards** via `sharp` SVG-to-PNG (pink header, circular student avatar, chat bubbles, blue Sensei reply box, pink `♥ Relationship Event` banner), grants Bond Stat bonuses (`+ATK/HP%`), and unlocks Live2D Memorial Lobby artwork |
-| `duel.ts` | `duel`, `pvp`, `tactical`, `bet`, `taruhan` | `user` | Sensei-vs-Sensei Tactical Challenge PvP Duel with Pyroxene or Credit wagering (`.duel @sensei <bet> [pyroxene\|credit]`, `.duel accept`, `.duel decline`, `.duel rank`). Simulates 3-phase `4 Striker + 2 Special` squad combat with armor counters, terrain adaptation, EX skill clashes, MVP selection, and atomic pot payout |
-| `hoshino.ts` | `hoshino`, `ojisan`, `takanashi` | `user` | Autonomous Agentic AI persona for Takanashi Hoshino: inspects live message telemetry (Caller Role, Group Admin status, Bot Admin status, Mentions, Quoted Message, Media), chats in-character, and autonomously dispatches any registered bot command (`commandLoader.executeDelegatedCommand`) subject to strict RBAC verification |
-| `student.ts` | `student`, `ba`, `murid`, `schale` | `user` | Full student wiki profiles from SchaleDB with relevance scoring (combat roles, armor types, VAs, HD art) |
+Category MOC: [[Hoshino-Backend/commands/bluearchive/README|bluearchive/README]] · [Directory](../../../Hoshino-Backend/src/commands/bluearchive/)
+
+| Note | Source | Trigger Name(s) | Access | Description & Execution Logic |
+| :--- | :--- | :--- | :--- | :--- |
+| [[Hoshino-Backend/commands/bluearchive/gacha\|gacha]] | [gacha.ts](../../../Hoshino-Backend/src/commands/bluearchive/gacha.ts) | `gacha`, `pull` | `user` | Dynamic-rate Blue Archive gacha simulator (`1x` / `10x` pulls with guaranteed `2★+` slot, HD `3★` artwork, and Spark tracking) |
+| [[Hoshino-Backend/commands/bluearchive/daily\|daily]] | [daily.ts](../../../Hoshino-Backend/src/commands/bluearchive/daily.ts) | `daily` | `user` | Claims Arona's daily Sensei work bonus (`+1,200 Pyroxenes`, `+250,000 Credits`, `Activity Reports`, and daily Raid/Bounty ticket refresh at 06:00 WIB) |
+| [[Hoshino-Backend/commands/bluearchive/spark\|spark]] | [spark.ts](../../../Hoshino-Backend/src/commands/bluearchive/spark.ts) | `spark` | `user` | Exchanges Recruitment Spark Points (`baSettings.sparkCost ?? 200`) for a guaranteed `3★` student |
+| [[Hoshino-Backend/commands/bluearchive/mystudent\|mystudent]] | [mystudent.ts](../../../Hoshino-Backend/src/commands/bluearchive/mystudent.ts) | `mystudent`, `students`, `pyroxene` | `user` | Sensei profile, Pyroxene balance, recruited student collection filtered by star grade (`1..5`), and detailed student + Bond inspection |
+| [[Hoshino-Backend/commands/bluearchive/eleph\|eleph]] | [eleph.ts](../../../Hoshino-Backend/src/commands/bluearchive/eleph.ts) | `eleph`, `claimeleph`, `claim` | `user` | Duplicate student Eleph inventory breakdown and Eleph-to-Pyroxene conversion (`eleph`, `claim eleph [1..5\|student]`) |
+| [[Hoshino-Backend/commands/bluearchive/upgrade\|upgrade]] | [upgrade.ts](../../../Hoshino-Backend/src/commands/bluearchive/upgrade.ts) | `upgrade`, `levelup`, `skillup`, `gearup`, `mystic` | `user` | Student RPG progression (`level` 1–90, `ex` 1–5, `skill` 1–10, `gear` T1–T9, `star`/`mystic`/`ue`). Exports `resolveCanonicalSensei`, `findOwnedStudentByQuery`, `resolveSenseiSquad` |
+| [[Hoshino-Backend/commands/bluearchive/inventory\|inventory]] | [inventory.ts](../../../Hoshino-Backend/src/commands/bluearchive/inventory.ts) | `inventory`, `bag`, `materials` | `user` | Displays categorized upgrade materials (Reports, Blu-rays, Tech Notes, Ooparts, Equipment Blueprints) and ticket counts |
+| [[Hoshino-Backend/commands/bluearchive/squad\|squad]] | [squad.ts](../../../Hoshino-Backend/src/commands/bluearchive/squad.ts) | `squad`, `party` | `user` | Configures Sensei's `4 Striker + 2 Special` tactical formation (`squad`, `squad set <students>`, `squad auto`) |
+| [[Hoshino-Backend/commands/bluearchive/raid\|raid]] | [raid.ts](../../../Hoshino-Backend/src/commands/bluearchive/raid.ts) | `raid`, `boss`, `totalassault`, `grandassault` | `user` | PvE Total/Grand Assault Raid combat (`normal`..`torment`), boss guides, and leaderboards. Exports `getRaidBosses`, `getRecommendedCounter`, `getActiveWeeklyBoss`, `generateSmartMaterialDrops` |
+| [[Hoshino-Backend/commands/bluearchive/weeklyboss\|weeklyboss]] | [weeklyboss.ts](../../../Hoshino-Backend/src/commands/bluearchive/weeklyboss.ts) | `weeklyboss`, `bounty` | `user` | Bounty / rotating weekly boss combat consuming `bounty` tickets for scaled Credits, `+150` Pyroxenes, and smart material drops |
+| [[Hoshino-Backend/commands/bluearchive/momotalk\|momotalk]] | [momotalk.ts](../../../Hoshino-Backend/src/commands/bluearchive/momotalk.ts) | `momotalk`, `momo`, `talk`, `bond`, `affection` | `user` | Interactive MomoTalk messenger, dialogue scraping/fallback, PNG chat card rendering, Bond Rank (`1..20`), and Memorial Lobby unlock at Rank 5 |
+| [[Hoshino-Backend/commands/bluearchive/duel\|duel]] | [duel.ts](../../../Hoshino-Backend/src/commands/bluearchive/duel.ts) | `duel`, `pvp`, `tactical`, `bet`, `taruhan` | `user` | Sensei-vs-Sensei Tactical Challenge PvP Duel across 3 terrains (`Street`, `Outdoor`, `Indoor`) with Pyroxene or Credit wagering |
+| [[Hoshino-Backend/commands/bluearchive/hoshino\|hoshino]] | [hoshino.ts](../../../Hoshino-Backend/src/commands/bluearchive/hoshino.ts) | `hoshino`, `ojisan`, `oji-san`, `takanashi` | `user` | Autonomous Hoshino AI persona: builds live caller/group/Sensei telemetry and delegates actions via `commandLoader.executeDelegatedCommand` |
+| [[Hoshino-Backend/commands/bluearchive/student\|student]] | [student.ts](../../../Hoshino-Backend/src/commands/bluearchive/student.ts) | `student`, `ba`, `murid`, `schale` | `user` | Full SchaleDB student encyclopedia profiles (school, combat role, armor/bullet types, CV, variants, and artwork) |
 
 ---
 
 ## 2. Media Downloaders (`src/commands/downloaders/`)
 
-| File Script | Trigger Name(s) | Access | Description & Execution Logic |
-| :--- | :--- | :--- | :--- |
-| `youtube.ts` | `youtube`, `yt`, `ytmp4`, `ytmp3`, `play` | `user` | Downloads YouTube video (MP4) or audio (MP3), with instant song title search |
-| `tiktok.ts` | `tiktok`, `tt`, `ttdl`, `ttmp3`, `ttaudio` | `user` | Downloads TikTok watermark-free HD video, audio MP3, or photo slides |
-| `spotify.ts` | `spotify`, `sp`, `spdl` | `user` | Downloads audio tracks from Spotify links as clear MP3 files |
-| `pinterest.ts` | `pinterest`, `pin`, `pindl` | `user` | Downloads Pinterest image pins or performs keyword wallpaper/fanart searches |
-| `twitter.ts` | `twitter`, `tw`, `x`, `twdl` | `user` | Downloads videos from Twitter/X post URLs |
-| `facebook.ts` | `facebook`, `fb`, `fbdl`, `fbdown` | `user` | Downloads public Facebook videos and Reels |
+Category MOC: [[Hoshino-Backend/commands/downloaders/README|downloaders/README]] · [Directory](../../../Hoshino-Backend/src/commands/downloaders/)
+
+| Note | Source | Trigger Name(s) | Access | Description & Execution Logic |
+| :--- | :--- | :--- | :--- | :--- |
+| [[Hoshino-Backend/commands/downloaders/youtube\|youtube]] | [youtube.ts](../../../Hoshino-Backend/src/commands/downloaders/youtube.ts) | `youtube`, `yt`, `ytmp4`, `ytmp3`, `play` | `user` | Downloads YouTube video (MP4) or audio (MP3), with instant song title search |
+| [[Hoshino-Backend/commands/downloaders/tiktok\|tiktok]] | [tiktok.ts](../../../Hoshino-Backend/src/commands/downloaders/tiktok.ts) | `tiktok`, `tt`, `ttdl`, `ttmp3`, `ttaudio` | `user` | Downloads TikTok watermark-free HD video, audio MP3, or photo slides |
+| [[Hoshino-Backend/commands/downloaders/spotify\|spotify]] | [spotify.ts](../../../Hoshino-Backend/src/commands/downloaders/spotify.ts) | `spotify`, `sp`, `spdl` | `user` | Downloads audio tracks from Spotify links as clear MP3 files |
+| [[Hoshino-Backend/commands/downloaders/pinterest\|pinterest]] | [pinterest.ts](../../../Hoshino-Backend/src/commands/downloaders/pinterest.ts) | `pinterest`, `pin`, `pindl` | `user` | Downloads Pinterest image pins or performs keyword wallpaper/fanart searches |
+| [[Hoshino-Backend/commands/downloaders/twitter\|twitter]] | [twitter.ts](../../../Hoshino-Backend/src/commands/downloaders/twitter.ts) | `twitter`, `tw`, `x`, `twdl` | `user` | Downloads videos from Twitter/X post URLs |
+| [[Hoshino-Backend/commands/downloaders/facebook\|facebook]] | [facebook.ts](../../../Hoshino-Backend/src/commands/downloaders/facebook.ts) | `facebook`, `fb`, `fbdl`, `fbdown` | `user` | Downloads public Facebook videos and Reels |
 
 ---
 
 ## 3. Group Administration (`src/commands/group/`)
 
-| File Script | Trigger Name(s) | InGroup | InGroupAccess | Description & Execution Logic |
-| :--- | :--- | :--- | :--- | :--- |
-| `bot.ts` | `bot`, `listen` | `true` | `admin` | Toggles bot listening/responding state in the group (on/off) |
-| `enablebot.ts` | `enablebot` | `true` | `admin` | Enables bot listening in the group |
-| `disablebot.ts` | `disablebot` | `true` | `admin` | Disables bot listening in the group |
-| `enablecmd.ts` | `enablecmd` | `true` | `admin` | Registers sensitive commands inside this group (`public.agent_group_commands`) |
-| `disablecmd.ts` | `disablecmd` | `true` | `admin` | Unregisters sensitive commands in this group |
-| `welcome.ts` | `welcome` | `true` | `admin` | Toggles welcome announcements for new group members (`welcome_enabled`) |
-| `goodbye.ts` | `goodbye` | `true` | `admin` | Toggles farewell messages for departing members (`goodbye_enabled`) |
-| `kick.ts` | `kick` | `true` | `admin` | Kicks a participant from the group (requires bot admin rights) |
-| `delete.ts` | `delete`, `del` | `true` | `admin` | Deletes a replied message in the group (requires bot admin rights) |
-| `autodelete.ts` | `autodelete` | `true` | `admin` | Adds a user to the auto-delete target list strictly for this group (`public.agent_autodeletes`) |
-| `disableautodelete.ts` | `disableautodelete` | `true` | `admin` | Removes a user from the auto-delete target list in this group |
-| `cooldown.ts` | `cooldown`, `antispam` | `true` | `user`/`admin` | Checks quota status or configures group anti-spam sliding window rate limiter, quota, and auto-blacklist (`.cooldown`, `.cooldown on/off`, `.cooldown set <quota> <minutes>`, `.cooldown reset [@user]`) |
+Category MOC: [[Hoshino-Backend/commands/group/README|group/README]] · [Directory](../../../Hoshino-Backend/src/commands/group/)
 
+| Note | Source | Trigger Name(s) | InGroup | InGroupAccess | Description & Execution Logic |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| [[Hoshino-Backend/commands/group/bot\|bot]] | [bot.ts](../../../Hoshino-Backend/src/commands/group/bot.ts) | `bot`, `listen` | `true` | `admin` | Toggles bot listening/responding state in the group (`on`/`off`) |
+| [[Hoshino-Backend/commands/group/enablebot\|enablebot]] | [enablebot.ts](../../../Hoshino-Backend/src/commands/group/enablebot.ts) | `enablebot` | `true` | `admin` | Enables bot listening in the group |
+| [[Hoshino-Backend/commands/group/disablebot\|disablebot]] | [disablebot.ts](../../../Hoshino-Backend/src/commands/group/disablebot.ts) | `disablebot` | `true` | `admin` | Disables bot listening in the group |
+| [[Hoshino-Backend/commands/group/enablecmd\|enablecmd]] | [enablecmd.ts](../../../Hoshino-Backend/src/commands/group/enablecmd.ts) | `enablecmd` | `true` | `admin` | Enables group commands (`public.agent_group_commands`) |
+| [[Hoshino-Backend/commands/group/disablecmd\|disablecmd]] | [disablecmd.ts](../../../Hoshino-Backend/src/commands/group/disablecmd.ts) | `disablecmd` | `true` | `admin` | Disables group commands in the group |
+| [[Hoshino-Backend/commands/group/welcome\|welcome]] | [welcome.ts](../../../Hoshino-Backend/src/commands/group/welcome.ts) | `welcome` | `true` | `admin` | Toggles welcome announcements for new group members (`welcome_enabled`) |
+| [[Hoshino-Backend/commands/group/goodbye\|goodbye]] | [goodbye.ts](../../../Hoshino-Backend/src/commands/group/goodbye.ts) | `goodbye` | `true` | `admin` | Toggles farewell messages for departing members (`goodbye_enabled`) |
+| [[Hoshino-Backend/commands/group/kick\|kick]] | [kick.ts](../../../Hoshino-Backend/src/commands/group/kick.ts) | `kick` | `true` | `admin` | Kicks a participant from the group (requires bot admin rights) |
+| [[Hoshino-Backend/commands/group/delete\|delete]] | [delete.ts](../../../Hoshino-Backend/src/commands/group/delete.ts) | `delete`, `del` | `true` | `admin` | Deletes a replied message in the group (requires bot admin rights) |
+| [[Hoshino-Backend/commands/group/autodelete\|autodelete]] | [autodelete.ts](../../../Hoshino-Backend/src/commands/group/autodelete.ts) | `autodelete` | `true` | `admin` | Adds a user to the auto-delete target list strictly for this group (`public.agent_autodeletes`) |
+| [[Hoshino-Backend/commands/group/disableautodelete\|disableautodelete]] | [disableautodelete.ts](../../../Hoshino-Backend/src/commands/group/disableautodelete.ts) | `disableautodelete` | `true` | `admin` | Removes a user from the auto-delete target list in this group |
+| [[Hoshino-Backend/commands/group/cooldown\|cooldown]] | [cooldown.ts](../../../Hoshino-Backend/src/commands/group/cooldown.ts) | `cooldown`, `antispam` | `true` | `user`/`admin` | Checks quota status or configures group anti-spam sliding window rate limiter, quota, and auto-blacklist |
 
 ---
 
 ## 4. Utility & Media Tools (`src/commands/utility/`)
 
-| File Script | Trigger Name(s) | Access | Description & Execution Logic |
-| :--- | :--- | :--- | :--- |
-| `sticker.ts` | `sticker`, `s` | `user` | Converts images/videos/GIFs to WhatsApp WebP stickers with custom flags |
-| `toimg.ts` | `toimg`, `tovideo`, `tomp4` | `user` | Converts WhatsApp stickers back into PNG images or MP4 videos |
-| `viewonce.ts` | `rvo`, `viewonce`, `readviewonce`, `vo` | `user` | Unwraps ViewOnce media (photos, videos, audio) into permanent files |
-| `whatanime.ts` | `whatanime`, `sauce`, `traceanime` | `user` | Reverse search anime scenes via Trace.moe |
-| `qrcode.ts` | `qrcode`, `qr` | `user` | Generates QR code images from text or URLs |
-| `math.ts` | `math`, `calc` | `user` | Evaluates scientific mathematical expressions |
-| `ai.ts` | `ai`, `ask`, `gemini`, `gpt` | `user` | Neutral, professional General AI assistant powered by Google Gemini (strictly isolated from Hoshino roleplay persona & memory) |
-| `ping.ts` | `ping` | `user` | Tests bot response latency and uptime |
-| `help.ts` | `help`, `menu` | `user` | Renders a dynamic command menu filtered by caller permissions using 2 parallel bulk SQL queries and O(1) in-memory toggle checks |
+Category MOC: [[Hoshino-Backend/commands/utility/README|utility/README]] · [Directory](../../../Hoshino-Backend/src/commands/utility/)
+
+| Note | Source | Trigger Name(s) | Access | Description & Execution Logic |
+| :--- | :--- | :--- | :--- | :--- |
+| [[Hoshino-Backend/commands/utility/sticker\|sticker]] | [sticker.ts](../../../Hoshino-Backend/src/commands/utility/sticker.ts) | `sticker`, `s` | `user` | Converts images/videos/GIFs to WhatsApp WebP stickers with custom flags |
+| [[Hoshino-Backend/commands/utility/toimg\|toimg]] | [toimg.ts](../../../Hoshino-Backend/src/commands/utility/toimg.ts) | `toimg`, `tovideo`, `tomp4` | `user` | Converts WhatsApp stickers back into PNG images or MP4 videos |
+| [[Hoshino-Backend/commands/utility/viewonce\|viewonce]] | [viewonce.ts](../../../Hoshino-Backend/src/commands/utility/viewonce.ts) | `rvo`, `viewonce`, `readviewonce`, `vo` | `user` | Unwraps ViewOnce media (photos, videos, audio) into permanent files |
+| [[Hoshino-Backend/commands/utility/whatanime\|whatanime]] | [whatanime.ts](../../../Hoshino-Backend/src/commands/utility/whatanime.ts) | `whatanime`, `sauce`, `traceanime` | `user` | Reverse search anime scenes via Trace.moe |
+| [[Hoshino-Backend/commands/utility/qrcode\|qrcode]] | [qrcode.ts](../../../Hoshino-Backend/src/commands/utility/qrcode.ts) | `qrcode`, `qr` | `user` | Generates QR code images from text or URLs |
+| [[Hoshino-Backend/commands/utility/math\|math]] | [math.ts](../../../Hoshino-Backend/src/commands/utility/math.ts) | `math`, `calc` | `user` | Evaluates scientific mathematical expressions |
+| [[Hoshino-Backend/commands/utility/ai\|ai]] | [ai.ts](../../../Hoshino-Backend/src/commands/utility/ai.ts) | `ai`, `ask`, `gemini`, `gpt` | `user` | Neutral General AI assistant powered by Google Gemini (isolated from Hoshino roleplay persona & memory) |
+| [[Hoshino-Backend/commands/utility/ping\|ping]] | [ping.ts](../../../Hoshino-Backend/src/commands/utility/ping.ts) | `ping` | `user` | Tests bot response latency and uptime |
+| [[Hoshino-Backend/commands/utility/help\|help]] | [help.ts](../../../Hoshino-Backend/src/commands/utility/help.ts) | `help`, `menu` | `user` | Renders a dynamic command menu filtered by caller permissions using bulk SQL queries |
 
 ---
 
 ## 5. Anime Waifu (`src/commands/waifuImages/`)
 
-| File Script | Trigger Name(s) | Access | Description & Execution Logic |
-| :--- | :--- | :--- | :--- |
-| `sfw.ts` | `sfw`, `waifu` | `user` | Fetches random or tagged SFW anime art from NekosAPI |
-| `nsfw.ts` | `nsfw` | `user` | Fetches random or tagged NSFW anime images |
+Category MOC: [[Hoshino-Backend/commands/waifuImages/README|waifuImages/README]] · [Directory](../../../Hoshino-Backend/src/commands/waifuImages/)
+
+| Note | Source | Trigger Name(s) | Access | Description & Execution Logic |
+| :--- | :--- | :--- | :--- | :--- |
+| [[Hoshino-Backend/commands/waifuImages/sfw\|sfw]] | [sfw.ts](../../../Hoshino-Backend/src/commands/waifuImages/sfw.ts) | `sfw`, `waifu` | `user` | Fetches random or tagged SFW anime art from NekosAPI |
+| [[Hoshino-Backend/commands/waifuImages/nsfw\|nsfw]] | [nsfw.ts](../../../Hoshino-Backend/src/commands/waifuImages/nsfw.ts) | `nsfw` | `user` | Fetches random or tagged NSFW anime images |
 
 ---
 
 ## 6. Bot Owner (`src/commands/owner/`)
 
-| File Script | Trigger Name(s) | Access | Description & Execution Logic |
-| :--- | :--- | :--- | :--- |
-| `blacklist.ts` | `blacklist` | `owner` | Blocks a user from using any bot commands (`public.agent_blacklists`) |
-| `whitelist.ts` | `whitelist` | `owner` | Unblocks a previously blacklisted user |
+Category MOC: [[Hoshino-Backend/commands/owner/README|owner/README]] · [Directory](../../../Hoshino-Backend/src/commands/owner/)
+
+| Note | Source | Trigger Name(s) | Access | Description & Execution Logic |
+| :--- | :--- | :--- | :--- | :--- |
+| [[Hoshino-Backend/commands/owner/blacklist\|blacklist]] | [blacklist.ts](../../../Hoshino-Backend/src/commands/owner/blacklist.ts) | `blacklist` | `owner` | Blocks a user from using any bot commands (`public.agent_blacklists`) |
+| [[Hoshino-Backend/commands/owner/whitelist\|whitelist]] | [whitelist.ts](../../../Hoshino-Backend/src/commands/owner/whitelist.ts) | `whitelist` | `owner` | Unblocks a previously blacklisted user |

@@ -1,10 +1,12 @@
 ---
 tags: [memory, backend, services, context, lazy-resolvers]
 aliases: [ContextBuilder, contextBuilder.ts, CommandContext]
-updated: 2026-10-24
+updated: 2026-12-01
 ---
 
 # 🧩 High-Performance Context Builder (`src/services/contextBuilder.ts`)
+
+**Source Code**: [Hoshino-Backend/src/services/contextBuilder.ts](../../../Hoshino-Backend/src/services/contextBuilder.ts)
 
 > [!NOTE]
 > This file constructs the `CommandContext` object passed into every `command.execute(args, ctx)`. It utilizes a **Lazy Resolvers** architecture with internal single-flight memoization to ensure zero-latency initial context construction.
@@ -80,5 +82,15 @@ Each resolver contains single-flight memoization per message instance to avoid r
 ### 9. `getBusinessProfile(targetJid?): Promise<unknown | null>`
 - Retrieves WhatsApp Business profile details.
 
-### 10. `getNewsletterMetadata(channelJid): Promise<unknown | null>`
-- Fetches WhatsApp Channel / Newsletter metadata.
+### 10. `getNewsletterMetadata(channelJid: string): Promise<unknown | null>`
+- Fetches WhatsApp Channel / Newsletter metadata via `sock.newsletterMetadata("jid", channelJid)`.
+
+### 11. `getPollVotes(): Promise<unknown | null>`
+- Returns `rawMsg.message?.pollUpdateMessage || null` when a poll vote update is present on the envelope.
+
+---
+
+## 🔗 Cross-References
+- **Types**: [[Hoshino-Backend/types/command|CommandContext & ParsedQuotedMessage]]
+- **Repositories**: [[Hoshino-Backend/repositories/command.repository|commandRepository]]
+- **Consumers**: [[Hoshino-Backend/services/commandLoader|CommandLoader]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper.ts]]
