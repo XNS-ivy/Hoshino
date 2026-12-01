@@ -1,6 +1,12 @@
-name: CD — Deploy to VPS (Manual / PM2)
+name: CD — Deploy to VPS (Self-Hosted)
 
 on:
+  workflow_run:
+    workflows: ["CI — Typecheck, Lint & Build"]
+    types:
+      - completed
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       branch:
@@ -8,57 +14,41 @@ on:
         required: true
         default: "main"
 
+concurrency:
+  group: cd-deploy-vps
+  cancel-in-progress: false
+
 jobs:
   deploy:
-    name: Deploy Hoshino via SSH
-    runs-on: ubuntu-latest
+    name: Deploy Hoshino on Self-Hosted Runner
+    runs-on: self-hosted
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
 
     steps:
-      - name: Validate deployment secrets
+      - name: Pull latest changes, build & reload PM2
         env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          VPS_APP_DIR: ${{ secrets.VPS_APP_DIR }}
+          DEPLOY_BRANCH: ${{ github.event.inputs.branch || 'main' }}
         run: |
-          if [ -z "$VPS_HOST" ] || [ -z "$VPS_USER" ] || [ -z "$VPS_SSH_KEY" ] || [ -z "$VPS_APP_DIR" ]; then
-            echo "Missing required GitHub Secrets: VPS_HOST, VPS_USER, VPS_SSH_KEY, VPS_APP_DIR"
-            echo "Configure them in Repository Settings -> Secrets and variables -> Actions."
-            exit 1
-          fi
+          set -euo pipefail
+          export PATH="/root/.bun/bin:/root/.nvm/versions/node/v24.12.0/bin:$PATH"
+          export HOME="/root"
+          export PM2_HOME="/root/.pm2"
 
-      - name: Deploy and restart PM2 processes over SSH
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          VPS_APP_DIR: ${{ secrets.VPS_APP_DIR }}
-          DEPLOY_BRANCH: ${{ github.event.inputs.branch }}
-        run: |
-          mkdir -p ~/.ssh
-          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
-          chmod 600 ~/.ssh/id_deploy
-          ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts
+          APP_DIR="/root/Hoshino"
+          cd "${APP_DIR}"
 
-          ssh -i ~/.ssh/id_deploy -p "$VPS_PORT" "${VPS_USER}@${VPS_HOST}" bash -s <<EOF
-            set -euo pipefail
-            export PATH="\$HOME/.bun/bin:\$PATH"
+          git fetch origin "${DEPLOY_BRANCH}"
+          git checkout "${DEPLOY_BRANCH}"
+          git pull --ff-only origin "${DEPLOY_BRANCH}"
 
-            cd "${VPS_APP_DIR}"
-            git fetch origin "${DEPLOY_BRANCH}"
-            git checkout "${DEPLOY_BRANCH}"
-            git pull --ff-only origin "${DEPLOY_BRANCH}"
+          cd "${APP_DIR}/Hoshino-Backend"
+          bun install
+          bun run typecheck
 
-            cd "${VPS_APP_DIR}/Hoshino-Backend"
-            bun install
-            bun run typecheck
+          cd "${APP_DIR}/Hoshino-Frontend"
+          bun install
+          bun run build
 
-            cd "${VPS_APP_DIR}/Hoshino-Frontend"
-            bun install
-            bun run build
-
-            cd "${VPS_APP_DIR}/Hoshino-Backend"
-            pm2 startOrReload ecosystem.config.cjs --update-env
-            pm2 save
-          EOF
+          cd "${APP_DIR}/Hoshino-Backend"
+          pm2 startOrReload ecosystem.config.cjs --update-env
+          pm2 save
