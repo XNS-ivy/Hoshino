@@ -12,6 +12,21 @@ export interface LogEntry {
 	message: string | object
 }
 
+export interface LoggerCrashPayload {
+	severity: "fatal" | "error" | "warning"
+	errorName: string
+	message: string
+	stack?: string
+	source: string
+}
+
+export interface LoggerBreadcrumbPayload {
+	timestamp: string
+	level: LogLevel
+	source: string
+	message: string
+}
+
 export interface LogFileInfo {
 	filename: string
 	filePath: string
@@ -132,11 +147,22 @@ export class Logger {
 	private logDir: string
 	private logStream: fs.WriteStream | null = null
 	private currentLogDate: string = ""
+	private crashHook: ((payload: LoggerCrashPayload) => void) | null = null
+	private breadcrumbHook: ((crumb: LoggerBreadcrumbPayload) => void) | null =
+		null
 
 	private constructor() {
 		this.logDir = path.resolve(`./${process.env.LOGS_FOLDER_NAME ?? "logs"}`)
 		this.ensureLogDir()
 		this.registerGlobalHandlers()
+	}
+
+	public setCrashHook(cb: (payload: LoggerCrashPayload) => void): void {
+		this.crashHook = cb
+	}
+
+	public setBreadcrumbHook(cb: (crumb: LoggerBreadcrumbPayload) => void): void {
+		this.breadcrumbHook = cb
 	}
 
 	static getInstance(): Logger {
@@ -194,6 +220,49 @@ export class Logger {
 			source,
 			message: resolved.file,
 		})
+
+		// Self-hosted Crashlytics breadcrumb & error capture hooks
+		if (!source.includes("crashlytics")) {
+			try {
+				this.breadcrumbHook?.({
+					timestamp,
+					level,
+					source,
+					message:
+						message instanceof Error
+							? `${message.name}: ${message.message}`
+							: typeof message === "string"
+								? message
+								: resolved.file,
+				})
+
+				if (level === "error" && this.crashHook) {
+					const isFatal = source === "process/uncaughtException"
+					if (message instanceof Error) {
+						this.crashHook({
+							severity: isFatal ? "fatal" : "error",
+							errorName: message.name || "Error",
+							message: message.message || String(message),
+							stack: message.stack,
+							source,
+						})
+					} else {
+						const textMsg =
+							typeof message === "string" ? message : resolved.file
+						const syntheticStack = new Error(textMsg).stack
+						this.crashHook({
+							severity: isFatal ? "fatal" : "error",
+							errorName: isFatal ? "UncaughtException" : "LoggedError",
+							message: textMsg,
+							stack: syntheticStack,
+							source,
+						})
+					}
+				}
+			} catch {
+				// Never break logger pipeline
+			}
+		}
 	}
 
 	// ── Convenience shorthands ──────────────────────────────────────────────────

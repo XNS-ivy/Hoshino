@@ -43,6 +43,15 @@ export async function initAuthDatabase(): Promise<void> {
 		// 4. Create index for fast key queries per agent
 		await sql`CREATE INDEX IF NOT EXISTS idx_auth_keys_agent_id ON auth.keys(agent_id);`
 
+		// 4b. Create auth.runtime_metadata table (e.g. last-known-good WA Web version)
+		await sql`
+			CREATE TABLE IF NOT EXISTS auth.runtime_metadata (
+				key VARCHAR(100) PRIMARY KEY,
+				value JSONB NOT NULL,
+				updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+			);
+		`
+
 		// 5. Create public.agents metadata table
 		await sql`
 			CREATE TABLE IF NOT EXISTS public.agents (
@@ -356,9 +365,50 @@ export async function initAuthDatabase(): Promise<void> {
 			);
 		`
 
+		// 20. Create Crashlytics tables (self-hosted crash grouping & telemetry)
+		await sql`
+			CREATE TABLE IF NOT EXISTS public.crash_issues (
+				id SERIAL PRIMARY KEY,
+				fingerprint VARCHAR(64) UNIQUE NOT NULL,
+				platform VARCHAR(20) NOT NULL DEFAULT 'backend',
+				severity VARCHAR(20) NOT NULL DEFAULT 'error',
+				status VARCHAR(20) NOT NULL DEFAULT 'open',
+				error_name VARCHAR(255) NOT NULL,
+				message TEXT NOT NULL,
+				source VARCHAR(255) NOT NULL,
+				agent_id VARCHAR(255),
+				occurrence_count INT NOT NULL DEFAULT 1,
+				first_seen_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+				last_seen_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+				resolved_at TIMESTAMPTZ,
+				sample_stack TEXT,
+				sample_metadata JSONB DEFAULT '{}'::jsonb
+			);
+		`
+		await sql`CREATE INDEX IF NOT EXISTS idx_crash_issues_status_last_seen ON public.crash_issues(status, last_seen_at DESC);`
+
+		await sql`
+			CREATE TABLE IF NOT EXISTS public.crash_events (
+				id SERIAL PRIMARY KEY,
+				issue_id INT NOT NULL REFERENCES public.crash_issues(id) ON DELETE CASCADE,
+				platform VARCHAR(20) NOT NULL DEFAULT 'backend',
+				severity VARCHAR(20) NOT NULL DEFAULT 'error',
+				error_name VARCHAR(255) NOT NULL,
+				message TEXT NOT NULL,
+				stack TEXT,
+				source VARCHAR(255) NOT NULL,
+				agent_id VARCHAR(255),
+				metadata JSONB DEFAULT '{}'::jsonb,
+				breadcrumbs JSONB DEFAULT '[]'::jsonb,
+				occurred_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+			);
+		`
+		await sql`CREATE INDEX IF NOT EXISTS idx_crash_events_issue_occurred ON public.crash_events(issue_id, occurred_at DESC);`
+		await sql`CREATE INDEX IF NOT EXISTS idx_crash_events_occurred_at ON public.crash_events(occurred_at DESC);`
+
 		logger.system(
 			"/utils/db.ts",
-			"PostgreSQL auth schema, agents, chats, messages, gacha, momotalk, and database_settings tables initialized successfully",
+			"PostgreSQL auth schema, agents, chats, messages, gacha, momotalk, database_settings, and crashlytics tables initialized successfully",
 		)
 	} catch (error) {
 		logger.error("/utils/db.ts", `Failed to initialize auth schema: ${error}`)

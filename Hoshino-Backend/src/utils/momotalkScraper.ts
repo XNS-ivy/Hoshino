@@ -281,7 +281,7 @@ export async function getOrScrapeStudentMomoTalks(
 				parse?: { wikitext?: { "*"?: string } }
 			}
 			const wikitext = data?.parse?.wikitext?.["*"]
-			if (!wikitext || !wikitext.includes("{{MomoTalk")) continue
+			if (!wikitext?.includes("{{MomoTalk")) continue
 
 			const parsedEpisodes = parseWikiMomoTalkWikitext(wikitext, student)
 			if (parsedEpisodes.length > 0) {

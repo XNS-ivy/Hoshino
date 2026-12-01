@@ -4,7 +4,6 @@ import {
 	type MomoDialogue,
 	momoRepository,
 } from "@repositories/momo.repository"
-import { logger } from "@utils/logger"
 import {
 	getOrScrapeStudentMomoTalks,
 	renderMomoTalkCard,

@@ -1,5 +1,5 @@
 import React from "react"
-import { Bot, Plus } from "lucide-react"
+import { ArrowRightLeft, Bot, Plus } from "lucide-react"
 import type { Agent } from "../../types"
 import { AgentCard } from "./AgentCard"
 
@@ -9,6 +9,7 @@ interface AgentGridProps {
 	onSelect: (agent: Agent) => void
 	onOpenChat: (agent: Agent) => void
 	onOpenSettings: (agent: Agent) => void
+	onOpenMigrate: (agent?: Agent) => void
 	onReconnect: (agentId: string, phoneNumber?: string) => void
 	onDeleteConfirm: (agent: Agent) => void
 	onOpenCreateModal: () => void
@@ -20,6 +21,7 @@ export const AgentGrid: React.FC<AgentGridProps> = ({
 	onSelect,
 	onOpenChat,
 	onOpenSettings,
+	onOpenMigrate,
 	onReconnect,
 	onDeleteConfirm,
 	onOpenCreateModal,
@@ -33,12 +35,27 @@ export const AgentGrid: React.FC<AgentGridProps> = ({
 					justifyContent: "space-between",
 					alignItems: "center",
 					marginBottom: "16px",
+					flexWrap: "wrap",
+					gap: "10px",
 				}}
 			>
 				<h2 style={{ fontSize: "1.2rem", fontWeight: 600 }}>WhatsApp Agent List</h2>
-				<span style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>
-					Auto-refreshing every 3 seconds
-				</span>
+				<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+					{agents.length >= 2 && (
+						<button
+							type="button"
+							onClick={() => onOpenMigrate()}
+							className="secondary-btn"
+							style={{ fontSize: "0.82rem", padding: "6px 12px" }}
+						>
+							<ArrowRightLeft size={14} color="#00f2fe" />
+							Migrate Agent Data
+						</button>
+					)}
+					<span style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>
+						Auto-refreshing every 3 seconds
+					</span>
+				</div>
 			</div>
 
 			{/* Empty State */}
@@ -81,6 +98,7 @@ export const AgentGrid: React.FC<AgentGridProps> = ({
 						onSelect={onSelect}
 						onOpenChat={onOpenChat}
 						onOpenSettings={onOpenSettings}
+						onOpenMigrate={(a) => onOpenMigrate(a)}
 						onReconnect={onReconnect}
 						onDeleteConfirm={onDeleteConfirm}
 					/>

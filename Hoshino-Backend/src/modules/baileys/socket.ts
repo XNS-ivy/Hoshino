@@ -12,7 +12,6 @@ import makeWASocket, {
 	type AnyMessageContent,
 	Browsers,
 	downloadMediaMessage,
-	fetchLatestBaileysVersion,
 	type GroupMetadata,
 	isJidBroadcast,
 	type MiscMessageGenerationOptions,
@@ -36,6 +35,12 @@ import { handleMessagesUpsert } from "./handlers/message.handler"
 import type { AgentSession } from "./types"
 import { resolveGroupSubject } from "./utils/groupHelper"
 import { parseOutgoingContent } from "./utils/messageParser"
+import {
+	invalidateWaVersionCache,
+	persistVerifiedWaVersion,
+	resolveWaWebVersion,
+	type WAVersionTuple,
+} from "./utils/waVersion"
 
 const baileysLogger = P({ level: "silent" })
 const msgRetryCounterCache = new NodeCache() as CacheStore
@@ -49,7 +54,7 @@ export class SocketManager {
 	private sessionStates: Map<string, AgentSession> = new Map()
 	private isStopping: Set<string> = new Set()
 	private reconnectAttempts: Map<string, number> = new Map()
-	private cachedVersion: [number, number, number] | null = null
+	private consecutive405Attempts: Map<string, number> = new Map()
 
 	private constructor() {}
 
@@ -69,14 +74,10 @@ export class SocketManager {
 	}
 
 	/**
-	 * Fetches and caches the latest Baileys version.
+	 * Resolves the latest live WhatsApp Web version via multi-source cascade with DB persistence.
 	 */
-	private async getBaileysVersion(): Promise<[number, number, number]> {
-		if (!this.cachedVersion) {
-			const { version } = await fetchLatestBaileysVersion()
-			this.cachedVersion = version
-		}
-		return this.cachedVersion
+	private async getBaileysVersion(): Promise<WAVersionTuple> {
+		return await resolveWaWebVersion()
 	}
 
 	/**
@@ -200,9 +201,17 @@ export class SocketManager {
 					sessions: this.sessions,
 					isStopping: this.isStopping,
 					reconnectAttempts: this.reconnectAttempts,
+					consecutive405Attempts: this.consecutive405Attempts,
+					waVersion: version,
 					clearSession,
 					onReconnect: async () => {
 						await this.startSock(agentName, agentPhoneNumber)
+					},
+					onVersionMismatch: () => {
+						invalidateWaVersionCache()
+					},
+					onVersionVerified: (verifiedVersion) => {
+						void persistVerifiedWaVersion(verifiedVersion)
 					},
 				})
 			}
@@ -317,6 +326,7 @@ export class SocketManager {
 		const safeAgentId = this.sanitizeAgentId(agentName)
 		this.isStopping.add(safeAgentId)
 		this.reconnectAttempts.delete(safeAgentId)
+		this.consecutive405Attempts.delete(safeAgentId)
 
 		const sock = this.sessions.get(safeAgentId)
 		const sessionInfo = this.sessionStates.get(safeAgentId)

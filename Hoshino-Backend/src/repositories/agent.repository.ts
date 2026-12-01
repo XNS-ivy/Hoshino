@@ -190,8 +190,11 @@ export class AgentRepository {
 			await sql`DELETE FROM public.agent_group_settings WHERE agent_id = ${targetId}`
 			await sql`DELETE FROM public.agent_command_toggles WHERE agent_id = ${targetId}`
 			await sql`DELETE FROM public.agent_group_commands WHERE agent_id = ${targetId}`
+			await sql`DELETE FROM public.agent_bluearchive_settings WHERE agent_id = ${targetId}`
 			await sql`DELETE FROM public.sensei_profiles WHERE agent_id = ${targetId}`
 			await sql`DELETE FROM public.sensei_students WHERE agent_id = ${targetId}`
+			await sql`DELETE FROM public.sensei_inventory WHERE agent_id = ${targetId}`
+			await sql`DELETE FROM public.sensei_raid_records WHERE agent_id = ${targetId}`
 			await sql`DELETE FROM public.sensei_bonds WHERE agent_id = ${targetId}`
 			await sql`DELETE FROM auth.credentials WHERE agent_id = ${targetId}`
 			await sql`DELETE FROM auth.keys WHERE agent_id = ${targetId}`

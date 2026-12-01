@@ -620,9 +620,7 @@ export function buildCommandContext(
 			return adminStatusCache
 		}
 
-		const usedCachedMeta =
-			groupMetadataCache.has(jid) || groupMetaCache !== undefined
-		let meta = await getGroupMetadata()
+		const meta = await getGroupMetadata()
 		if (!meta) {
 			adminStatusCache = { isAdmin: false, isBotAdmin: false }
 			return adminStatusCache
@@ -841,10 +839,7 @@ export function buildCommandContext(
 
 		// If in a group and quoted participant is an @lid, try enriching via cached/live group metadata or lidMapping
 		let resolvedQuotedSender = quotedParticipantNorm
-		if (
-			resolvedQuotedSender &&
-			resolvedQuotedSender.endsWith("@lid")
-		) {
+		if (resolvedQuotedSender?.endsWith("@lid")) {
 			const meta = isGroup
 				? (groupMetaCache ??
 					groupMetadataCache.get<GroupMetadata>(jid) ??

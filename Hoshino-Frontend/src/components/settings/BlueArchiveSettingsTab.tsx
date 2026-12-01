@@ -2,8 +2,6 @@ import React, { useEffect, useState } from "react"
 import {
 	Gamepad2,
 	Gift,
-	Heart,
-	Info,
 	RotateCcw,
 	Save,
 	Sparkles,
