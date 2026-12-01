@@ -47,6 +47,8 @@ export const DatabaseModal: React.FC<DatabaseModalProps> = ({
 	const [cleanMediaBloat, setCleanMediaBloat] = useState(true)
 	const [autoCleanLogs, setAutoCleanLogs] = useState(true)
 	const [logRetentionDays, setLogRetentionDays] = useState(7)
+	const [autoPruneAnalytics, setAutoPruneAnalytics] = useState(true)
+	const [analyticsRetentionDays, setAnalyticsRetentionDays] = useState(30)
 	const [showLogFiles, setShowLogFiles] = useState(false)
 
 	const showToast = (type: "success" | "error", message: string) => {
@@ -69,6 +71,12 @@ export const DatabaseModal: React.FC<DatabaseModalProps> = ({
 				}
 				if (data.settings.logRetentionDays !== undefined) {
 					setLogRetentionDays(data.settings.logRetentionDays)
+				}
+				if (data.settings.autoPruneAnalyticsEnabled !== undefined) {
+					setAutoPruneAnalytics(data.settings.autoPruneAnalyticsEnabled)
+				}
+				if (data.settings.analyticsRetentionDays !== undefined) {
+					setAnalyticsRetentionDays(data.settings.analyticsRetentionDays)
 				}
 			}
 		} catch (err) {
@@ -96,6 +104,8 @@ export const DatabaseModal: React.FC<DatabaseModalProps> = ({
 				cleanMediaBloat,
 				autoCleanLogsEnabled: autoCleanLogs,
 				logRetentionDays,
+				autoPruneAnalyticsEnabled: autoPruneAnalytics,
+				analyticsRetentionDays,
 			})
 			if (stats) {
 				setStats({ ...stats, settings: updated })
@@ -858,6 +868,79 @@ export const DatabaseModal: React.FC<DatabaseModalProps> = ({
 									<option value={7}>7 Days (Recommended)</option>
 									<option value={14}>14 Days (2 Weeks)</option>
 									<option value={30}>30 Days (1 Month)</option>
+								</select>
+							</div>
+
+							{/* Analytics Auto-Prune Switch */}
+							<div>
+								<label
+									style={{
+										display: "block",
+										fontSize: "0.75rem",
+										color: "var(--text-muted)",
+										marginBottom: "8px",
+									}}
+								>
+									Auto Analytics Event Pruning
+								</label>
+								<button
+									type="button"
+									onClick={() => setAutoPruneAnalytics(!autoPruneAnalytics)}
+									style={{
+										width: "100%",
+										padding: "10px 14px",
+										borderRadius: "8px",
+										background: autoPruneAnalytics
+											? "rgba(16, 185, 129, 0.15)"
+											: "rgba(239, 68, 68, 0.15)",
+										border: autoPruneAnalytics
+											? "1px solid rgba(16, 185, 129, 0.4)"
+											: "1px solid rgba(239, 68, 68, 0.4)",
+										color: autoPruneAnalytics ? "#34d399" : "#f87171",
+										fontSize: "0.85rem",
+										fontWeight: 600,
+										display: "flex",
+										alignItems: "center",
+										justifyContent: "space-between",
+										cursor: "pointer",
+									}}
+								>
+									<span>{autoPruneAnalytics ? "Enabled (Active)" : "Disabled (Keep All)"}</span>
+									<span style={{ fontSize: "0.75rem", opacity: 0.8 }}>Click to toggle</span>
+								</button>
+							</div>
+
+							{/* Analytics Retention Days */}
+							<div>
+								<label
+									style={{
+										display: "block",
+										fontSize: "0.75rem",
+										color: "var(--text-muted)",
+										marginBottom: "8px",
+									}}
+								>
+									Analytics Event Retention
+								</label>
+								<select
+									value={analyticsRetentionDays}
+									onChange={(e) => setAnalyticsRetentionDays(Number(e.target.value))}
+									style={{
+										width: "100%",
+										padding: "10px 12px",
+										borderRadius: "8px",
+										background: "rgba(0, 0, 0, 0.4)",
+										border: "1px solid var(--border-color)",
+										color: "var(--text-main)",
+										fontSize: "0.85rem",
+										cursor: "pointer",
+									}}
+								>
+									<option value={7}>7 Days</option>
+									<option value={14}>14 Days</option>
+									<option value={30}>30 Days (Recommended)</option>
+									<option value={60}>60 Days</option>
+									<option value={90}>90 Days</option>
 								</select>
 							</div>
 						</div>

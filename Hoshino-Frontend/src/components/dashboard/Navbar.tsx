@@ -1,5 +1,5 @@
 import React from "react"
-import { Bot, Bug, Database, Plus, RefreshCw } from "lucide-react"
+import { BarChart3, Bot, Bug, Database, Plus, RefreshCw } from "lucide-react"
 import { BackendStatus } from "./BackendStatus"
 
 interface NavbarProps {
@@ -9,7 +9,9 @@ interface NavbarProps {
 	onOpenCreateModal: () => void
 	onOpenDatabaseModal?: () => void
 	onOpenCrashlyticsModal?: () => void
+	onOpenAnalyticsModal?: () => void
 	openCrashCount?: number
+	realtimeUsers30m?: number
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -19,7 +21,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 	onOpenCreateModal,
 	onOpenDatabaseModal,
 	onOpenCrashlyticsModal,
+	onOpenAnalyticsModal,
 	openCrashCount = 0,
+	realtimeUsers30m = 0,
 }) => {
 	return (
 		<header
@@ -62,6 +66,42 @@ export const Navbar: React.FC<NavbarProps> = ({
 
 			<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
 				<BackendStatus isOnline={isOnline} />
+
+				{onOpenAnalyticsModal && (
+					<button
+						type="button"
+						onClick={onOpenAnalyticsModal}
+						className="secondary-btn"
+						style={{
+							padding: "8px 14px",
+							display: "flex",
+							alignItems: "center",
+							gap: "6px",
+							borderColor:
+								realtimeUsers30m > 0 ? "rgba(0, 242, 254, 0.4)" : undefined,
+						}}
+						title="Open Self-Hosted Hoshino Analytics"
+					>
+						<BarChart3 size={15} color="#00f2fe" />
+						Analytics
+						{realtimeUsers30m > 0 && (
+							<span
+								style={{
+									fontSize: "0.7rem",
+									fontWeight: 700,
+									padding: "1px 6px",
+									borderRadius: "999px",
+									background: "rgba(16, 185, 129, 0.2)",
+									border: "1px solid rgba(16, 185, 129, 0.45)",
+									color: "#34d399",
+								}}
+								title={`${realtimeUsers30m} active user(s) in the last 30 minutes`}
+							>
+								{realtimeUsers30m}
+							</span>
+						)}
+					</button>
+				)}
 
 				{onOpenCrashlyticsModal && (
 					<button

@@ -1,3 +1,4 @@
+import { analytics } from "@services/analytics"
 import { sql } from "@utils/db"
 import NodeCache from "node-cache"
 
@@ -149,6 +150,23 @@ export class MomoRepository {
 
 		const leveledUp = level > oldLevel
 		const unlockedMemorialLobby = oldLevel < 5 && level >= 5
+
+		analytics.track({
+			eventName: "ba_momotalk_bond",
+			category: "game",
+			platform: "whatsapp",
+			agentId,
+			userId: userJid,
+			value: expGain,
+			params: {
+				studentId,
+				studentName,
+				bondLevel: level,
+				leveledUp,
+				pyroxeneReward,
+				unlockedMemorialLobby,
+			},
+		})
 
 		return {
 			oldLevel,

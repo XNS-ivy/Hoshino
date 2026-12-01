@@ -1,5 +1,6 @@
 import type NodeCache from "@cacheable/node-cache"
 import { commandRepository } from "@repositories/command.repository"
+import { analytics } from "@services/analytics"
 import { logger } from "@utils/logger"
 import type { GroupMetadata, WASocket } from "baileys"
 import { refreshGroupCache } from "../utils/groupHelper"
@@ -93,6 +94,21 @@ export async function handleGroupParticipantsUpdate(
 
 	// Guard: only proceed for add/remove actions
 	if (action !== "add" && action !== "remove") return
+
+	const groupMeta = groupCache.get(id) as GroupMetadata | undefined
+	analytics.track({
+		eventName: action === "add" ? "group_member_join" : "group_member_leave",
+		category: "whatsapp",
+		platform: "whatsapp",
+		agentId: safeAgentId,
+		chatJid: id,
+		value: participants.length,
+		params: {
+			action,
+			participantCount: participants.length,
+			groupName: groupMeta?.subject || undefined,
+		},
+	})
 
 	try {
 		const groupSettings = await commandRepository.getGroupSettings(

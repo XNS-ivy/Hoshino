@@ -190,6 +190,8 @@ export interface DatabaseSettings {
 	cleanMediaBloat: boolean
 	autoCleanLogsEnabled?: boolean
 	logRetentionDays?: number
+	autoPruneAnalyticsEnabled?: boolean
+	analyticsRetentionDays?: number
 	lastPrunedAt: string | null
 	updatedAt: string
 }
@@ -387,6 +389,263 @@ export interface CrashlyticsSummary {
 	totalEvents7d: number
 	byPlatform: Record<string, number>
 	hourlyTrend: Array<{ hour: string; count: number }>
+}
+
+// ── Self-Hosted Analytics (Firebase Analytics Alternative) Types ──
+export type AnalyticsPlatform =
+	| "whatsapp"
+	| "frontend"
+	| "backend"
+	| "http"
+	| "external"
+
+export type AnalyticsCategory =
+	| "whatsapp"
+	| "command"
+	| "game"
+	| "web"
+	| "http"
+	| "system"
+	| "custom"
+
+export type AnalyticsRange = "24h" | "7d" | "30d" | "90d"
+
+export interface AnalyticsFilterParams {
+	range?: AnalyticsRange
+	appId?: string
+	agentId?: string
+	platform?: AnalyticsPlatform | "all"
+	category?: AnalyticsCategory | "all"
+	search?: string
+	limit?: number
+}
+
+export interface AnalyticsLiveEvent {
+	id: number
+	appId: string
+	eventName: string
+	category: AnalyticsCategory
+	platform: AnalyticsPlatform
+	agentId: string | null
+	userId: string | null
+	sessionId: string | null
+	chatJid: string | null
+	durationMs: number | null
+	value: number | null
+	params: Record<string, unknown>
+	deviceInfo: Record<string, unknown>
+	occurredAt: string
+}
+
+export interface AnalyticsOverview {
+	range: AnalyticsRange
+	realtimeActiveUsers30m: number
+	dau: number
+	wau: number
+	mau: number
+	stickinessPercent: number
+	activeUsersInRange: number
+	newUsersInRange: number
+	returningUsersInRange: number
+	totalEvents: number
+	totalCommands: number
+	commandSuccessRate: number
+	avgCommandLatencyMs: number
+	messagesReceived: number
+	messagesSent: number
+	timeSeries: Array<{
+		label: string
+		events: number
+		activeUsers: number
+		commands: number
+	}>
+	byPlatform: Array<{ platform: string; count: number; sharePercent: number }>
+	byCategory: Array<{ category: string; count: number; sharePercent: number }>
+	byAgent: Array<{
+		agentId: string
+		events: number
+		commands: number
+		messages: number
+		activeUsers: number
+	}>
+}
+
+export interface AnalyticsRealtime {
+	activeUsers30m: number
+	events30m: number
+	eventsPerMinute: number
+	perMinuteTrend: Array<{ minute: string; events: number; users: number }>
+	activeByPlatform: Array<{ platform: string; count: number }>
+	activeByAgent: Array<{ agentId: string; count: number }>
+	topEvents30m: Array<{
+		eventName: string
+		category: string
+		count: number
+		uniqueUsers: number
+	}>
+	liveFeed: AnalyticsLiveEvent[]
+}
+
+export interface AnalyticsEventSummary {
+	eventName: string
+	category: string
+	platform: string
+	count: number
+	uniqueUsers: number
+	eventsPerUser: number
+	avgDurationMs: number | null
+	totalValue: number | null
+	sharePercent: number
+	lastOccurredAt: string
+}
+
+export interface AnalyticsEventDetail {
+	eventName: string
+	totalCount: number
+	uniqueUsers: number
+	avgDurationMs: number | null
+	totalValue: number | null
+	paramDistributions: Array<{
+		paramKey: string
+		values: Array<{ value: string; count: number }>
+	}>
+	recentEvents: AnalyticsLiveEvent[]
+}
+
+export interface AnalyticsCommandStats {
+	topCommands: Array<{
+		commandName: string
+		commandCategory: string
+		executions: number
+		uniqueUsers: number
+		successCount: number
+		failCount: number
+		timeoutCount: number
+		successRate: number
+		avgLatencyMs: number
+		p95LatencyMs: number
+		aiDelegatedCount: number
+	}>
+	antiSpamFunnel: {
+		triggered: number
+		executedSuccess: number
+		failedOrTimeout: number
+		cooldownBlocked: number
+		spamWarnings: number
+		autoBlacklisted: number
+	}
+	messageTypes: Array<{
+		messageType: string
+		count: number
+		sharePercent: number
+	}>
+	chatScopeSplit: {
+		groupMessages: number
+		privateMessages: number
+		groupCommands: number
+		privateCommands: number
+	}
+}
+
+export interface AnalyticsBlueArchiveStats {
+	totalGameEvents: number
+	activeSenseis: number
+	gachaPulls: number
+	pyroxenesSpent: number
+	dailyClaims: number
+	raidBattles: number
+	pvpDuels: number
+	studentUpgrades: number
+	momotalkBonds: number
+	sparkRedeems: number
+	elephClaims: number
+	topSenseis: Array<{
+		userId: string
+		displayName: string | null
+		events: number
+		pulls: number
+		raids: number
+		duels: number
+	}>
+	eventBreakdown: Array<{ eventName: string; count: number; totalValue: number }>
+}
+
+export interface AnalyticsHttpStats {
+	totalRequests: number
+	avgLatencyMs: number
+	p95LatencyMs: number
+	errorRate: number
+	statusBreakdown: {
+		s2xx: number
+		s3xx: number
+		s4xx: number
+		s5xx: number
+	}
+	topEndpoints: Array<{
+		method: string
+		route: string
+		requests: number
+		avgLatencyMs: number
+		p95LatencyMs: number
+		errorRate: number
+		s2xx: number
+		s4xx: number
+		s5xx: number
+	}>
+}
+
+export interface AnalyticsUsersRetention {
+	dau: number
+	wau: number
+	mau: number
+	stickinessPercent: number
+	newUsersInRange: number
+	returningUsersInRange: number
+	totalKnownUsers: number
+	topUsers: Array<{
+		userId: string
+		displayName: string | null
+		platform: string
+		lastAgentId: string | null
+		events: number
+		commands: number
+		lastSeenAt: string
+	}>
+	topGroups: Array<{
+		chatJid: string
+		groupName: string | null
+		agentId: string | null
+		messages: number
+		commands: number
+		activeUsers: number
+	}>
+	activityHeatmap: Array<{
+		dayOfWeek: number
+		hour: number
+		count: number
+	}>
+	cohortRetention: Array<{
+		cohortDate: string
+		cohortSize: number
+		d1Users: number
+		d1Rate: number
+		d3Users: number
+		d3Rate: number
+		d7Users: number
+		d7Rate: number
+	}>
+}
+
+export interface AnalyticsAppRecord {
+	appId: string
+	name: string
+	platform: string
+	apiKey: string
+	isActive: boolean
+	eventsCount: number
+	lastEventAt: string | null
+	createdAt: string
+	updatedAt: string
 }
 
 

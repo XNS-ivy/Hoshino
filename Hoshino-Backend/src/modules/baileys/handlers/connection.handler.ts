@@ -1,6 +1,7 @@
 import type { Boom } from "@hapi/boom"
 import { agentRepository } from "@repositories/agent.repository"
 import { commandRepository } from "@repositories/command.repository"
+import { analytics } from "@services/analytics"
 import { wsManager } from "@services/wsManager"
 import { logger } from "@utils/logger"
 import { type ConnectionState, DisconnectReason, type WASocket } from "baileys"
@@ -64,6 +65,13 @@ export async function requestPairingCode(
 			"/modules/baileys/handlers/connection.handler.ts",
 			`Pairing code generated for Agent [${agentName}]: ${pairingCode}`,
 		)
+		analytics.track({
+			eventName: "agent_pairing_code_generated",
+			category: "system",
+			platform: "backend",
+			agentId: safeAgentId,
+			params: { agentName },
+		})
 	} catch (error) {
 		const errMsg = error instanceof Error ? error.message : String(error)
 		if (errMsg.includes("Cancelled") || errMsg.includes("Connection Closed")) {
@@ -122,6 +130,13 @@ async function handleQrUpdate(
 		"/modules/baileys/handlers/connection.handler.ts",
 		`QR code generated for Agent [${agentName}]`,
 	)
+	analytics.track({
+		eventName: "agent_qr_generated",
+		category: "system",
+		platform: "backend",
+		agentId: safeAgentId,
+		params: { agentName },
+	})
 }
 
 /**
@@ -260,6 +275,13 @@ async function handleConnectionClose(
 		"/modules/baileys/handlers/connection.handler.ts",
 		`Agent [${agentName}] logged out. Cleared DB session.`,
 	)
+	analytics.track({
+		eventName: "agent_disconnected",
+		category: "system",
+		platform: "backend",
+		agentId: safeAgentId,
+		params: { agentName, reason: "logged_out" },
+	})
 }
 
 /**
@@ -305,6 +327,13 @@ async function handleConnectionOpen(
 		"/modules/baileys/handlers/connection.handler.ts",
 		`Agent [${agentName}] connection opened successfully`,
 	)
+	analytics.track({
+		eventName: "agent_connected",
+		category: "system",
+		platform: "backend",
+		agentId: safeAgentId,
+		params: { agentName, waVersion: waVersion.join(".") },
+	})
 
 	for (const rawOwnerJid of [sock.user?.id, sock.user?.lid]) {
 		if (!rawOwnerJid) continue

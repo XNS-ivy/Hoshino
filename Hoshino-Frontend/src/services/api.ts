@@ -1,5 +1,15 @@
 import type {
 	Agent,
+	AnalyticsAppRecord,
+	AnalyticsBlueArchiveStats,
+	AnalyticsCommandStats,
+	AnalyticsEventDetail,
+	AnalyticsEventSummary,
+	AnalyticsFilterParams,
+	AnalyticsHttpStats,
+	AnalyticsOverview,
+	AnalyticsRealtime,
+	AnalyticsUsersRetention,
 	ApiResponse,
 	CrashIssue,
 	CrashIssueDetail,
@@ -272,6 +282,223 @@ export async function triggerTestCrash(): Promise<void> {
 		method: "POST",
 	})
 	if (!res.ok) throw new Error("Failed to trigger test crash")
+}
+
+// ── Self-Hosted Hoshino Analytics APIs ──
+function buildAnalyticsQuery(filters?: AnalyticsFilterParams): string {
+	const params = new URLSearchParams()
+	if (filters?.range) params.set("range", filters.range)
+	if (filters?.appId && filters.appId !== "all") params.set("appId", filters.appId)
+	if (filters?.agentId && filters.agentId !== "all") params.set("agentId", filters.agentId)
+	if (filters?.platform && filters.platform !== "all") params.set("platform", filters.platform)
+	if (filters?.category && filters.category !== "all") params.set("category", filters.category)
+	if (filters?.search) params.set("search", filters.search)
+	if (filters?.limit) params.set("limit", String(filters.limit))
+	const qs = params.toString()
+	return qs ? `?${qs}` : ""
+}
+
+export async function fetchAnalyticsOverview(
+	filters?: AnalyticsFilterParams,
+): Promise<AnalyticsOverview> {
+	const res = await fetch(`${API_BASE_URL}/api/analytics/overview${buildAnalyticsQuery(filters)}`)
+	const json: ApiResponse<AnalyticsOverview> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to load analytics overview")
+	}
+	return json.data
+}
+
+export async function fetchAnalyticsRealtime(
+	filters?: AnalyticsFilterParams,
+): Promise<AnalyticsRealtime> {
+	const res = await fetch(`${API_BASE_URL}/api/analytics/realtime${buildAnalyticsQuery(filters)}`)
+	const json: ApiResponse<AnalyticsRealtime> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to load realtime analytics")
+	}
+	return json.data
+}
+
+export async function fetchAnalyticsEvents(
+	filters?: AnalyticsFilterParams,
+): Promise<AnalyticsEventSummary[]> {
+	const res = await fetch(`${API_BASE_URL}/api/analytics/events${buildAnalyticsQuery(filters)}`)
+	const json: ApiResponse<AnalyticsEventSummary[]> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to load analytics events")
+	}
+	return json.data
+}
+
+export async function fetchAnalyticsEventDetail(
+	eventName: string,
+	filters?: AnalyticsFilterParams,
+): Promise<AnalyticsEventDetail> {
+	const res = await fetch(
+		`${API_BASE_URL}/api/analytics/events/${encodeURIComponent(eventName)}${buildAnalyticsQuery(filters)}`,
+	)
+	const json: ApiResponse<AnalyticsEventDetail> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to load event detail")
+	}
+	return json.data
+}
+
+export async function fetchAnalyticsCommands(
+	filters?: AnalyticsFilterParams,
+): Promise<AnalyticsCommandStats> {
+	const res = await fetch(`${API_BASE_URL}/api/analytics/commands${buildAnalyticsQuery(filters)}`)
+	const json: ApiResponse<AnalyticsCommandStats> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to load command analytics")
+	}
+	return json.data
+}
+
+export async function fetchAnalyticsBlueArchive(
+	filters?: AnalyticsFilterParams,
+): Promise<AnalyticsBlueArchiveStats> {
+	const res = await fetch(`${API_BASE_URL}/api/analytics/bluearchive${buildAnalyticsQuery(filters)}`)
+	const json: ApiResponse<AnalyticsBlueArchiveStats> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to load Blue Archive analytics")
+	}
+	return json.data
+}
+
+export async function fetchAnalyticsUsers(
+	filters?: AnalyticsFilterParams,
+): Promise<AnalyticsUsersRetention> {
+	const res = await fetch(`${API_BASE_URL}/api/analytics/users${buildAnalyticsQuery(filters)}`)
+	const json: ApiResponse<AnalyticsUsersRetention> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to load users & retention analytics")
+	}
+	return json.data
+}
+
+export async function fetchAnalyticsHttp(
+	filters?: AnalyticsFilterParams,
+): Promise<AnalyticsHttpStats> {
+	const res = await fetch(`${API_BASE_URL}/api/analytics/http${buildAnalyticsQuery(filters)}`)
+	const json: ApiResponse<AnalyticsHttpStats> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to load HTTP API analytics")
+	}
+	return json.data
+}
+
+export async function fetchAnalyticsApps(): Promise<AnalyticsAppRecord[]> {
+	const res = await fetch(`${API_BASE_URL}/api/analytics/apps`)
+	const json: ApiResponse<AnalyticsAppRecord[]> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to load analytics apps")
+	}
+	return json.data
+}
+
+export async function createAnalyticsApp(
+	name: string,
+	platform = "external",
+): Promise<AnalyticsAppRecord> {
+	const res = await fetch(`${API_BASE_URL}/api/analytics/apps`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ name, platform }),
+	})
+	const json: ApiResponse<AnalyticsAppRecord> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to create analytics app")
+	}
+	return json.data
+}
+
+export async function toggleAnalyticsApp(
+	appId: string,
+	isActive: boolean,
+): Promise<AnalyticsAppRecord> {
+	const res = await fetch(`${API_BASE_URL}/api/analytics/apps/${encodeURIComponent(appId)}`, {
+		method: "PATCH",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ isActive }),
+	})
+	const json: ApiResponse<AnalyticsAppRecord> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to update analytics app")
+	}
+	return json.data
+}
+
+export async function deleteAnalyticsApp(appId: string): Promise<void> {
+	const res = await fetch(`${API_BASE_URL}/api/analytics/apps/${encodeURIComponent(appId)}`, {
+		method: "DELETE",
+	})
+	if (!res.ok) throw new Error("Failed to delete analytics app")
+}
+
+export async function sendCustomAnalyticsEvent(payload: {
+	eventName: string
+	category?: string
+	platform?: string
+	userId?: string
+	agentId?: string
+	value?: number
+	durationMs?: number
+	params?: Record<string, unknown>
+	apiKey?: string
+}): Promise<{ appId: string; accepted: number }> {
+	const headers: Record<string, string> = { "Content-Type": "application/json" }
+	if (payload.apiKey) {
+		headers["x-analytics-key"] = payload.apiKey
+	}
+	const { apiKey: _unused, ...body } = payload
+	const res = await fetch(`${API_BASE_URL}/api/analytics/collect`, {
+		method: "POST",
+		headers,
+		body: JSON.stringify(body),
+	})
+	const json: ApiResponse<{ appId: string; accepted: number }> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to send custom analytics event")
+	}
+	return json.data
+}
+
+export async function triggerTestAnalytics(): Promise<{ emitted: number }> {
+	const res = await fetch(`${API_BASE_URL}/api/analytics/test`, {
+		method: "POST",
+	})
+	const json: ApiResponse<{ emitted: number }> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to emit test analytics events")
+	}
+	return json.data
+}
+
+export async function clearAnalyticsEvents(
+	scope: "older_than_30d" | "all" | "app",
+	appId?: string,
+): Promise<{ deletedEvents: number; deletedUsers: number }> {
+	const res = await fetch(`${API_BASE_URL}/api/analytics/clear`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ scope, appId }),
+	})
+	const json: ApiResponse<{ deletedEvents: number; deletedUsers: number }> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to clear analytics events")
+	}
+	return json.data
+}
+
+export function getAnalyticsExportUrl(
+	format: "json" | "csv",
+	filters?: AnalyticsFilterParams,
+): string {
+	const qs = buildAnalyticsQuery(filters)
+	const sep = qs ? "&" : "?"
+	return `${API_BASE_URL}/api/analytics/export${qs}${sep}format=${format}`
 }
 
 

@@ -1,3 +1,4 @@
+import { analytics } from "@services/analytics"
 import { sql } from "@utils/db"
 import NodeCache from "node-cache"
 
@@ -873,6 +874,19 @@ export class GachaRepository {
 			},
 		])
 
+		analytics.track({
+			eventName: "ba_daily_claim",
+			category: "game",
+			platform: "whatsapp",
+			agentId,
+			userId: profile.userJid,
+			value: DAILY_REWARD,
+			params: {
+				claimedPyroxenes: DAILY_REWARD,
+				claimedCredits: DAILY_CREDITS,
+			},
+		})
+
 		return {
 			success: true,
 			pyroxenes: Number(updated[0]?.pyroxenes || 0),
@@ -954,6 +968,20 @@ export class GachaRepository {
 			RETURNING pyroxenes, spark_points as "sparkPoints"
 		`
 
+		analytics.track({
+			eventName: "ba_gacha_pull",
+			category: "game",
+			platform: "whatsapp",
+			agentId,
+			userId: profile.userJid,
+			value: pullCount,
+			params: {
+				costPyroxenes: cost,
+				pullCount,
+				mode: pullCount >= 10 ? "ten" : "single",
+			},
+		})
+
 		return {
 			success: true,
 			newPyroxenes: Number(rows[0]?.pyroxenes || 0),
@@ -981,6 +1009,18 @@ export class GachaRepository {
 			WHERE agent_id = ${agentId} AND user_jid = ${profile.userJid}
 			RETURNING spark_points as "sparkPoints"
 		`
+
+		analytics.track({
+			eventName: "ba_spark_redeem",
+			category: "game",
+			platform: "whatsapp",
+			agentId,
+			userId: profile.userJid,
+			value: 200,
+			params: {
+				sparkSpent: 200,
+			},
+		})
 
 		return {
 			success: true,
@@ -1354,6 +1394,22 @@ export class GachaRepository {
 			WHERE agent_id = ${agentId} AND user_jid = ${current.userJid} AND student_id = ${studentId}
 		`
 
+		analytics.track({
+			eventName: "ba_student_upgrade",
+			category: "game",
+			platform: "whatsapp",
+			agentId,
+			userId: current.userJid,
+			value: level,
+			params: {
+				studentId,
+				studentName: current.studentName,
+				starGrade,
+				level,
+				weaponStar,
+			},
+		})
+
 		return this.getOwnedStudent(agentId, current.userJid, studentId)
 	}
 
@@ -1452,6 +1508,21 @@ export class GachaRepository {
 				clears = public.sensei_raid_records.clears + EXCLUDED.clears,
 				updated_at = CURRENT_TIMESTAMP
 		`
+		analytics.track({
+			eventName: "ba_raid_battle",
+			category: "game",
+			platform: "whatsapp",
+			agentId,
+			userId: safeJid,
+			value: damage,
+			params: {
+				bossId,
+				bossName,
+				difficulty,
+				score,
+				cleared,
+			},
+		})
 	}
 
 	/**
@@ -1568,6 +1639,21 @@ export class GachaRepository {
 				WHERE agent_id = ${agentId} AND user_jid = ${loser.userJid}
 			`
 		}
+
+		analytics.track({
+			eventName: "ba_pvp_duel",
+			category: "game",
+			platform: "whatsapp",
+			agentId,
+			userId: winner.userJid,
+			value: betAmount,
+			params: {
+				currency,
+				betAmount,
+				winnerJid: winner.userJid,
+				loserJid: loser.userJid,
+			},
+		})
 
 		return {
 			success: true,
@@ -1805,6 +1891,21 @@ export class GachaRepository {
 		const newPyroxenes = Number(
 			updatedProfile[0]?.pyroxenes ?? profile.pyroxenes + totalPyroxenes,
 		)
+
+		analytics.track({
+			eventName: "ba_eleph_claim",
+			category: "game",
+			platform: "whatsapp",
+			agentId,
+			userId: safeJid,
+			value: totalPyroxenes,
+			params: {
+				claimedStudents: studentIdsToReset.length,
+				claimedDuplicates: totalDuplicates,
+				claimedEleph: totalEleph,
+				pyroxenesGained: totalPyroxenes,
+			},
+		})
 
 		return {
 			success: true,

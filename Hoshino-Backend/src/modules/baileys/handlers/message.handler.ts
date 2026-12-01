@@ -3,6 +3,7 @@ import {
 	type MessageRecord,
 	messageRepository,
 } from "@repositories/message.repository"
+import { analytics } from "@services/analytics"
 import { commandLoader } from "@services/commandLoader"
 import { wsManager } from "@services/wsManager"
 import type { MessageUpsertType, proto, WAMessage, WASocket } from "baileys"
@@ -80,6 +81,23 @@ export async function handleMessagesUpsert(
 			type: "message_new",
 			agentId: safeAgentId,
 			payload: record,
+		})
+
+		// 5b. Track WhatsApp message telemetry (non-blocking batched)
+		analytics.track({
+			eventName: record.fromMe ? "message_sent" : "message_received",
+			category: "whatsapp",
+			platform: "whatsapp",
+			agentId: safeAgentId,
+			userId: record.fromMe ? null : senderJid,
+			displayName: record.fromMe ? null : record.pushName,
+			chatJid: jid,
+			params: {
+				messageType,
+				isGroup: jid.endsWith("@g.us"),
+				hasQuoted: Boolean(quoted),
+				groupName: groupSubject || undefined,
+			},
 		})
 
 		// 6. Execute command processing pipeline asynchronously

@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url"
 import type { CommandContext, ICommand } from "@customTypes/command"
 import { commandRepository } from "@repositories/command.repository"
 import { agentRepository, type AgentDbRecord } from "@repositories/agent.repository"
+import { analytics } from "@services/analytics"
 import { logger } from "@utils/logger"
 import type { WAMessage, WASocket } from "baileys"
 import NodeCache from "node-cache"
@@ -541,6 +542,22 @@ export class CommandLoader {
 						"/services/commandLoader.ts",
 						`[${agentId}] Auto-blacklisted spammer ${senderJid} (${canonicalUserJid}) in ${jid} (attempts: ${currentCount + 1}/${windowMinutes}m)`,
 					)
+					analytics.track({
+						eventName: "user_auto_blacklisted",
+						category: "command",
+						platform: "whatsapp",
+						agentId,
+						userId: canonicalUserJid,
+						displayName: ctx.pushName || null,
+						chatJid: jid,
+						params: {
+							commandName: primaryName,
+							trigger: commandName,
+							attempts: currentCount + 1,
+							windowMinutes,
+							isGroup,
+						},
+					})
 					await ctx.reply(
 						`🚫 *AKUN/NOMOR ANDA TELAH DIBLACKLIST!*\n\nSensei/pengguna (${canonicalUserJid.replace("@s.whatsapp.net", "")}) terdeteksi melakukan spam berulang kali melebihi batas toleransi (${currentCount + 1}x dalam ${windowMinutes} menit).\nNomor dan identitas Anda telah dimasukkan ke daftar hitam permanen bot Hoshino.`,
 					)
@@ -561,6 +578,22 @@ export class CommandLoader {
 						"/services/commandLoader.ts",
 						`[${agentId}] User ${senderJid} hit rate limit WARNING threshold (${currentCount + 1}/${warningThreshold}) in ${jid}`,
 					)
+					analytics.track({
+						eventName: "command_spam_warning",
+						category: "command",
+						platform: "whatsapp",
+						agentId,
+						userId: canonicalUserJid,
+						displayName: ctx.pushName || null,
+						chatJid: jid,
+						params: {
+							commandName: primaryName,
+							trigger: commandName,
+							attempts: currentCount + 1,
+							warningThreshold,
+							isGroup,
+						},
+					})
 					await ctx.reply(
 						`⚠️ *PERINGATAN KERAS SPAM PERINTAH!*\n\nKamu telah mengirim *${currentCount + 1} perintah* dalam ${windowMinutes} menit!\n\n⛔ *PERINGATAN TERAKHIR:* Jika kamu mengirim *1 perintah lagi* sebelum cooldown selesai (sisa waktu: ±${remainingTimeStr}), akun kamu akan langsung *DIBLACKLIST PERMANEN* secara otomatis!`,
 					)
@@ -577,6 +610,23 @@ export class CommandLoader {
 					const remainingMin = Math.ceil(remainingMs / 60000)
 					const remainingTimeStr = remainingMin > 1 ? `${remainingMin} menit` : `${remainingSec} detik`
 
+					analytics.track({
+						eventName: "command_rate_limited",
+						category: "command",
+						platform: "whatsapp",
+						agentId,
+						userId: canonicalUserJid,
+						displayName: ctx.pushName || null,
+						chatJid: jid,
+						params: {
+							commandName: primaryName,
+							trigger: commandName,
+							reason: "quota_exceeded",
+							quota,
+							windowMinutes,
+							isGroup,
+						},
+					})
 					await ctx.reply(
 						`⏳ *Batas Kuota Perintah Tercapai (Cooldown)*\n\nKamu sudah menggunakan kuota perintah (${quota} perintah per ${windowMinutes} menit).\nSilakan tunggu sekitar *${remainingTimeStr}* lagi sebelum menggunakan perintah.\n\n_Peringatan: Melakukan spam berulang dapat membuat akun kamu diblacklist permanen._`,
 					)
@@ -596,6 +646,22 @@ export class CommandLoader {
 
 			if (now < expiresAt) {
 				const remainingSec = Math.ceil((expiresAt - now) / 1000)
+				analytics.track({
+					eventName: "command_rate_limited",
+					category: "command",
+					platform: "whatsapp",
+					agentId,
+					userId: senderJid,
+					displayName: ctx.pushName || null,
+					chatJid: jid,
+					params: {
+						commandName: primaryName,
+						trigger: commandName,
+						reason: "burst_cooldown",
+						remainingSec,
+						isGroup,
+					},
+				})
 				await ctx.reply(
 					`⏱️ *Please wait ${remainingSec} second(s) before using this command again.*`,
 				)
@@ -614,19 +680,58 @@ export class CommandLoader {
 			}, timeoutMs)
 		})
 
+		const execStart = performance.now()
 		try {
 			await Promise.race([
 				Promise.resolve(command.execute(args, ctx)),
 				timeoutPromise,
 			])
+			const durationMs = performance.now() - execStart
+			analytics.track({
+				eventName: "command_executed",
+				category: "command",
+				platform: "whatsapp",
+				agentId,
+				userId: senderJid,
+				displayName: ctx.pushName || null,
+				chatJid: jid,
+				durationMs,
+				params: {
+					commandName: primaryName,
+					trigger: commandName,
+					commandCategory: command.category || "uncategorized",
+					isGroup,
+					delegatedByAi: false,
+					status: "success",
+				},
+			})
 			logger.info(
 				"/services/commandLoader.ts",
 				`[${agentId}] Command "${commandName}" executed for ${senderJid} in ${jid}`,
 			)
 		} catch (error: unknown) {
+			const durationMs = performance.now() - execStart
 			const err = error as Error
 			if (err?.message === "EXECUTION_TIMEOUT") {
 				const timeoutSec = Math.round(timeoutMs / 1000)
+				analytics.track({
+					eventName: "command_timeout",
+					category: "command",
+					platform: "whatsapp",
+					agentId,
+					userId: senderJid,
+					displayName: ctx.pushName || null,
+					chatJid: jid,
+					durationMs,
+					params: {
+						commandName: primaryName,
+						trigger: commandName,
+						commandCategory: command.category || "uncategorized",
+						isGroup,
+						delegatedByAi: false,
+						timeoutMs,
+					},
+				})
 				logger.error(
 					"/services/commandLoader.ts",
 					`[${agentId}] Command "${commandName}" timed out after ${timeoutSec}s for ${senderJid} in ${jid}`,
@@ -635,6 +740,24 @@ export class CommandLoader {
 					`⏱️ *Command execution timed out after ${timeoutSec} seconds (Timeout).*`,
 				)
 			} else {
+				analytics.track({
+					eventName: "command_failed",
+					category: "command",
+					platform: "whatsapp",
+					agentId,
+					userId: senderJid,
+					displayName: ctx.pushName || null,
+					chatJid: jid,
+					durationMs,
+					params: {
+						commandName: primaryName,
+						trigger: commandName,
+						commandCategory: command.category || "uncategorized",
+						isGroup,
+						delegatedByAi: false,
+						errorName: err?.name || "Error",
+					},
+				})
 				logger.error(
 					"/services/commandLoader.ts",
 					`[${agentId}] Error executing command "${commandName}": ${error}`,
@@ -885,11 +1008,30 @@ export class CommandLoader {
 			}, timeoutMs)
 		})
 
+		const delegatedStart = performance.now()
 		try {
 			await Promise.race([
 				Promise.resolve(command.execute(cleanArgs, delegatedCtx)),
 				timeoutPromise,
 			])
+			analytics.track({
+				eventName: "command_executed",
+				category: "command",
+				platform: "whatsapp",
+				agentId: parentCtx.agentId,
+				userId: parentCtx.senderJid,
+				displayName: parentCtx.pushName || null,
+				chatJid: parentCtx.jid,
+				durationMs: performance.now() - delegatedStart,
+				params: {
+					commandName: primaryName,
+					trigger: cleanCmdName,
+					commandCategory: command.category || "uncategorized",
+					isGroup: parentCtx.isGroup,
+					delegatedByAi: true,
+					status: "success",
+				},
+			})
 			logger.info(
 				"/services/commandLoader.ts",
 				`[${parentCtx.agentId}] Delegated AI Command "${cleanCmdName}" executed for ${parentCtx.senderJid} in ${parentCtx.jid}`,
@@ -897,6 +1039,25 @@ export class CommandLoader {
 			return { executed: true }
 		} catch (error: unknown) {
 			const err = error as Error
+			const isTimeout = err?.message === "EXECUTION_TIMEOUT"
+			analytics.track({
+				eventName: isTimeout ? "command_timeout" : "command_failed",
+				category: "command",
+				platform: "whatsapp",
+				agentId: parentCtx.agentId,
+				userId: parentCtx.senderJid,
+				displayName: parentCtx.pushName || null,
+				chatJid: parentCtx.jid,
+				durationMs: performance.now() - delegatedStart,
+				params: {
+					commandName: primaryName,
+					trigger: cleanCmdName,
+					commandCategory: command.category || "uncategorized",
+					isGroup: parentCtx.isGroup,
+					delegatedByAi: true,
+					errorName: err?.name || "Error",
+				},
+			})
 			logger.error(
 				"/services/commandLoader.ts",
 				`[${parentCtx.agentId}] Error executing delegated AI command "${cleanCmdName}": ${err?.message || error}`,
