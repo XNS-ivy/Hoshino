@@ -1,6 +1,7 @@
 import React from "react"
 import {
 	Activity,
+	ArrowRightLeft,
 	Key,
 	MessageSquare,
 	QrCode,
@@ -16,6 +17,7 @@ interface AgentCardProps {
 	onSelect: (agent: Agent) => void
 	onOpenChat: (agent: Agent) => void
 	onOpenSettings: (agent: Agent) => void
+	onOpenMigrate: (agent: Agent) => void
 	onReconnect: (agentId: string, phoneNumber?: string) => void
 	onDeleteConfirm: (agent: Agent) => void
 }
@@ -25,6 +27,7 @@ export const AgentCard: React.FC<AgentCardProps> = ({
 	onSelect,
 	onOpenChat,
 	onOpenSettings,
+	onOpenMigrate,
 	onReconnect,
 	onDeleteConfirm,
 }) => {
@@ -156,6 +159,17 @@ export const AgentCard: React.FC<AgentCardProps> = ({
 				>
 					<Settings size={13} />
 					Settings
+				</button>
+
+				<button
+					type="button"
+					onClick={() => onOpenMigrate(agent)}
+					className="secondary-btn"
+					style={{ fontSize: "0.8rem", padding: "6px 10px" }}
+					title="Transfer database from this agent to another agent"
+				>
+					<ArrowRightLeft size={13} color="#00f2fe" />
+					Migrate
 				</button>
 
 				<button

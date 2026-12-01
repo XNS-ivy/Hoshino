@@ -14,7 +14,7 @@ updated: 2026-10-29
 ## 1. Database Client (`db.ts`)
 - **Primary Export**: `sql` (Native Bun PostgreSQL instance `new SQL(...)`)
 - **Function `initAuthDatabase(): Promise<void>`**:
-  - Creates `auth` schema (`auth.credentials` & `auth.keys`).
+  - Creates `auth` schema (`auth.credentials`, `auth.keys`, & `auth.runtime_metadata`).
   - Creates `public.agents`, `public.chats`, `public.messages`.
   - Creates `public.agent_owners`, `public.agent_blacklists`, `public.agent_autodeletes`.
   - Creates `public.agent_group_settings`, `public.agent_command_toggles`, `public.agent_group_commands`.
@@ -24,6 +24,7 @@ updated: 2026-10-29
   - Creates `public.sensei_raid_records` (stores Total Assault & Weekly Boss clear records, scores, and total damage).
   - Creates `public.sensei_bonds` (MomoTalk bond ranks & EXP).
   - Creates `public.database_settings` (automated retention, message pruning, and media bloat rules).
+  - Creates `public.crash_issues` & `public.crash_events` (self-hosted Crashlytics issue grouping, stack traces, telemetry, and breadcrumbs).
   - Creates query performance indexes: `idx_auth_keys_agent_id`, `idx_messages_agent_jid`.
 
 ---

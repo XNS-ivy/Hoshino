@@ -1,4 +1,6 @@
+import { socketManager } from "@modules/baileys/socket"
 import { databaseRepository } from "@repositories/database.repository"
+import { migrationRepository } from "@repositories/migration.repository"
 import { logger } from "@utils/logger"
 import { Elysia, t } from "elysia"
 
@@ -179,5 +181,97 @@ export const databaseRoutes = new Elysia({ prefix: "/api/database" })
 					table: t.Optional(t.String()),
 				}),
 			),
+		},
+	)
+
+	// GET /api/database/migrate/preview - Side-by-side migratable row counts for source & target agents
+	.get(
+		"/migrate/preview",
+		async ({ query, set }) => {
+			try {
+				const sourceAgentId = socketManager.sanitizeAgentId(query.sourceAgentId)
+				const targetAgentId = socketManager.sanitizeAgentId(query.targetAgentId)
+				const preview = await migrationRepository.getMigrationPreview(
+					sourceAgentId,
+					targetAgentId,
+				)
+				return {
+					success: true,
+					data: preview,
+				}
+			} catch (error) {
+				const msg = error instanceof Error ? error.message : String(error)
+				set.status = msg.includes("not found") ? 404 : 400
+				return {
+					success: false,
+					message: msg,
+				}
+			}
+		},
+		{
+			query: t.Object({
+				sourceAgentId: t.String({ minLength: 1 }),
+				targetAgentId: t.String({ minLength: 1 }),
+			}),
+		},
+	)
+
+	// POST /api/database/migrate - Atomically transfer agent-scoped database records between agents
+	.post(
+		"/migrate",
+		async ({ body, set }) => {
+			try {
+				const sourceAgentId = socketManager.sanitizeAgentId(body.sourceAgentId)
+				const targetAgentId = socketManager.sanitizeAgentId(body.targetAgentId)
+
+				const result = await migrationRepository.migrateAgentData({
+					sourceAgentId,
+					targetAgentId,
+					categories: body.categories,
+					conflictMode: body.conflictMode,
+					transferMode: body.transferMode,
+				})
+
+				let deletedSourceAgent = false
+				if (body.deleteSourceAgent) {
+					await socketManager.deleteAgent(sourceAgentId)
+					deletedSourceAgent = true
+				}
+
+				return {
+					success: true,
+					data: {
+						...result,
+						deletedSourceAgent,
+					},
+					message: `Successfully migrated ${result.totalRowsMigrated} record(s) from '${sourceAgentId}' to '${targetAgentId}' in ${result.durationMs}ms${deletedSourceAgent ? " (source agent deleted)" : ""}`,
+				}
+			} catch (error) {
+				const msg = error instanceof Error ? error.message : String(error)
+				set.status = msg.includes("not found")
+					? 404
+					: msg.includes("must be different") ||
+							msg.includes("Select at least one")
+						? 400
+						: 500
+				return {
+					success: false,
+					message: `Database migration failed: ${msg}`,
+				}
+			}
+		},
+		{
+			body: t.Object({
+				sourceAgentId: t.String({ minLength: 1 }),
+				targetAgentId: t.String({ minLength: 1 }),
+				categories: t.Object({
+					settings: t.Boolean(),
+					blueArchive: t.Boolean(),
+					chats: t.Boolean(),
+				}),
+				conflictMode: t.Union([t.Literal("overwrite"), t.Literal("merge")]),
+				transferMode: t.Union([t.Literal("copy"), t.Literal("move")]),
+				deleteSourceAgent: t.Optional(t.Boolean()),
+			}),
 		},
 	)

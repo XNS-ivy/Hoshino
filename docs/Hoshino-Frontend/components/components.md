@@ -26,6 +26,9 @@ updated: 2026-10-16
 - `DeleteAgentModal.tsx`: Deletion confirmation dialog warning of database cascade purge.
 - `AuthModal.tsx`: Live connection modal rendering animated QR code or pairing code in real time via WebSocket.
 - `DatabaseModal.tsx`: System maintenance and database monitoring modal displaying live storage metrics, table row counts, manual cleanup triggers, VACUUM execution, and retention configuration.
+- `MigrateAgentModal.tsx`: Interactive cross-agent database migration modal allowing users to transfer settings, Blue Archive Sensei progression, and chat history from a dead/old agent to a target agent with live row-count preview, `overwrite`/`merge` conflict strategy, `copy`/`move` transfer mode, and optional source agent deletion.
+- `CrashlyticsModal.tsx`: Self-hosted Hoshino Crashlytics dashboard modal with KPI strip, 24h crash velocity bar chart, status/platform/severity filters, split master-detail issue inspector, copyable stack trace viewer, telemetry metadata, breadcrumbs timeline, triage actions (`Resolve`/`Ignore`/`Reopen`/`Delete`), and 1-click `Test Crash`.
+- `CrashErrorBoundary.tsx` (`src/components/CrashErrorBoundary.tsx`) & `crashReporter.ts` (`src/services/crashReporter.ts`): Automatic frontend crash catcher for React render errors, `window.onerror`, `unhandledrejection`, and UI click breadcrumbs reported directly to `/api/crashlytics/report`.
 - `QRCodeGuide.tsx`: Visual instructions for scanning QR codes in WhatsApp mobile app (`Settings ➔ Linked Devices ➔ Link a Device`).
 - `PairingCodeGuide.tsx`: Visual guide for entering 8-digit pairing codes on the mobile device.
 

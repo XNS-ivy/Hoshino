@@ -1,12 +1,21 @@
 import type {
 	Agent,
 	ApiResponse,
+	CrashIssue,
+	CrashIssueDetail,
+	CrashPlatform,
+	CrashSeverity,
+	CrashStatus,
+	CrashlyticsSummary,
 	DatabaseCleanResult,
 	DatabaseSettings,
 	DatabaseStats,
 	DatabaseVacuumResult,
 	FlushLogsResult,
 	LogStats,
+	MigrateAgentRequest,
+	MigrateAgentResult,
+	MigrationPreview,
 } from "../types"
 
 export const API_BASE_URL =
@@ -150,6 +159,119 @@ export async function flushLogs(options: {
 		throw new Error(json.message || "Failed to flush log files")
 	}
 	return json.data
+}
+
+// ── Agent Database Migration APIs ──
+export async function fetchMigrationPreview(
+	sourceAgentId: string,
+	targetAgentId: string,
+): Promise<MigrationPreview> {
+	const params = new URLSearchParams({ sourceAgentId, targetAgentId })
+	const res = await fetch(`${API_BASE_URL}/api/database/migrate/preview?${params.toString()}`)
+	const json: ApiResponse<MigrationPreview> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to load migration preview")
+	}
+	return json.data
+}
+
+export async function migrateAgentDatabase(
+	payload: MigrateAgentRequest,
+): Promise<MigrateAgentResult> {
+	const res = await fetch(`${API_BASE_URL}/api/database/migrate`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(payload),
+	})
+	const json: ApiResponse<MigrateAgentResult> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to migrate agent database")
+	}
+	return json.data
+}
+
+// ── Self-Hosted Crashlytics APIs ──
+export async function fetchCrashlyticsSummary(): Promise<CrashlyticsSummary> {
+	const res = await fetch(`${API_BASE_URL}/api/crashlytics/summary`)
+	const json: ApiResponse<CrashlyticsSummary> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to load Crashlytics summary")
+	}
+	return json.data
+}
+
+export async function fetchCrashIssues(filters?: {
+	status?: CrashStatus | "all"
+	platform?: CrashPlatform | "all"
+	severity?: CrashSeverity | "all"
+	search?: string
+	limit?: number
+}): Promise<CrashIssue[]> {
+	const params = new URLSearchParams()
+	if (filters?.status) params.set("status", filters.status)
+	if (filters?.platform) params.set("platform", filters.platform)
+	if (filters?.severity) params.set("severity", filters.severity)
+	if (filters?.search) params.set("search", filters.search)
+	if (filters?.limit) params.set("limit", String(filters.limit))
+
+	const res = await fetch(`${API_BASE_URL}/api/crashlytics/issues?${params.toString()}`)
+	const json: ApiResponse<CrashIssue[]> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to load crash issues")
+	}
+	return json.data
+}
+
+export async function fetchCrashIssueDetail(issueId: number): Promise<CrashIssueDetail> {
+	const res = await fetch(`${API_BASE_URL}/api/crashlytics/issues/${issueId}`)
+	const json: ApiResponse<CrashIssueDetail> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to load crash issue detail")
+	}
+	return json.data
+}
+
+export async function updateCrashIssueStatus(
+	issueId: number,
+	status: CrashStatus,
+): Promise<CrashIssue> {
+	const res = await fetch(`${API_BASE_URL}/api/crashlytics/issues/${issueId}/status`, {
+		method: "PATCH",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ status }),
+	})
+	const json: ApiResponse<CrashIssue> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to update crash issue status")
+	}
+	return json.data
+}
+
+export async function deleteCrashIssue(issueId: number): Promise<void> {
+	const res = await fetch(`${API_BASE_URL}/api/crashlytics/issues/${issueId}`, {
+		method: "DELETE",
+	})
+	if (!res.ok) throw new Error("Failed to delete crash issue")
+}
+
+export async function clearCrashIssues(scope: "resolved" | "all"): Promise<{ deletedCount: number }> {
+	const res = await fetch(`${API_BASE_URL}/api/crashlytics/clear`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ scope }),
+	})
+	const json: ApiResponse<{ deletedCount: number }> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to clear crash issues")
+	}
+	return json.data
+}
+
+export async function triggerTestCrash(): Promise<void> {
+	const res = await fetch(`${API_BASE_URL}/api/crashlytics/test`, {
+		method: "POST",
+	})
+	if (!res.ok) throw new Error("Failed to trigger test crash")
 }
 
 

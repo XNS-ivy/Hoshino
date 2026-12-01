@@ -199,7 +199,7 @@ export async function resolveSenseiSquad(
 		.filter((e) => e.schale.SquadType !== "Main")
 		.sort((a, b) => b.stats.combatPower - a.stats.combatPower)
 
-	let strikers = profile.squadStrikers
+	const strikers = profile.squadStrikers
 		.map((id) => allStrikers.find((s) => s.owned.studentId === id))
 		.filter((x): x is NonNullable<typeof x> => Boolean(x))
 
@@ -210,7 +210,7 @@ export async function resolveSenseiSquad(
 		}
 	}
 
-	let specials = profile.squadSpecials
+	const specials = profile.squadSpecials
 		.map((id) => allSpecials.find((s) => s.owned.studentId === id))
 		.filter((x): x is NonNullable<typeof x> => Boolean(x))
 

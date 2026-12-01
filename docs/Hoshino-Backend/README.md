@@ -37,6 +37,7 @@ updated: 2026-10-31
 - [[Hoshino-Backend/services/contextBuilder|src/services/contextBuilder.ts]]: High-performance `CommandContext` builder with **Lazy Resolvers** for expensive DB/RPC operations.
 - [[Hoshino-Backend/services/wsManager|src/services/wsManager.ts]]: Real-time WebSocket connection manager & multi-agent event broadcaster.
 - [[Hoshino-Backend/services/databaseMaintenance|src/services/databaseMaintenance.ts]]: Automated background maintenance scheduler (6-hour loop) for message pruning and storage reclamation.
+- `src/services/crashlytics.ts`: Self-hosted PostgreSQL Crashlytics engine with SHA-256 fingerprint deduplication, breadcrumb ring buffer, runtime telemetry, and regression auto-reopen.
 
 ### 4. Database Repositories (`src/repositories/`)
 - [[Hoshino-Backend/repositories/agent.repository|src/repositories/agent.repository.ts]]: Database migration, agent statuses, and behavior settings.
@@ -48,7 +49,8 @@ updated: 2026-10-31
 ### 5. API Routes (`src/routes/`)
 - [[Hoshino-Backend/routes/agents|src/routes/agents.ts]]: REST Endpoints `/api/agents` for session CRUD & isolated agent settings.
 - [[Hoshino-Backend/routes/messages|src/routes/messages.ts]]: Endpoints `/api/agents/:id/messages` & WebSocket `/api/agents/:id/ws`.
-- [[Hoshino-Backend/routes/database|src/routes/database.ts]]: Endpoints `/api/database/stats`, `/settings`, `/clean`, `/vacuum` for storage health & retention management.
+- [[Hoshino-Backend/routes/database|src/routes/database.ts]]: Endpoints `/api/database/stats`, `/settings`, `/clean`, `/vacuum`, `/migrate/preview`, `/migrate` for storage health, retention management, and cross-agent DB migration.
+- `src/routes/crashlytics.ts`: Endpoints `/api/crashlytics/summary`, `/issues`, `/issues/:id`, `/report`, `/issues/:id/status`, `/clear`, `/test` for self-hosted crash aggregation & triage.
 
 ### 6. Commands & Utilities
 - [[Hoshino-Backend/commands/commands|src/commands/]]: Complete catalog of bot commands (Blue Archive, Downloader, Group Admin, Owner, Utility).

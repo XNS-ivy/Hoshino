@@ -5,10 +5,18 @@ import { AgentGrid } from "../components/dashboard/AgentGrid"
 import { MetricsSummary } from "../components/dashboard/MetricsSummary"
 import { Navbar } from "../components/dashboard/Navbar"
 import { AuthModal } from "../components/modals/AuthModal"
+import { CrashlyticsModal } from "../components/modals/CrashlyticsModal"
 import { CreateAgentModal } from "../components/modals/CreateAgentModal"
 import { DatabaseModal } from "../components/modals/DatabaseModal"
 import { DeleteAgentModal } from "../components/modals/DeleteAgentModal"
-import { createAgent, deleteAgent, fetchAgents, reconnectAgent } from "../services/api"
+import { MigrateAgentModal } from "../components/modals/MigrateAgentModal"
+import {
+	createAgent,
+	deleteAgent,
+	fetchAgents,
+	fetchCrashlyticsSummary,
+	reconnectAgent,
+} from "../services/api"
 import type { Agent } from "../types"
 
 export const AgentListPage: React.FC = () => {
@@ -17,6 +25,10 @@ export const AgentListPage: React.FC = () => {
 	const [isBackendOnline, setIsBackendOnline] = useState(false)
 	const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
 	const [isDatabaseModalOpen, setIsDatabaseModalOpen] = useState(false)
+	const [isCrashlyticsModalOpen, setIsCrashlyticsModalOpen] = useState(false)
+	const [openCrashCount, setOpenCrashCount] = useState(0)
+	const [isMigrateModalOpen, setIsMigrateModalOpen] = useState(false)
+	const [migrateSourceAgentId, setMigrateSourceAgentId] = useState<string | null>(null)
 
 	const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null)
 	const selectedAgentIdRef = useRef<string | null>(null)
@@ -32,9 +44,15 @@ export const AgentListPage: React.FC = () => {
 
 	const loadAgents = useCallback(async () => {
 		try {
-			const data = await fetchAgents()
+			const [data, crashSummary] = await Promise.all([
+				fetchAgents(),
+				fetchCrashlyticsSummary().catch(() => null),
+			])
 			setAgents(data)
 			setIsBackendOnline(true)
+			if (crashSummary) {
+				setOpenCrashCount(crashSummary.openIssues)
+			}
 
 			// Keep selected agent synced with auto-polling data
 			const currentSelectedId = selectedAgentIdRef.current
@@ -94,6 +112,8 @@ export const AgentListPage: React.FC = () => {
 				onRefresh={loadAgents}
 				onOpenCreateModal={() => setIsCreateModalOpen(true)}
 				onOpenDatabaseModal={() => setIsDatabaseModalOpen(true)}
+				onOpenCrashlyticsModal={() => setIsCrashlyticsModalOpen(true)}
+				openCrashCount={openCrashCount}
 			/>
 
 			<main style={{ maxWidth: "1280px", margin: "0 auto", padding: "0 24px" }}>
@@ -105,6 +125,10 @@ export const AgentListPage: React.FC = () => {
 					onSelect={(agent) => handleSetSelectedAgent(agent)}
 					onOpenChat={(agent) => setActiveChatAgent(agent)}
 					onOpenSettings={(agent) => setSettingsAgent(agent)}
+					onOpenMigrate={(agent) => {
+						setMigrateSourceAgentId(agent?.agentId ?? null)
+						setIsMigrateModalOpen(true)
+					}}
 					onReconnect={handleReconnect}
 					onDeleteConfirm={(agent) => setAgentToDelete(agent)}
 					onOpenCreateModal={() => setIsCreateModalOpen(true)}
@@ -127,6 +151,26 @@ export const AgentListPage: React.FC = () => {
 				isOpen={isDatabaseModalOpen}
 				onClose={() => setIsDatabaseModalOpen(false)}
 			/>
+
+			{isCrashlyticsModalOpen && (
+				<CrashlyticsModal
+					onClose={() => setIsCrashlyticsModalOpen(false)}
+					onSummaryChanged={(count) => setOpenCrashCount(count)}
+				/>
+			)}
+
+			{isMigrateModalOpen && (
+				<MigrateAgentModal
+					isOpen={isMigrateModalOpen}
+					agents={agents}
+					initialSourceAgentId={migrateSourceAgentId}
+					onClose={() => {
+						setIsMigrateModalOpen(false)
+						setMigrateSourceAgentId(null)
+					}}
+					onMigrated={loadAgents}
+				/>
+			)}
 
 			<AuthModal
 				agent={selectedAgent}

@@ -5,6 +5,9 @@ import { wsManager } from "@services/wsManager"
 import { logger } from "@utils/logger"
 import { type ConnectionState, DisconnectReason, type WASocket } from "baileys"
 import type { AgentSession } from "../types"
+import type { WAVersionTuple } from "../utils/waVersion"
+
+const MAX_CONSECUTIVE_405_ATTEMPTS = 5
 
 export interface ConnectionHandlerContext {
 	sock: WASocket
@@ -15,8 +18,12 @@ export interface ConnectionHandlerContext {
 	sessions: Map<string, WASocket>
 	isStopping: Set<string>
 	reconnectAttempts: Map<string, number>
+	consecutive405Attempts: Map<string, number>
+	waVersion: WAVersionTuple
 	clearSession: () => Promise<void>
 	onReconnect: () => Promise<void>
+	onVersionMismatch?: () => void
+	onVersionVerified?: (version: WAVersionTuple) => void
 }
 
 /**
@@ -81,7 +88,18 @@ async function handleQrUpdate(
 	qr: string,
 	ctx: ConnectionHandlerContext,
 ): Promise<void> {
-	const { safeAgentId, agentName, agentPhoneNumber, sessionInfo } = ctx
+	const {
+		safeAgentId,
+		agentName,
+		agentPhoneNumber,
+		sessionInfo,
+		consecutive405Attempts,
+		waVersion,
+		onVersionVerified,
+	} = ctx
+
+	consecutive405Attempts.delete(safeAgentId)
+	onVersionVerified?.(waVersion)
 
 	sessionInfo.qrCode = qr
 	sessionInfo.status = "qr_code"
@@ -121,8 +139,10 @@ async function handleConnectionClose(
 		sessions,
 		isStopping,
 		reconnectAttempts,
+		consecutive405Attempts,
 		clearSession,
 		onReconnect,
+		onVersionMismatch,
 	} = ctx
 
 	sessions.delete(safeAgentId)
@@ -130,6 +150,7 @@ async function handleConnectionClose(
 	if (isStopping.has(safeAgentId)) {
 		isStopping.delete(safeAgentId)
 		reconnectAttempts.delete(safeAgentId)
+		consecutive405Attempts.delete(safeAgentId)
 		logger.system(
 			"/modules/baileys/handlers/connection.handler.ts",
 			`Agent [${agentName}] connection closed manually. Reconnect skipped.`,
@@ -137,8 +158,47 @@ async function handleConnectionClose(
 		return
 	}
 
-	const statusCode = (lastDisconnect?.error as Boom)?.output?.statusCode
+	const boomErr = lastDisconnect?.error as Boom | undefined
+	const statusCode = boomErr?.output?.statusCode
+	const errorReason = boomErr?.message || "unknown"
 	const shouldReconnect = statusCode !== DisconnectReason.loggedOut
+
+	if (statusCode === 405) {
+		onVersionMismatch?.()
+		const count405 = (consecutive405Attempts.get(safeAgentId) ?? 0) + 1
+		consecutive405Attempts.set(safeAgentId, count405)
+
+		if (count405 >= MAX_CONSECUTIVE_405_ATTEMPTS) {
+			reconnectAttempts.delete(safeAgentId)
+			consecutive405Attempts.delete(safeAgentId)
+			sessionInfo.status = "disconnected"
+			sessionInfo.socket = undefined
+			sessionInfo.qrCode = undefined
+			sessionInfo.pairingCode = undefined
+			sessionInfo.updatedAt = new Date()
+
+			await agentRepository.upsertAgentStatus(
+				safeAgentId,
+				agentName,
+				"disconnected",
+				agentPhoneNumber,
+			)
+
+			wsManager.broadcast({
+				type: "status_change",
+				agentId: safeAgentId,
+				payload: { status: "disconnected" },
+			})
+
+			logger.error(
+				"/modules/baileys/handlers/connection.handler.ts",
+				`Agent [${agentName}] stopped after ${count405} consecutive HTTP 405 rejections (reason: ${errorReason}). WhatsApp protocol likely changed — try updating Baileys (bun update baileys) and reconnect manually.`,
+			)
+			return
+		}
+	} else {
+		consecutive405Attempts.delete(safeAgentId)
+	}
 
 	if (shouldReconnect) {
 		const attempts = (reconnectAttempts.get(safeAgentId) ?? 0) + 1
@@ -163,7 +223,7 @@ async function handleConnectionClose(
 
 		logger.warn(
 			"/modules/baileys/handlers/connection.handler.ts",
-			`Agent [${agentName}] connection closed. Reconnecting in ${delay / 1000}s (attempt ${attempts})...`,
+			`Agent [${agentName}] connection closed (status: ${statusCode ?? "unknown"}, reason: ${errorReason}). Reconnecting in ${delay / 1000}s (attempt ${attempts})...`,
 		)
 
 		setTimeout(async () => {
@@ -215,9 +275,14 @@ async function handleConnectionOpen(
 		agentPhoneNumber,
 		sessionInfo,
 		reconnectAttempts,
+		consecutive405Attempts,
+		waVersion,
+		onVersionVerified,
 	} = ctx
 
 	reconnectAttempts.delete(safeAgentId)
+	consecutive405Attempts.delete(safeAgentId)
+	onVersionVerified?.(waVersion)
 	sessionInfo.status = "connected"
 	sessionInfo.qrCode = undefined
 	sessionInfo.pairingCode = undefined

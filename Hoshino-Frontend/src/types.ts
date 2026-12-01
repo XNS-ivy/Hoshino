@@ -255,4 +255,138 @@ export interface DatabaseVacuumResult {
 	message: string
 }
 
+export type MigrationConflictMode = "overwrite" | "merge"
+export type MigrationTransferMode = "copy" | "move"
+
+export interface MigrationCategories {
+	settings: boolean
+	blueArchive: boolean
+	chats: boolean
+}
+
+export interface MigrationCategoryCounts {
+	settings: {
+		agentConfig: number
+		blueArchiveSettings: number
+		owners: number
+		blacklists: number
+		autodeletes: number
+		groupSettings: number
+		commandToggles: number
+		groupCommands: number
+		total: number
+	}
+	blueArchive: {
+		profiles: number
+		students: number
+		inventory: number
+		raidRecords: number
+		bonds: number
+		total: number
+	}
+	chats: {
+		chats: number
+		messages: number
+		total: number
+	}
+	totalRows: number
+}
+
+export interface MigrationPreview {
+	sourceAgent: {
+		agentId: string
+		name: string
+		status: string
+		counts: MigrationCategoryCounts
+	}
+	targetAgent: {
+		agentId: string
+		name: string
+		status: string
+		counts: MigrationCategoryCounts
+	}
+}
+
+export interface MigrateAgentRequest {
+	sourceAgentId: string
+	targetAgentId: string
+	categories: MigrationCategories
+	conflictMode: MigrationConflictMode
+	transferMode: MigrationTransferMode
+	deleteSourceAgent?: boolean
+}
+
+export interface MigrateAgentResult {
+	sourceAgentId: string
+	targetAgentId: string
+	conflictMode: MigrationConflictMode
+	transferMode: MigrationTransferMode
+	deletedSourceAgent: boolean
+	durationMs: number
+	migratedCounts: Record<string, number>
+	totalRowsMigrated: number
+}
+
+// ── Self-Hosted Crashlytics Types ──
+export type CrashPlatform = "backend" | "frontend" | "http" | "socket" | "command"
+export type CrashSeverity = "fatal" | "error" | "warning"
+export type CrashStatus = "open" | "resolved" | "ignored"
+
+export interface CrashBreadcrumb {
+	timestamp: string
+	level: string
+	source: string
+	message: string
+}
+
+export interface CrashIssue {
+	id: number
+	fingerprint: string
+	platform: CrashPlatform
+	severity: CrashSeverity
+	status: CrashStatus
+	errorName: string
+	message: string
+	source: string
+	agentId: string | null
+	occurrenceCount: number
+	firstSeenAt: string
+	lastSeenAt: string
+	resolvedAt: string | null
+	sampleStack: string | null
+	sampleMetadata: Record<string, unknown>
+}
+
+export interface CrashEvent {
+	id: number
+	issueId: number
+	platform: CrashPlatform
+	severity: CrashSeverity
+	errorName: string
+	message: string
+	stack: string | null
+	source: string
+	agentId: string | null
+	metadata: Record<string, unknown>
+	breadcrumbs: CrashBreadcrumb[]
+	occurredAt: string
+}
+
+export interface CrashIssueDetail {
+	issue: CrashIssue
+	events: CrashEvent[]
+}
+
+export interface CrashlyticsSummary {
+	totalIssues: number
+	openIssues: number
+	fatalOpenIssues: number
+	resolvedIssues: number
+	ignoredIssues: number
+	totalEvents24h: number
+	totalEvents7d: number
+	byPlatform: Record<string, number>
+	hourlyTrend: Array<{ hour: string; count: number }>
+}
+
 

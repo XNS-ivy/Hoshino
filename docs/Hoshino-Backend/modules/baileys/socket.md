@@ -30,7 +30,9 @@ updated: 2026-10-15
 | `sessionStates` | `Map<string, AgentSession>` | In-memory session state (status, pairingCode, qrCode, phoneNumber) |
 | `isStopping` | `Set<string>` | Flags agents stopped manually to prevent unwanted automatic reconnects |
 | `reconnectAttempts` | `Map<string, number>` | Per-agent retry counter for exponential backoff |
-| `cachedVersion` | `[number, number, number] \| null` | Cached Baileys Web version to avoid redundant external fetches |
+| `consecutive405Attempts` | `Map<string, number>` | Per-agent consecutive HTTP 405 counter for circuit breaker (halts reconnect loop after 5 consecutive rejections) |
+
+> **WA Web Version Resolution (`src/modules/baileys/utils/waVersion.ts`)**: Automatically resolves the live WhatsApp Web protocol version via multi-source cascade (`sw.js` ➔ `web.whatsapp.com` HTML ➔ highest of PostgreSQL `auth.runtime_metadata` last-known-good vs Baileys GitHub fallback) with a 6-hour TTL, auto-invalidation on HTTP 405, and automatic PostgreSQL persistence upon QR/connection open.
 
 ---
 
