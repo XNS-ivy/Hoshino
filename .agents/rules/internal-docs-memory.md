@@ -59,8 +59,10 @@ All documentation files in `docs/` must follow **Obsidian Vault** conventions:
    ---
    ```
 
-2. **Obsidian Wikilinks**:
-   - Use vault-relative paths `[[Subfolder/NoteName|Label]]` (e.g. `[[Hoshino-Backend/modules/baileys/socket|SocketManager]]` without the `docs/` prefix, since `docs/` is the root of the Obsidian vault) or anchor links `[[Path/To/Doc#MethodName|method()]]` to connect notes.
+2. **Obsidian Wikilinks & Relative Source Jump Links**:
+   - **Note-to-Note (Inside `docs/`)**: Use vault-root wikilinks `[[Subfolder/NoteName|Label]]` (e.g., `[[Hoshino-Backend/modules/baileys/socket|SocketManager]]` without `./` and without the `docs/` prefix, since `docs/` is the Obsidian vault root and `app.json` uses `"useMarkdownLinks": false` + `"newLinkFormat": "absolute"`).
+   - **Doc-to-Source-Code (`Hoshino-Backend/src/` or `Hoshino-Frontend/src/`)**: Include a relative local Markdown link from the doc file directly to its corresponding source file (e.g., `[socket.ts](../../../../Hoshino-Backend/src/modules/baileys/socket.ts)`). Never hardcode `C:/`, `C:\`, or `file:///` absolute paths.
+   - **Path Resolution**: Use the `.agents/skills/path-resolver/` skill (`scripts/resolve-path.ts`) whenever resolving or auditing links across `docs/` and source code.
 
 3. **Obsidian Callouts**:
    - Use `> [!NOTE]`, `> [!IMPORTANT]`, `> [!TIP]`, `> [!WARNING]`.

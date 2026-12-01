@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "baileys": {
+      "serverUrl": "https://baileys.wiki/mcp",
+      "disabled": false
+    },
+    "figcraft": {
+      "command": "C:\\Program Files\\ArtCraft\\FigCraft\\figcraft-cli.exe",
+      "args": [
+        "mcp",
+        "--automation-read-root",
+        "c:\\Project\\Programming\\Nodejs\\Hoshino",
+        "--automation-write-root",
+        "c:\\Project\\Programming\\Nodejs\\Hoshino"
+      ],
+      "disabled": false
+    }
+  }
+}
