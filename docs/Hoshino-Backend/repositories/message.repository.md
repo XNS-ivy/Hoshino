@@ -6,6 +6,8 @@ updated: 2026-10-15
 
 # 💬 Message & Chat Repository (`src/repositories/message.repository.ts`)
 
+**Source Code**: [Hoshino-Backend/src/repositories/message.repository.ts](../../../Hoshino-Backend/src/repositories/message.repository.ts)
+
 > [!NOTE]
 > This file manages logging of inbound and outbound messages (`public.messages`), grouped chat threads (`public.chats`), unread counter tracking, and contact resolution.
 
@@ -16,6 +18,14 @@ updated: 2026-10-15
 - **Workspace Path**: `Hoshino-Backend/src/repositories/message.repository.ts`
 - **Global Instance**: `messageRepository = MessageRepository.getInstance()`
 - **Primary Tables**: `public.messages`, `public.chats`
+
+---
+
+## 📦 Exported Types & Interfaces
+
+- **`MessageType`**: `"text" | "image" | "video" | "audio" | "sticker" | "document" | "location" | "contact" | "reaction" | "other"`
+- **`MessageRecord`**: `{ id, agentId, jid, fromMe, sender?, pushName?, messageType, content: Record<string, unknown>, status: "sending" | "sent" | "delivered" | "read" | "received" | "failed", timestamp }`
+- **`ChatRecord`**: `{ agentId, jid, name?, unreadCount, lastMessageAt, createdAt, updatedAt }`
 
 ---
 

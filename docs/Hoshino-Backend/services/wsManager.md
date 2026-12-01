@@ -1,10 +1,12 @@
 ---
 tags: [memory, backend, services, websocket, realtime]
 aliases: [WebSocketManager, wsManager.ts, Realtime Events]
-updated: 2026-10-15
+updated: 2026-12-01
 ---
 
 # 🌐 Real-Time WebSocket Manager (`src/services/wsManager.ts`)
+
+**Source Code**: [Hoshino-Backend/src/services/wsManager.ts](../../../Hoshino-Backend/src/services/wsManager.ts)
 
 > [!NOTE]
 > This file manages real-time WebSocket client connections and event broadcasting from backend agents to the frontend dashboard.

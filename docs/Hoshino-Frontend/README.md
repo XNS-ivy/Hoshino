@@ -1,39 +1,42 @@
 ---
 tags: [moc, frontend, react, internal-memory]
-aliases: [Frontend Architecture Hub]
-updated: 2026-10-15
+aliases: [Frontend Architecture Hub, Hoshino-Frontend MOC]
+updated: 2026-12-01
 ---
 
 # 💻 Hoshino Frontend - Internal Memory MOC
 
+> **Source Directory**: [Hoshino-Frontend/src](../../Hoshino-Frontend/src/)
+> **Parent Vault**: [[README|Workspace Root MOC]]
+
 > [!NOTE]
-> Web Console dashboard for managing multi-instance Hoshino agents, live QR code scanning, web chat console, and multi-tenant settings. Built with **React**, **Vite**, **TypeScript**, and **Modern CSS**.
+> React + TypeScript + Vite web console for managing multi-instance Hoshino WhatsApp agents, live QR/Pairing authentication, WebSocket live chat, multi-tenant Blue Archive & RBAC settings, PostgreSQL maintenance & cross-agent migration, self-hosted Crashlytics, and self-hosted Hoshino Analytics. Every `.ts`/`.tsx` script module under `Hoshino-Frontend/src/` mirrors 1:1 into `docs/Hoshino-Frontend/`.
 
 ---
 
-## 🗂️ Frontend File Structure
+## 🗂️ Module & File Reference Map
 
-```
-Hoshino-Frontend/src/
-├── App.tsx                     # React Router: '/' (AgentListPage), '/agents/:agentId' (AgentDetailPage)
-├── types.ts                    # TypeScript definitions (Agent, ChatMessage, WSEvent, SenseiProfileItem)
-├── services/
-│   └── api.ts                  # Fetch API wrapper for backend endpoints (:3040)
-├── pages/
-│   ├── AgentListPage.tsx       # Main dashboard (Agent grid, metric summary, backend health status)
-│   ├── AgentDetailPage.tsx     # Agent console (Chat console, settings tabs, QR scanner)
-│   └── NotFoundPage.tsx        # 404 fallback page
-└── components/
-    ├── dashboard/              # Navbar, MetricCard, MetricsSummary, AgentGrid, AgentCard, BackendStatus
-    ├── modals/                 # CreateAgentModal, DeleteAgentModal, AuthModal, PairingCodeGuide, QRCodeGuide
-    ├── settings/               # GeneralSettingsTab, OwnersTab, BlacklistTab, AutoDeleteTab, CommandTogglesTab, GroupSettingsTab, InGroupCommandModal, SenseiTab, ContactSelector
-    └── chat/                   # ChatSidebar, ChatItem, ChatMessageList, ChatMessageBubble, ChatInputFooter, QuotedPreviewBar
+### 1. Application Bootstrap & Shared Types
+- [[Hoshino-Frontend/main|main.tsx]] ([source](../../Hoshino-Frontend/src/main.tsx)): Attaches global Crashlytics/Analytics listeners and mounts the React tree inside `CrashErrorBoundary`.
+- [[Hoshino-Frontend/App|App.tsx]] ([source](../../Hoshino-Frontend/src/App.tsx)): React Router (`/`, `/agents/:agentId`, `/analytics`, `*`) and automatic route `page_view` tracking.
+- [[Hoshino-Frontend/types|types.ts]] ([source](../../Hoshino-Frontend/src/types.ts)): Domain interfaces and telemetry/API response contracts.
 
-```
+### 2. Pages (`src/pages/`) — [[Hoshino-Frontend/pages/README|pages/README]]
+- [[Hoshino-Frontend/pages/AgentListPage|AgentListPage.tsx]] ([source](../../Hoshino-Frontend/src/pages/AgentListPage.tsx))
+- [[Hoshino-Frontend/pages/AgentDetailPage|AgentDetailPage.tsx]] ([source](../../Hoshino-Frontend/src/pages/AgentDetailPage.tsx))
+- [[Hoshino-Frontend/pages/AnalyticsPage|AnalyticsPage.tsx]] ([source](../../Hoshino-Frontend/src/pages/AnalyticsPage.tsx))
+- [[Hoshino-Frontend/pages/NotFoundPage|NotFoundPage.tsx]] ([source](../../Hoshino-Frontend/src/pages/NotFoundPage.tsx))
 
----
+### 3. Client Services (`src/services/`) — [[Hoshino-Frontend/services/README|services/README]]
+- [[Hoshino-Frontend/services/api|api.ts]] ([source](../../Hoshino-Frontend/src/services/api.ts)): Typed Fetch client targeting port `3040`.
+- [[Hoshino-Frontend/services/analyticsTracker|analyticsTracker.ts]] ([source](../../Hoshino-Frontend/src/services/analyticsTracker.ts)): Batched Firebase-style browser analytics SDK.
+- [[Hoshino-Frontend/services/crashReporter|crashReporter.ts]] ([source](../../Hoshino-Frontend/src/services/crashReporter.ts)): Global error/rejection & 20-item click breadcrumb reporter.
 
-## 🧭 Navigation Map
-
-- [[Hoshino-Frontend/services/api|API Client (`src/services/api.ts`)]]: REST API wrapper (`fetchAgents`, `createAgent`, `reconnectAgent`, `deleteAgent`).
-- [[Hoshino-Frontend/components/components|UI Components & Modals]]: Visual components, configuration tabs, and web chat console interface.
+### 4. UI Components (`src/components/`) — [[Hoshino-Frontend/components/README|components/README]] · [[Hoshino-Frontend/components/components|Overview Hub]]
+- **Root Dialogs & Boundary**: [[Hoshino-Frontend/components/AgentSettingsModal|AgentSettingsModal]] · [[Hoshino-Frontend/components/ChatConsoleModal|ChatConsoleModal]] · [[Hoshino-Frontend/components/CrashErrorBoundary|CrashErrorBoundary]]
+- **Submodules**:
+  - [[Hoshino-Frontend/components/analytics/README|analytics/]] (7 files): Analytics Dashboard, Overview, Realtime, Events/Commands, Users/Retention, SDK & Helpers.
+  - [[Hoshino-Frontend/components/dashboard/README|dashboard/]] (6 files): Navbar, BackendStatus, MetricsSummary, MetricCard, AgentGrid, AgentCard.
+  - [[Hoshino-Frontend/components/modals/README|modals/]] (9 files): AnalyticsModal, CrashlyticsModal, DatabaseModal, MigrateAgentModal, CreateAgentModal, DeleteAgentModal, AuthModal, QRCodeGuide, PairingCodeGuide.
+  - [[Hoshino-Frontend/components/settings/README|settings/]] (10 files): GeneralSettingsTab, BlueArchiveSettingsTab, SenseiTab, OwnersTab, BlacklistTab, AutoDeleteTab, CommandTogglesTab, GroupSettingsTab, InGroupCommandModal, ContactSelector.
+  - [[Hoshino-Frontend/components/chat/README|chat/]] (6 files): ChatSidebar, ChatItem, ChatMessageList, ChatMessageBubble, QuotedPreviewBar, ChatInputFooter.

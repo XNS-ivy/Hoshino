@@ -1,10 +1,12 @@
 ---
 tags: [memory, backend, repositories, database, agent]
 aliases: [AgentRepository, agent.repository.ts]
-updated: 2026-10-15
+updated: 2026-12-01
 ---
 
 # 🗄️ Agent Repository (`src/repositories/agent.repository.ts`)
+
+**Source Code**: [Hoshino-Backend/src/repositories/agent.repository.ts](../../../Hoshino-Backend/src/repositories/agent.repository.ts)
 
 > [!NOTE]
 > This file manages PostgreSQL database access for agent metadata in `public.agents`, authentication schema initialization, and multi-tenant cascade data purging.
@@ -32,6 +34,11 @@ export interface AgentDbRecord {
     goodbyeMessage?: string | null;
     autoRead?: boolean;
     typingIndicator?: boolean;
+    cooldownEnabled?: boolean;
+    cooldownWindowMinutes?: number;
+    cooldownQuota?: number;
+    cooldownWarningThreshold?: number;
+    cooldownBlacklistThreshold?: number;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -42,18 +49,23 @@ export interface AgentDbRecord {
 ## 🛠️ Complete Method Reference
 
 ### 1. `initDatabase(): Promise<void>`
-- Ensures `[[Hoshino-Backend/utils/utils#initauthdatabase|initAuthDatabase()]]` is executed idempotently on server startup.
+- Ensures [[Hoshino-Backend/utils/db#initAuthDatabase|initAuthDatabase()]] is executed idempotently on server startup.
 
 ### 2. `upsertAgentStatus(agentId, agentName, status, phoneNumber?): Promise<void>`
 - Performs an `INSERT ... ON CONFLICT (id) DO UPDATE` query on `public.agents` to update connection state (`connecting`, `connected`, `disconnected`, `qr_code`, `pairing_code`).
 
 ### 3. `updateAgent(agentId, data): Promise<AgentDbRecord | null>`
-- Updates agent behavior settings:
+- Updates agent behavior & anti-spam cooldown settings:
   - `prefix`: Default command prefix (default: `.`)
   - `welcomeMessage`: Welcome message template for group joiners
   - `goodbyeMessage`: Farewell message template for group departures
   - `autoRead`: Automatically marks incoming messages as read (blue ticks)
   - `typingIndicator`: Simulates typing state prior to sending replies
+  - `cooldownEnabled`: Master toggle for sliding-window anti-spam command rate limiting (default: `true`)
+  - `cooldownWindowMinutes`: Rolling window duration in minutes (default: `5`)
+  - `cooldownQuota`: Maximum commands allowed per window before cooldown reply (default: `3`)
+  - `cooldownWarningThreshold`: Request threshold triggering final spam warning (default: `5`)
+  - `cooldownBlacklistThreshold`: Request threshold triggering automatic permanent blacklist (default: `5`)
 
 ### 4. `findAllAgents(): Promise<AgentDbRecord[]>`
 - Retrieves all registered agents from PostgreSQL ordered by creation time (`ORDER BY created_at DESC`).

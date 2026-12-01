@@ -1,0 +1,36 @@
+---
+tags: [memory, backend, utils, downloader, youtube]
+aliases: [YoutubeDownloader, fetchYoutubeMetadata, downloadYoutubeMedia, isValidYoutubeUrl]
+updated: 2026-12-01
+---
+
+# ▶️ YouTube Video & Audio Downloader (`youtube.ts`)
+
+**Source Code**: [Hoshino-Backend/src/utils/youtube.ts](../../../Hoshino-Backend/src/utils/youtube.ts)
+
+> [!NOTE]
+> Cookie-free YouTube metadata lookup, search (`ytsearch1:`), and MP4/MP3 downloader powered by `yt-dlp` + `transcodeForWhatsapp`, guarded by a 20-minute duration cap.
+
+---
+
+## 🔗 Dependencies
+- **Internal**: [[Hoshino-Backend/utils/media|transcodeForWhatsapp]]
+- **Consumers**: [[Hoshino-Backend/commands/downloaders/youtube|youtube command]]
+
+---
+
+## 📦 Exported Interfaces
+- **`YoutubeMetadata`**: `{ id: string; title: string; url: string; duration: string; durationSeconds: number; uploader: string; thumbnail?: string; views?: number; description?: string }`
+- **`YoutubeDownloadResult`**: `{ buffer: Buffer; meta: YoutubeMetadata; mimetype: string; fileName: string; sizeBytes: number }`
+
+---
+
+## 🔧 Functions
+- **`isValidYoutubeUrl(input: string): boolean`** & **`extractYoutubeId(input: string): string | null`**
+- **`formatViews(views?: number): string`** & **`formatDuration(seconds?: number): string`** & **`sanitizeFileName(name: string): string`**
+- **`fetchYoutubeMetadata(queryOrUrl: string): Promise<YoutubeMetadata | null>`**: Extracts metadata (`id`, `title`, `url`, `duration`, `durationSeconds`, `uploader`, `thumbnail`, `views`, `description`), returning `null` if unavailable.
+- **`downloadYoutubeMedia(queryOrUrl: string, type: "video" | "audio"): Promise<YoutubeDownloadResult>`**:
+  1. Converts non-URL queries to `ytsearch1:${clean}` and calls `fetchYoutubeMetadata()`.
+  2. Throws `"Video duration too long (...). Maximum allowed is 20 minutes."` if `durationSeconds > 1200`.
+  3. Downloads `<=720p` MP4 video (passed through `transcodeForWhatsapp`) or `mp3` extracted audio into `os.tmpdir()`.
+  4. Always deletes temp files asynchronously in `finally`.

@@ -1,10 +1,12 @@
 ---
 tags: [memory, backend, repository, database, storage, vacuum, maintenance]
 aliases: [DatabaseRepository, Database Repository]
-updated: 2026-10-16
+updated: 2026-12-01
 ---
 
 # 🗄️ Database Repository (`src/repositories/database.repository.ts`)
+
+**Source Code**: [Hoshino-Backend/src/repositories/database.repository.ts](../../../Hoshino-Backend/src/repositories/database.repository.ts)
 
 > [!NOTE]
 > Centralized manager for PostgreSQL storage health monitoring, table size breakdowns, automated message retention pruning, base64 media bloat purging, and physical disk space reclamation via `VACUUM FULL`.
@@ -31,6 +33,8 @@ export interface DatabaseSettings {
   cleanMediaBloat: boolean
   autoCleanLogsEnabled: boolean
   logRetentionDays: number
+  autoPruneAnalyticsEnabled: boolean
+  analyticsRetentionDays: number
   lastPrunedAt: string | null
   updatedAt: string
 }

@@ -1,59 +1,53 @@
 ---
-tags: [memory, frontend, components, react, ui]
+tags: [memory, frontend, components, react, ui, analytics, crashlytics, bridge]
 aliases: [Frontend Components, components.md]
-updated: 2026-10-16
+updated: 2026-12-01
 ---
 
-# 🎨 Frontend Components & Modals (`src/components/`)
+# 🎨 Frontend Components, Modals & Pages (`src/components/` & `src/pages/`)
+
+> **Source Directories**: [Hoshino-Frontend/src/components](../../../Hoshino-Frontend/src/components/) · [Hoshino-Frontend/src/pages](../../../Hoshino-Frontend/src/pages/)
+> **Canonical Index**: [[Hoshino-Frontend/components/README|Components MOC]] · **Frontend Root**: [[Hoshino-Frontend/README|Frontend Root MOC]]
 
 > [!NOTE]
-> Documentation for React visual components, bot settings configuration tabs, and web chat console interface.
+> Master UI overview hub linking into dedicated per-component and per-page documentation notes across `pages/` and `components/`.
 
 ---
 
-## 1. Dashboard (`src/components/dashboard/`)
-- `Navbar.tsx`: Application top navigation header, Hoshino branding, and backend health status indicator.
-- `BackendStatus.tsx`: Periodic polling (every 5 seconds) against `GET /` to detect backend service health.
-- `MetricsSummary.tsx`: Aggregate metrics (Total Agents, Online Agents, Offline Agents, Total Chats).
-- `MetricCard.tsx`: Reusable metric card with icon, title, numeric metric, and status badge.
-- `AgentGrid.tsx`: Responsive CSS grid rendering the collection of agent cards.
-- `AgentCard.tsx`: Individual agent card displaying status badge (`connected`, `connecting`, `qr_code`, `pairing_code`, `disconnected`), Reconnect, Delete, and View Console action buttons.
+## 1. Pages (`src/pages/`) — [[Hoshino-Frontend/pages/README|Pages MOC]]
+- [[Hoshino-Frontend/pages/AgentListPage|AgentListPage]] ([source](../../../Hoshino-Frontend/src/pages/AgentListPage.tsx)): Main dashboard at `/` orchestrating 3s polling, live Crashlytics & Analytics badges, KPI summary, agent grid, and modal dialogs.
+- [[Hoshino-Frontend/pages/AgentDetailPage|AgentDetailPage]] ([source](../../../Hoshino-Frontend/src/pages/AgentDetailPage.tsx)): Per-agent entry route at `/agents/:agentId` launching Chat Console or Settings.
+- [[Hoshino-Frontend/pages/AnalyticsPage|AnalyticsPage]] ([source](../../../Hoshino-Frontend/src/pages/AnalyticsPage.tsx)): Full-page self-hosted Analytics host at `/analytics`.
+- [[Hoshino-Frontend/pages/NotFoundPage|NotFoundPage]] ([source](../../../Hoshino-Frontend/src/pages/NotFoundPage.tsx)): Fallback 404 route (`*`).
 
 ---
 
-## 2. Modals (`src/components/modals/`)
-- `CreateAgentModal.tsx`: Creation modal for new agent sessions with choice of QR Code scanning or 8-digit Pairing Code phone number input.
-- `DeleteAgentModal.tsx`: Deletion confirmation dialog warning of database cascade purge.
-- `AuthModal.tsx`: Live connection modal rendering animated QR code or pairing code in real time via WebSocket.
-- `DatabaseModal.tsx`: System maintenance and database monitoring modal displaying live storage metrics, table row counts, manual cleanup triggers, VACUUM execution, and retention configuration.
-- `MigrateAgentModal.tsx`: Interactive cross-agent database migration modal allowing users to transfer settings, Blue Archive Sensei progression, and chat history from a dead/old agent to a target agent with live row-count preview, `overwrite`/`merge` conflict strategy, `copy`/`move` transfer mode, and optional source agent deletion.
-- `CrashlyticsModal.tsx`: Self-hosted Hoshino Crashlytics dashboard modal with KPI strip, 24h crash velocity bar chart, status/platform/severity filters, split master-detail issue inspector, copyable stack trace viewer, telemetry metadata, breadcrumbs timeline, triage actions (`Resolve`/`Ignore`/`Reopen`/`Delete`), and 1-click `Test Crash`.
-- `CrashErrorBoundary.tsx` (`src/components/CrashErrorBoundary.tsx`) & `crashReporter.ts` (`src/services/crashReporter.ts`): Automatic frontend crash catcher for React render errors, `window.onerror`, `unhandledrejection`, and UI click breadcrumbs reported directly to `/api/crashlytics/report`.
-- `QRCodeGuide.tsx`: Visual instructions for scanning QR codes in WhatsApp mobile app (`Settings ➔ Linked Devices ➔ Link a Device`).
-- `PairingCodeGuide.tsx`: Visual guide for entering 8-digit pairing codes on the mobile device.
+## 2. Root Dialogs & Error Boundary (`src/components/`) — [[Hoshino-Frontend/components/README|Components MOC]]
+- [[Hoshino-Frontend/components/AgentSettingsModal|AgentSettingsModal]] ([source](../../../Hoshino-Frontend/src/components/AgentSettingsModal.tsx)): 8-tab agent configuration dialog.
+- [[Hoshino-Frontend/components/ChatConsoleModal|ChatConsoleModal]] ([source](../../../Hoshino-Frontend/src/components/ChatConsoleModal.tsx)): Real-time WebSocket chat console dialog.
+- [[Hoshino-Frontend/components/CrashErrorBoundary|CrashErrorBoundary]] ([source](../../../Hoshino-Frontend/src/components/CrashErrorBoundary.tsx)): React ErrorBoundary reporting crashes via [[Hoshino-Frontend/services/crashReporter|CrashReporter]].
 
 ---
 
-## 3. Settings Tabs (`src/components/settings/`)
-- `GeneralSettingsTab.tsx`: Custom prefix configuration (`.`, `!`, etc.), auto-read blue ticks toggle, typing indicator simulation, and welcome/goodbye message templates.
-- `OwnersTab.tsx`: Management of bot owners and administrators (`role: owner | master`).
-- `BlacklistTab.tsx`: Management of blacklisted phone numbers blocked from bot commands.
-- `AutoDeleteTab.tsx`: Management of target phone numbers whose group messages are automatically deleted, supporting target scope selection (per specific WhatsApp group or global `*`) and scope badges.
-
-- `AgentSettingsModal.tsx`: Comprehensive modal orchestrating tab navigation across General, Sensei, Owners, Blacklist, Auto-Delete, Commands, and Groups. Features silent background synchronization (`fetchTabData(tab, silent)`) to prevent tab unmounting and state loss during mutation operations.
-- `CommandTogglesTab.tsx`: Toggle switches for enabling or disabling individual bot commands globally, with an informational banner and navigation link to group policies.
-- `GroupSettingsTab.tsx`: Per-group controls for listening status (`botEnabled`), welcome messages, inline group-specific prefix editing, custom command count badges, and trigger for in-group command management.
-- `InGroupCommandModal.tsx`: Dedicated interactive modal for in-group command management featuring group switching dropdown, live search, category pills (`bluearchive`, `downloaders`, `utility`, `waifuImages`, `group`, `owner`), status filters, batch actions (`Enable All`, `Disable All`, `Reset Defaults`), registration requirement indicators, and per-command reset triggers. Implements optimistic updates with silent background synchronization to maintain modal visibility across state toggles.
-- `SenseiTab.tsx`: Blue Archive dashboard for inspecting Sensei player profiles, student roster inventory, Pyroxene adjustments, and profile resets.
-- `ContactSelector.tsx`: Autocomplete dropdown selector for known WhatsApp contacts.
-
+## 3. Dashboard (`src/components/dashboard/`) — [[Hoshino-Frontend/components/dashboard/README|Dashboard MOC]]
+- [[Hoshino-Frontend/components/dashboard/Navbar|Navbar]] · [[Hoshino-Frontend/components/dashboard/BackendStatus|BackendStatus]] · [[Hoshino-Frontend/components/dashboard/MetricsSummary|MetricsSummary]] · [[Hoshino-Frontend/components/dashboard/MetricCard|MetricCard]] · [[Hoshino-Frontend/components/dashboard/AgentGrid|AgentGrid]] · [[Hoshino-Frontend/components/dashboard/AgentCard|AgentCard]]
 
 ---
 
-## 4. Live Chat Console (`src/components/chat/`)
-- `ChatSidebar.tsx`: Active chat list (`public.chats`), unread message badges, avatar icons, and contact search.
-- `ChatItem.tsx`: Individual chat conversation row with timestamp and message snippet.
-- `ChatMessageList.tsx`: Scrollable chat viewport rendering messages in ascending chronological order.
-- `ChatMessageBubble.tsx`: Chat bubble component for inbound and outbound messages, supporting bold/italic markdown, media previews, WebP stickers, file downloads, and quoted reply headers.
-- `QuotedPreviewBar.tsx`: Preview bar displaying the message currently being replied to.
-- `ChatInputFooter.tsx`: Message input bar for composing text, attaching media (image, video, document), and sending.
+## 4. Self-Hosted Analytics (`src/components/analytics/`) — [[Hoshino-Frontend/components/analytics/README|Analytics MOC]]
+- [[Hoshino-Frontend/components/analytics/AnalyticsDashboard|AnalyticsDashboard]] · [[Hoshino-Frontend/components/analytics/AnalyticsOverviewTab|AnalyticsOverviewTab]] · [[Hoshino-Frontend/components/analytics/AnalyticsRealtimeTab|AnalyticsRealtimeTab]] · [[Hoshino-Frontend/components/analytics/AnalyticsEventsCommandsTab|AnalyticsEventsCommandsTab]] · [[Hoshino-Frontend/components/analytics/AnalyticsUsersRetentionTab|AnalyticsUsersRetentionTab]] · [[Hoshino-Frontend/components/analytics/AnalyticsSdkTab|AnalyticsSdkTab]] · [[Hoshino-Frontend/components/analytics/analyticsHelpers|analyticsHelpers]]
+
+---
+
+## 5. Modals (`src/components/modals/`) — [[Hoshino-Frontend/components/modals/README|Modals MOC]]
+- [[Hoshino-Frontend/components/modals/AnalyticsModal|AnalyticsModal]] · [[Hoshino-Frontend/components/modals/CrashlyticsModal|CrashlyticsModal]] · [[Hoshino-Frontend/components/modals/DatabaseModal|DatabaseModal]] · [[Hoshino-Frontend/components/modals/MigrateAgentModal|MigrateAgentModal]] · [[Hoshino-Frontend/components/modals/CreateAgentModal|CreateAgentModal]] · [[Hoshino-Frontend/components/modals/DeleteAgentModal|DeleteAgentModal]] · [[Hoshino-Frontend/components/modals/AuthModal|AuthModal]] · [[Hoshino-Frontend/components/modals/QRCodeGuide|QRCodeGuide]] · [[Hoshino-Frontend/components/modals/PairingCodeGuide|PairingCodeGuide]]
+
+---
+
+## 6. Settings Tabs (`src/components/settings/`) — [[Hoshino-Frontend/components/settings/README|Settings MOC]]
+- [[Hoshino-Frontend/components/settings/GeneralSettingsTab|GeneralSettingsTab]] · [[Hoshino-Frontend/components/settings/BlueArchiveSettingsTab|BlueArchiveSettingsTab]] · [[Hoshino-Frontend/components/settings/SenseiTab|SenseiTab]] · [[Hoshino-Frontend/components/settings/OwnersTab|OwnersTab]] · [[Hoshino-Frontend/components/settings/BlacklistTab|BlacklistTab]] · [[Hoshino-Frontend/components/settings/AutoDeleteTab|AutoDeleteTab]] · [[Hoshino-Frontend/components/settings/CommandTogglesTab|CommandTogglesTab]] · [[Hoshino-Frontend/components/settings/GroupSettingsTab|GroupSettingsTab]] · [[Hoshino-Frontend/components/settings/InGroupCommandModal|InGroupCommandModal]] · [[Hoshino-Frontend/components/settings/ContactSelector|ContactSelector]]
+
+---
+
+## 7. Live Chat Console (`src/components/chat/`) — [[Hoshino-Frontend/components/chat/README|Chat MOC]]
+- [[Hoshino-Frontend/components/chat/ChatSidebar|ChatSidebar]] · [[Hoshino-Frontend/components/chat/ChatItem|ChatItem]] · [[Hoshino-Frontend/components/chat/ChatMessageList|ChatMessageList]] · [[Hoshino-Frontend/components/chat/ChatMessageBubble|ChatMessageBubble]] · [[Hoshino-Frontend/components/chat/QuotedPreviewBar|QuotedPreviewBar]] · [[Hoshino-Frontend/components/chat/ChatInputFooter|ChatInputFooter]]
