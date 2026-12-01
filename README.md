@@ -1,6 +1,50 @@
+<div align="center">
+
+<img src="https://schaledb.com/images/student/portrait/10005.webp" alt="Takanashi Hoshino" height="280" />
+
 # Hoshino
 
-A multi-instance WhatsApp bot platform and real-time web management console built with **Bun**, **ElysiaJS**, **Baileys**, **PostgreSQL**, and **React + Vite**.
+**Multi-Instance WhatsApp Bot Platform & Real-Time Web Console**
+
+*Powered by Bun, ElysiaJS, Baileys, PostgreSQL, and React + Vite*
+
+<p>
+  <a href="https://github.com/XNS-ivy/Hoshino/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/XNS-ivy/Hoshino/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="CI Status" />
+  </a>
+  <a href="https://github.com/XNS-ivy/Hoshino/stargazers">
+    <img src="https://img.shields.io/github/stars/XNS-ivy/Hoshino?style=for-the-badge&logo=github&color=f472b6" alt="GitHub Stars" />
+  </a>
+  <a href="https://github.com/XNS-ivy/Hoshino/network/members">
+    <img src="https://img.shields.io/github/forks/XNS-ivy/Hoshino?style=for-the-badge&logo=git&color=38bdf8" alt="GitHub Forks" />
+  </a>
+  <a href="https://github.com/XNS-ivy/Hoshino/commits/main">
+    <img src="https://img.shields.io/github/last-commit/XNS-ivy/Hoshino?style=for-the-badge&logo=github&color=818cf8" alt="Last Commit" />
+  </a>
+  <a href="./LICENSE">
+    <img src="https://img.shields.io/github/license/XNS-ivy/Hoshino?style=for-the-badge&color=10b981" alt="MIT License" />
+  </a>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/Bun-000000?style=for-the-badge&logo=bun&logoColor=fbf0df" alt="Bun" />
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/ElysiaJS-0f172a?style=for-the-badge" alt="ElysiaJS" />
+  <img src="https://img.shields.io/badge/WhatsApp_Baileys-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="WhatsApp Baileys" />
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React 19" />
+  <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
+</p>
+
+<p>
+  <img src="https://count.getloli.com/@XNS-ivy-Hoshino?name=XNS-ivy-Hoshino&theme=moebooru&padding=7&offset=0&align=top&scale=1&pixelated=1&darkmode=auto" alt="Repository Visitors" />
+  <br />
+  <sub>Repository Visitors</sub>
+</p>
+
+</div>
+
+---
 
 Hoshino lets you run multiple isolated WhatsApp agent sessions from a single backend, manage chats and per-agent rules through a live WebSocket dashboard, monitor PostgreSQL storage and self-hosted Crashlytics telemetry, and deploy a modular command suite featuring an integrated **Blue Archive RPG/Gacha ecosystem**, **Google Gemini AI personas**, media downloaders, and group moderation tools.
 
@@ -294,7 +338,60 @@ Located in `.github/workflows/`:
 
 ---
 
+## Repository Statistics
+
+<div align="center">
+
+<p>
+  <a href="https://github.com/XNS-ivy/Hoshino/commits/main">
+    <img src="https://img.shields.io/github/commit-activity/t/XNS-ivy/Hoshino?style=for-the-badge&logo=git&color=38bdf8&label=Total%20Commits" alt="Total Commits" />
+  </a>
+  <img src="https://img.shields.io/github/languages/top/XNS-ivy/Hoshino?style=for-the-badge&logo=typescript&logoColor=white&color=3178C6" alt="Top Language" />
+  <img src="https://img.shields.io/github/repo-size/XNS-ivy/Hoshino?style=for-the-badge&logo=files&logoColor=white&color=f472b6" alt="Repo Size" />
+  <img src="https://img.shields.io/github/languages/code-size/XNS-ivy/Hoshino?style=for-the-badge&logo=github&logoColor=white&color=a78bfa" alt="Code Size" />
+  <a href="https://github.com/XNS-ivy/Hoshino/issues">
+    <img src="https://img.shields.io/github/issues/XNS-ivy/Hoshino?style=for-the-badge&logo=github&color=fb923c" alt="Open Issues" />
+  </a>
+  <a href="https://github.com/XNS-ivy/Hoshino/pulls">
+    <img src="https://img.shields.io/github/issues-pr/XNS-ivy/Hoshino?style=for-the-badge&logo=github&color=34d399" alt="Pull Requests" />
+  </a>
+  <a href="https://github.com/XNS-ivy/Hoshino/watchers">
+    <img src="https://img.shields.io/github/watchers/XNS-ivy/Hoshino?style=for-the-badge&logo=github&color=60a5fa" alt="Watchers" />
+  </a>
+</p>
+
+<p>
+  <a href="https://github.com/XNS-ivy/Hoshino">
+    <img src="https://github-readme-stats-anuraghazra1.vercel.app/api/pin/?username=XNS-ivy&repo=Hoshino&theme=tokyonight&border_radius=10" alt="Hoshino Repository Card" />
+  </a>
+</p>
+
+<a href="https://www.star-history.com/#XNS-ivy/Hoshino&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=XNS-ivy/Hoshino&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=XNS-ivy/Hoshino&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=XNS-ivy/Hoshino&type=Date" width="720" />
+  </picture>
+</a>
+
+### Contributors
+
+<a href="https://github.com/XNS-ivy/Hoshino/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=XNS-ivy/Hoshino" alt="Contributors" />
+</a>
+
+</div>
+
+---
+
 ## Documentation & License
 
 - Internal architecture & subsystem docs: [`docs/README.md`](./docs/README.md) and [`Hoshino-Backend/docs/architecture.md`](./Hoshino-Backend/docs/architecture.md)
 - Licensed under the [MIT License](./LICENSE) — Copyright (c) 2026 XNS-ivy.
+
+<div align="center">
+  <br />
+  <img src="https://schaledb.com/images/student/lobby/10005.webp" alt="Takanashi Hoshino Memorial Lobby" width="180" />
+  <br />
+  <sub><em>"Uhe~ Taking a quick nap, Sensei. Leave the WhatsApp agents to me."</em></sub>
+</div>
