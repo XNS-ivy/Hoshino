@@ -40,8 +40,8 @@ Parses `{{MomoTalk ... }}` wikitext blocks into structured episodes, splitting o
 3. Parses episodes into `MomoDialogue[]` (with 3 choices giving `95`, `85`, and `100` EXP), persists JSON to disk, and returns `[]` cleanly if unavailable (never throws).
 
 ### `renderMomoTalkCard(options): Promise<Buffer | null>`
-- **Input**: `{ student, bondLevel, episodeNumber?, studentBubbles, choices?, senseiChosenText?, followUpBubbles?, triggersRelationshipEvent? }`
+- **Input**: `{ student, bondLevel, episodeNumber?, studentBubbles, choices?, senseiChosenText?, followUpBubbles?, triggersRelationshipEvent?, openingMood?, reactionMood? }`
 - **Internal Logic**:
-  1. Loads circular masked 72x72 student avatar (`getStudentCircularAvatarDataUri`) as base64 data URI (or draws initial fallback badge).
-  2. Composes a 760px-wide SVG scene with pink MomoTalk top bar (`#FF85A1`), Bond Rank badge, XML-escaped & word-wrapped dark student bubbles (`#465362`), either an interactive `#E6F0FA` Reply Option Box (`[1]`/`[2]`/`[3]`) or right-aligned `#4A90E2` Sensei bubble + follow-up bubbles + pink `#FFF0F5` `♥ Relationship Event` card.
+  1. Resolves circular face-cropped community expression portraits (`getStudentExpressionFaceDataUri` for `openingMood` & `reactionMood`), falling back seamlessly to SchaleDB `getStudentCircularAvatarDataUri` (`icon`).
+  2. Composes a 760px-wide SVG scene with pink MomoTalk top bar (`#FF85A1`), Bond Rank badge, XML-escaped & word-wrapped dark student bubbles (`#465362`), either an interactive `#E6F0FA` Reply Option Box (`[1]`/`[2]`/`[3]`) or right-aligned `#4A90E2` Sensei bubble + follow-up bubbles (using distinct `reactionMood` avatar) + pink `#FFF0F5` `♥ Relationship Event` card (embedding a rounded `72x72` reaction sprite) and creator attribution footer.
   3. Rasterizes SVG via `sharp(Buffer.from(fullSvg)).png().toBuffer()`. Returns `null` on rendering error.

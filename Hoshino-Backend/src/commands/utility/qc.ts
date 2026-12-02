@@ -1,6 +1,11 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
 import { commandRepository } from "@repositories/command.repository"
 import { messageRepository } from "@repositories/message.repository"
+import {
+	getHoshinoExpressionAvatarBuffer,
+	inferMoodFromReplyText,
+	type StudentMood,
+} from "@utils/expressions"
 import { logger } from "@utils/logger"
 import { fetchBoundedBuffer } from "@utils/networkGuard"
 import { renderQuoteBubbleSticker } from "@utils/quoteSticker"
@@ -30,11 +35,19 @@ const command: ICommand = {
 	category: "utility",
 	description:
 		"Create a WhatsApp Quote Chat Bubble sticker from text or a replied message",
-	usage: ["qc hello world!", "qc --light halo guys", "(reply to a message) qc"],
+	usage: [
+		"qc hello world!",
+		"qc --light halo guys",
+		"qc --hoshino Uhe~ Atsui yo Sensei...",
+		"qc --mood=shocked Eeeh?! Seriusan Sensei?!",
+		"(reply to a message) qc",
+	],
 	textOnly: true,
 	executionTimeout: 30000,
 	execute: async (args: string[], ctx: CommandContext) => {
 		let theme: "dark" | "light" = "dark"
+		let hoshinoMode = false
+		let requestedMood: StudentMood | string | undefined
 		const filteredArgs: string[] = []
 
 		for (const arg of args) {
@@ -43,6 +56,11 @@ const command: ICommand = {
 				theme = "light"
 			} else if (lower === "--dark" || lower === "-dark") {
 				theme = "dark"
+			} else if (lower === "--hoshino" || lower === "-hoshino") {
+				hoshinoMode = true
+			} else if (lower.startsWith("--mood=")) {
+				hoshinoMode = true
+				requestedMood = lower.slice("--mood=".length).trim()
 			} else {
 				filteredArgs.push(arg)
 			}
@@ -58,7 +76,7 @@ const command: ICommand = {
 			if (!quoteText && quoted.text) {
 				quoteText = quoted.text.trim()
 			}
-			if (quoted.senderJid) {
+			if (!hoshinoMode && quoted.senderJid) {
 				targetJid = commandRepository.normalizeJid(quoted.senderJid)
 				const storedName = await messageRepository
 					.getPushName(ctx.agentId, targetJid)
@@ -74,20 +92,37 @@ const command: ICommand = {
 					`💡 *Usage:*\n` +
 					`• *${ctx.prefix}qc <text>* — Create a quote bubble sticker with your profile\n` +
 					`• Reply to someone's message with *${ctx.prefix}qc* — Turn their message + profile photo into a sticker\n` +
+					`• *${ctx.prefix}qc --hoshino <text>* or \`--mood=sleepy|happy|smug|shocked|blush\` — Quote sticker using Hoshino's expression avatar\n` +
 					`• Add \`--light\` or \`--dark\` (default) to switch bubble theme`,
 			)
 			return
 		}
 
 		try {
-			const avatarBuffer = await tryDownloadProfilePicture(ctx, targetJid)
+			let avatarBuffer: Buffer | null = null
+			let packname = "Hoshino Quote"
+			let publisher = displayName
+
+			if (hoshinoMode) {
+				displayName = "Takanashi Hoshino"
+				const resolvedMood = requestedMood || inferMoodFromReplyText(quoteText)
+				const expr = await getHoshinoExpressionAvatarBuffer(resolvedMood)
+				if (expr) {
+					avatarBuffer = expr.buffer
+					packname = "Hoshino Quote Expressions"
+					publisher = expr.artist
+				}
+			} else {
+				avatarBuffer = await tryDownloadProfilePicture(ctx, targetJid)
+			}
+
 			const stickerBuffer = await renderQuoteBubbleSticker({
 				name: displayName,
 				text: quoteText.slice(0, 260),
 				theme,
 				avatarBuffer,
-				packname: "Hoshino Quote",
-				publisher: displayName,
+				packname,
+				publisher,
 			})
 
 			await ctx.sock.sendMessage(

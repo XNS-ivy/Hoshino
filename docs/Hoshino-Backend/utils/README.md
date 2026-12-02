@@ -19,7 +19,8 @@ updated: 2026-12-01
 - [[Hoshino-Backend/utils/quoteSticker|Quote & Brat Stickers (`quoteSticker.ts`)]] — Headless SVG + `sharp` renderer for Quote Chat Bubble (`.qc`) and `.brat` WebP stickers.
 
 ## 🤖 AI & Blue Archive Domain Utilities
-- [[Hoshino-Backend/utils/ai|Gemini AI & Hoshino Agent (`ai.ts`)]] — Hoshino persona (`[[EXECUTE_CMD]]`), General AI, multimodal `inlineData` vision/audio/PDF support, model fallback chain, auto-continuation, and local SchaleDB RAG.
+- [[Hoshino-Backend/utils/ai|Gemini AI & Hoshino Agent (`ai.ts`)]] — Hoshino persona (`[[EXECUTE_CMD]]`, `[[MOOD]]`), General AI, multimodal `inlineData` vision/audio/PDF support, model fallback chain, auto-continuation, and local SchaleDB RAG.
+- [[Hoshino-Backend/utils/expressions|Student Expressions Engine (`expressions.ts`)]] — `kivotos-unofficial-expressions` catalog cache, curated Hoshino mood map, all-145-student portrait resolver, and WebP EXIF sticker renderer.
 - [[Hoshino-Backend/utils/schaledb|SchaleDB Engine (`schaledb.ts`)]] — Student/Item/Equipment/Raid JSON caching, fuzzy scorer, gacha simulator, skill recipe resolver, and combat calculator.
 - [[Hoshino-Backend/utils/momotalkScraper|MomoTalk Scraper & Renderer (`momotalkScraper.ts`)]] — `bluearchive.wiki` wikitext parser + `sharp` SVG-to-PNG messenger card renderer.
 

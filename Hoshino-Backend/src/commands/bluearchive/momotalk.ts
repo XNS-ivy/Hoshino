@@ -4,6 +4,7 @@ import {
 	type MomoDialogue,
 	momoRepository,
 } from "@repositories/momo.repository"
+import { inferMomoChoiceMood, inferMoodFromReplyText } from "@utils/expressions"
 import {
 	getOrScrapeStudentMomoTalks,
 	renderMomoTalkCard,
@@ -477,6 +478,14 @@ const command: ICommand = {
 					const followUpBubbles = selectedChoice.replyBubbles || [
 						selectedChoice.reply,
 					]
+					const openingMood = inferMoodFromReplyText(openingBubbles.join(" "))
+					const reactionMood = inferMomoChoiceMood({
+						choiceText: selectedChoice.text,
+						replyText: selectedChoice.reply,
+						exp: selectedChoice.exp,
+						triggersRelationshipEvent:
+							selectedChoice.triggersRelationshipEvent ?? true,
+					})
 					const cardBuf = await renderMomoTalkCard({
 						student: schaleStudent,
 						bondLevel: result.newLevel,
@@ -486,6 +495,8 @@ const command: ICommand = {
 						followUpBubbles,
 						triggersRelationshipEvent:
 							selectedChoice.triggersRelationshipEvent ?? true,
+						openingMood,
+						reactionMood,
 					})
 					if (cardBuf) {
 						await ctx.sock.sendMessage(
@@ -714,16 +725,18 @@ const command: ICommand = {
 
 		// Render Authentic MomoTalk UI Card Image first!
 		if (targetSchale) {
+			const openingBubbles = dialogue.openingBubbles || [dialogue.message]
 			const cardBuf = await renderMomoTalkCard({
 				student: targetSchale,
 				bondLevel: currentBond.bondLevel,
 				episodeNumber: dialogue.episodeNumber,
-				studentBubbles: dialogue.openingBubbles || [dialogue.message],
+				studentBubbles: openingBubbles,
 				choices: [
 					dialogue.choices[0].text,
 					dialogue.choices[1].text,
 					dialogue.choices[2].text,
 				],
+				openingMood: inferMoodFromReplyText(openingBubbles.join(" ")),
 			})
 			if (cardBuf) {
 				await ctx.sock.sendMessage(

@@ -1,6 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import type { MomoDialogue } from "@repositories/momo.repository"
+import {
+	getStudentExpressionFaceDataUri,
+	type StudentMood,
+} from "@utils/expressions"
 import { logger } from "@utils/logger"
 import { getStudentImageUrl, type SchaleStudent } from "@utils/schaledb"
 import sharp from "sharp"
@@ -58,7 +62,8 @@ export function parseWikiMomoTalkWikitext(
 	let epCounter = 1
 
 	while (match !== null) {
-		const epNum = Number.parseInt(match[1] || String(epCounter), 10) || epCounter
+		const epNum =
+			Number.parseInt(match[1] || String(epCounter), 10) || epCounter
 		const spanFavor = Number.parseInt(match[2] || "0", 10) || 0
 		const body = match[3] || ""
 
@@ -133,7 +138,10 @@ export function parseWikiMomoTalkWikitext(
 					type: "relationship",
 					name: kvMap.get(`name${i}`) || student.Name,
 					favorRank: detectedFavor,
-					sequence: Number.parseInt(kvMap.get(`sequence${i}`) || String(epNum), 10),
+					sequence: Number.parseInt(
+						kvMap.get(`sequence${i}`) || String(epNum),
+						10,
+					),
 				})
 			}
 		}
@@ -155,8 +163,7 @@ export function parseWikiMomoTalkWikitext(
 				if (anyStudentText?.text) openingBubbles.push(anyStudentText.text)
 			}
 
-			const replyStep =
-				firstReplyIdx !== -1 ? steps[firstReplyIdx] : undefined
+			const replyStep = firstReplyIdx !== -1 ? steps[firstReplyIdx] : undefined
 			const afterSteps =
 				firstReplyIdx !== -1 ? steps.slice(firstReplyIdx + 1) : []
 
@@ -298,21 +305,24 @@ export async function getOrScrapeStudentMomoTalks(
 							text: ep.choices[0]!.text,
 							reply: ep.choices[0]!.replyBubbles.join("\n\n"),
 							replyBubbles: ep.choices[0]!.replyBubbles,
-							triggersRelationshipEvent: ep.choices[0]!.triggersRelationshipEvent,
+							triggersRelationshipEvent:
+								ep.choices[0]!.triggersRelationshipEvent,
 							exp: ep.choices[0]!.exp,
 						},
 						{
 							text: ep.choices[1]!.text,
 							reply: ep.choices[1]!.replyBubbles.join("\n\n"),
 							replyBubbles: ep.choices[1]!.replyBubbles,
-							triggersRelationshipEvent: ep.choices[1]!.triggersRelationshipEvent,
+							triggersRelationshipEvent:
+								ep.choices[1]!.triggersRelationshipEvent,
 							exp: ep.choices[1]!.exp,
 						},
 						{
 							text: ep.choices[2]!.text,
 							reply: ep.choices[2]!.replyBubbles.join("\n\n"),
 							replyBubbles: ep.choices[2]!.replyBubbles,
-							triggersRelationshipEvent: ep.choices[2]!.triggersRelationshipEvent,
+							triggersRelationshipEvent:
+								ep.choices[2]!.triggersRelationshipEvent,
 							exp: ep.choices[2]!.exp,
 						},
 					],
@@ -406,6 +416,21 @@ async function getStudentCircularAvatarDataUri(
 	}
 }
 
+async function resolveMomoAvatar(
+	student: SchaleStudent,
+	mood: StudentMood,
+): Promise<{ dataUri: string | null; artist?: string }> {
+	const expr = await getStudentExpressionFaceDataUri(student, mood, {
+		size: 76,
+		shape: "circle",
+	}).catch(() => null)
+	if (expr?.dataUri) {
+		return { dataUri: expr.dataUri, artist: expr.artist }
+	}
+	const fallback = await getStudentCircularAvatarDataUri(student.Id)
+	return { dataUri: fallback }
+}
+
 /**
  * Renders an authentic Blue Archive MomoTalk Messenger UI Card as a PNG Buffer using `sharp` SVG rendering.
  */
@@ -418,16 +443,39 @@ export async function renderMomoTalkCard(options: {
 	senseiChosenText?: string
 	followUpBubbles?: string[]
 	triggersRelationshipEvent?: boolean
+	openingMood?: StudentMood
+	reactionMood?: StudentMood
 }): Promise<Buffer | null> {
 	try {
 		const width = 760
-		const avatarUri = await getStudentCircularAvatarDataUri(options.student.Id)
+		const openingMood = options.openingMood || "default"
+		const reactionMood = options.reactionMood || "happy"
+
+		const [openingAvatar, reactionAvatar, relationshipBadge] =
+			await Promise.all([
+				resolveMomoAvatar(options.student, openingMood),
+				options.followUpBubbles?.length
+					? resolveMomoAvatar(options.student, reactionMood)
+					: Promise.resolve({ dataUri: null, artist: undefined }),
+				options.senseiChosenText && options.triggersRelationshipEvent
+					? getStudentExpressionFaceDataUri(options.student, reactionMood, {
+							size: 72,
+							shape: "rounded",
+						}).catch(() => null)
+					: Promise.resolve(null),
+			])
+
+		const artistCredit =
+			reactionAvatar.artist || relationshipBadge?.artist || openingAvatar.artist
 
 		let currentY = 98
 		const svgElements: string[] = []
 
 		// Helper to draw a block of student bubbles on the left
-		const renderStudentBubbles = (bubbles: string[]) => {
+		const renderStudentBubbles = (
+			bubbles: string[],
+			blockAvatarUri: string | null,
+		) => {
 			for (let idx = 0; idx < bubbles.length; idx++) {
 				const rawText = bubbles[idx] || ""
 				const wrapped = wrapTextLines(rawText, 44)
@@ -437,9 +485,9 @@ export async function renderMomoTalkCard(options: {
 
 				if (idx === 0) {
 					// Draw avatar and Student Name header
-					if (avatarUri) {
+					if (blockAvatarUri) {
 						svgElements.push(
-							`<image href="${avatarUri}" x="24" y="${currentY}" width="64" height="64" />`,
+							`<image href="${blockAvatarUri}" x="24" y="${currentY}" width="66" height="66" />`,
 						)
 					} else {
 						svgElements.push(
@@ -468,8 +516,8 @@ export async function renderMomoTalkCard(options: {
 			}
 		}
 
-		// 1. Opening student bubbles
-		renderStudentBubbles(options.studentBubbles)
+		// 1. Opening student bubbles (with opening expression avatar)
+		renderStudentBubbles(options.studentBubbles, openingAvatar.dataUri)
 
 		// 2. Either Sensei Reply Prompt Box OR Sensei Chosen Blue Bubble + Follow-Up
 		if (options.choices && !options.senseiChosenText) {
@@ -533,27 +581,44 @@ export async function renderMomoTalkCard(options: {
 			}
 			currentY += sBubbleH + 16
 
-			// Follow-up student bubbles
+			// Follow-up student bubbles (with dynamic reaction expression avatar)
 			if (options.followUpBubbles && options.followUpBubbles.length > 0) {
-				renderStudentBubbles(options.followUpBubbles)
+				renderStudentBubbles(
+					options.followUpBubbles,
+					reactionAvatar.dataUri || openingAvatar.dataUri,
+				)
 			}
 
-			// Relationship Story Event Banner (In-game Pink MomoTalk Bond Event Box!)
+			// Relationship Story Event Banner (In-game Pink MomoTalk Bond Event Box + optional reaction portrait!)
 			if (options.triggersRelationshipEvent) {
 				currentY += 10
 				const relX = 120
 				const relW = 610
-				const relH = 88
+				const relH = 92
+				const buttonW = relationshipBadge ? relW - 116 : relW - 32
+				const buttonCenterX = relX + 16 + buttonW / 2
 
 				svgElements.push(
 					`<rect x="${relX}" y="${currentY}" width="${relW}" height="${relH}" rx="14" ry="14" fill="#FFF0F5" stroke="#FF85A1" stroke-width="2" />`,
 					`<rect x="${relX + 16}" y="${currentY + 14}" width="4" height="20" rx="2" fill="#FF6B8B" />`,
 					`<text x="${relX + 28}" y="${currentY + 30}" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="bold" fill="#D53F8C">♥ Relationship Event</text>`,
-					`<rect x="${relX + 16}" y="${currentY + 42}" width="${relW - 32}" height="34" rx="8" ry="8" fill="#FF85A1" />`,
-					`<text x="${relX + relW / 2}" y="${currentY + 65}" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Go to ${escapeXml(options.student.Name)}&apos;s Bond Story ♥</text>`,
+					`<rect x="${relX + 16}" y="${currentY + 44}" width="${buttonW}" height="34" rx="8" ry="8" fill="#FF85A1" />`,
+					`<text x="${buttonCenterX}" y="${currentY + 67}" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Go to ${escapeXml(options.student.Name)}&apos;s Bond Story ♥</text>`,
 				)
+				if (relationshipBadge?.dataUri) {
+					svgElements.push(
+						`<image href="${relationshipBadge.dataUri}" x="${relX + relW - 86}" y="${currentY + 10}" width="72" height="72" />`,
+					)
+				}
 				currentY += relH + 16
 			}
+		}
+
+		if (artistCredit) {
+			svgElements.push(
+				`<text x="${width - 28}" y="${currentY + 12}" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#94A3B8">Expression Sprite: ${escapeXml(artistCredit)} (Kivotos Archive)</text>`,
+			)
+			currentY += 18
 		}
 
 		const totalHeight = Math.max(360, currentY + 28)
@@ -589,4 +654,3 @@ export async function renderMomoTalkCard(options: {
 		return null
 	}
 }
-

@@ -10,15 +10,15 @@ updated: 2026-12-02
 > **Parent Index**: [[Hoshino-Backend/README|Backend Root MOC]] · **Registry**: [[Hoshino-Backend/commands/commands|Full Command Reference]]
 
 > [!NOTE]
-> Map of Content covering all **92 commands** organized into **6 category folders** under `Hoshino-Backend/src/commands/`. Dynamically discovered at runtime by [[Hoshino-Backend/services/commandLoader|CommandLoader]] implementing [[Hoshino-Backend/types/command|ICommand]].
+> Map of Content covering all **93 commands** organized into **6 category folders** under `Hoshino-Backend/src/commands/`. Dynamically discovered at runtime by [[Hoshino-Backend/services/commandLoader|CommandLoader]] implementing [[Hoshino-Backend/types/command|ICommand]].
 
 ---
 
-## 📁 Category Folders (92 Commands Total)
+## 📁 Category Folders (93 Commands Total)
 
 | Category Folder | Count | Scope | Category MOC | Source Directory |
 | :--- | :--- | :--- | :--- | :--- |
-| `bluearchive/` | 14 | Gacha, PvP Duel, Raid, Bounty, Squad, Upgrade, MomoTalk & Hoshino AI | [[Hoshino-Backend/commands/bluearchive/README|Blue Archive MOC]] | [bluearchive](../../../Hoshino-Backend/src/commands/bluearchive/) |
+| `bluearchive/` | 15 | Gacha, PvP Duel, Raid, Bounty, Squad, Upgrade, MomoTalk, Hoshino AI & Expression Stickers | [[Hoshino-Backend/commands/bluearchive/README|Blue Archive MOC]] | [bluearchive](../../../Hoshino-Backend/src/commands/bluearchive/) |
 | `group/` | 33 | Participant/admin moderation, Group Notes/FAQ, custom templates, open/close/invite/ephemeral, join approval, hidetag/tagall, Anti-Link/Anti-Toxic/ViewOnce, cooldown, auto-delete | [[Hoshino-Backend/commands/group/README|Group MOC]] | [group](../../../Hoshino-Backend/src/commands/group/) |
 | `utility/` | 30 | Multimodal AI (`ai`), `afk`, `album`, `bio`, `brat`, `cekwa`, `channelinfo`, `event`, `eventresult`, `getpp`, `help`, `math`, `ping`, `pinmsg`, `poll`, `pollresult`, `qc`, `qrcode`, `remind`, `soundsticker`, `sticker`, `swm`, `toaudio`, `toimg`, `toptv`, `tovideo`, `tovn`, `unpinmsg`, `viewonce`, `whatanime` | [[Hoshino-Backend/commands/utility/README|Utility MOC]] | [utility](../../../Hoshino-Backend/src/commands/utility/) |
 | `downloaders/` | 7 | Media downloaders (`facebook`, `instagram`, `pinterest`, `spotify`, `tiktok`, `twitter`, `youtube`) | [[Hoshino-Backend/commands/downloaders/README|Downloaders MOC]] | [downloaders](../../../Hoshino-Backend/src/commands/downloaders/) |

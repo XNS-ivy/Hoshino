@@ -10,7 +10,7 @@ updated: 2026-12-02
 > **Directory MOC**: [[Hoshino-Backend/commands/README|Backend Commands MOC]] · **Parent**: [[Hoshino-Backend/README|Backend Root MOC]]
 
 > [!NOTE]
-> Master command matrix for all **92 commands** across 6 categories. Every command module implements `ICommand` ([[Hoshino-Backend/types/command|Command Types]]) and is dynamically loaded and dispatched by [[Hoshino-Backend/services/commandLoader|CommandLoader]].
+> Master command matrix for all **93 commands** across 6 categories. Every command module implements `ICommand` ([[Hoshino-Backend/types/command|Command Types]]) and is dynamically loaded and dispatched by [[Hoshino-Backend/services/commandLoader|CommandLoader]].
 
 ---
 
@@ -45,7 +45,8 @@ Category MOC: [[Hoshino-Backend/commands/bluearchive/README|bluearchive/README]]
 | [[Hoshino-Backend/commands/bluearchive/weeklyboss\|weeklyboss]] | [weeklyboss.ts](../../../Hoshino-Backend/src/commands/bluearchive/weeklyboss.ts) | `weeklyboss`, `bounty` | `user` | Bounty / rotating weekly boss combat consuming `bounty` tickets for scaled Credits, `+150` Pyroxenes, and smart material drops |
 | [[Hoshino-Backend/commands/bluearchive/momotalk\|momotalk]] | [momotalk.ts](../../../Hoshino-Backend/src/commands/bluearchive/momotalk.ts) | `momotalk`, `momo`, `talk`, `bond`, `affection` | `user` | Interactive MomoTalk messenger, dialogue scraping/fallback, PNG chat card rendering, Bond Rank (`1..20`), and Memorial Lobby unlock at Rank 5 |
 | [[Hoshino-Backend/commands/bluearchive/duel\|duel]] | [duel.ts](../../../Hoshino-Backend/src/commands/bluearchive/duel.ts) | `duel`, `pvp`, `tactical`, `bet`, `taruhan` | `user` | Sensei-vs-Sensei Tactical Challenge PvP Duel across 3 terrains (`Street`, `Outdoor`, `Indoor`) with Pyroxene or Credit wagering |
-| [[Hoshino-Backend/commands/bluearchive/hoshino\|hoshino]] | [hoshino.ts](../../../Hoshino-Backend/src/commands/bluearchive/hoshino.ts) | `hoshino`, `ojisan`, `oji-san`, `takanashi` | `user` | Autonomous Hoshino AI persona: builds live caller/group/Sensei telemetry and delegates actions via `commandLoader.executeDelegatedCommand` |
+| [[Hoshino-Backend/commands/bluearchive/hoshino\|hoshino]] | [hoshino.ts](../../../Hoshino-Backend/src/commands/bluearchive/hoshino.ts) | `hoshino`, `ojisan`, `oji-san`, `takanashi` | `user` | Autonomous Hoshino AI persona: builds live caller/group/Sensei telemetry, sends mood expression stickers, and delegates actions via `commandLoader.executeDelegatedCommand` |
+| [[Hoshino-Backend/commands/bluearchive/hoshinoemote\|hoshinoemote]] | [hoshinoemote.ts](../../../Hoshino-Backend/src/commands/bluearchive/hoshinoemote.ts) | `hoshinoemote`, `hoshinoreact`, `hemote`, `emote` | `user` | Sends curated Takanashi Hoshino facial expression reaction stickers with creator attribution |
 | [[Hoshino-Backend/commands/bluearchive/student\|student]] | [student.ts](../../../Hoshino-Backend/src/commands/bluearchive/student.ts) | `student`, `ba`, `murid`, `schale` | `user` | Full SchaleDB student encyclopedia profiles (school, combat role, armor/bullet types, CV, variants, and artwork) |
 
 ---
