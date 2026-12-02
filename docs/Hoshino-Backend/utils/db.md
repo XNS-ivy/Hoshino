@@ -33,7 +33,7 @@ Executed idempotently by [[Hoshino-Backend/modules/baileys/socket|socketManager.
    - `auth.keys` (`agent_id`, `key_id`, `value`, `updated_at`)
    - `auth.runtime_metadata` (`key`, `value`, `updated_at`) — stores last-known-good `wa_web_version` for [[Hoshino-Backend/modules/baileys/utils/waVersion|waVersion.ts]].
 2. **Core Agent & Messaging Tables (`public`)**:
-   - `public.agents`, `public.chats`, `public.messages`
+   - `public.agents` (extended with `anti_call_enabled`, `anti_call_auto_blacklist`, `auto_read_status`, `auto_react_status_emoji`), `public.chats`, `public.messages`
    - `public.interactive_messages` (`agent_id`, `jid`, `message_id`, `kind`, `creator_jid`, `title`, `message_json`, `updates_json`, `PRIMARY KEY (agent_id, jid, message_id)`) — stores Poll/Event payloads (`BufferJSON` `messageSecret`) and decrypted votes/RSVPs (`idx_interactive_messages_lookup`).
    - `public.agent_owners`, `public.agent_blacklists`, `public.agent_autodeletes`
    - `public.agent_group_settings` (includes `bot_enabled`, `welcome_enabled`, `goodbye_enabled`, `anti_link_enabled`, `anti_viewonce_enabled`, `custom_prefix`, `cooldown_enabled`, `cooldown_window_minutes`, `cooldown_quota`), `public.agent_command_toggles`, `public.agent_group_commands`

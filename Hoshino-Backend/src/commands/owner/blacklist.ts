@@ -1,4 +1,5 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { syncWhatsAppBlockStatus } from "@modules/baileys/utils/socketAutomations"
 import { commandRepository } from "@repositories/command.repository"
 import { resolveUserIdentities } from "@services/contextBuilder"
 
@@ -68,13 +69,18 @@ const command: ICommand = {
 
 		const reasonArgs = usedFirstArgAsTarget ? args.slice(1) : args
 		const reason = reasonArgs.join(" ").trim() || "No reason specified"
-		await commandRepository.addBlacklist(
-			ctx.agentId,
-			targetIdentities.length > 0 ? targetIdentities : targetJid,
-			reason,
+		const identities =
+			targetIdentities.length > 0 ? targetIdentities : [targetJid]
+		await commandRepository.addBlacklist(ctx.agentId, identities, reason)
+		const blockedJids = await syncWhatsAppBlockStatus(
+			ctx.sock,
+			identities,
+			"block",
 		)
+		const waNote =
+			blockedJids.length > 0 ? "\n🔒 _Also blocked on WhatsApp._" : ""
 		await ctx.reply(
-			`🚫 User *@${targetJid.split("@")[0]}* added to Blacklist.\nReason: _${reason}_`,
+			`🚫 User *@${targetJid.split("@")[0]}* added to Blacklist.\nReason: _${reason}_${waNote}`,
 		)
 	},
 }

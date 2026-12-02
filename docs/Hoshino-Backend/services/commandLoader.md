@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, services, commands, security, analytics]
 aliases: [CommandLoader, commandLoader.ts, Command Pipeline]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # ⚡ Dynamic Command Loader & Execution Pipeline (`src/services/commandLoader.ts`)
@@ -85,7 +85,7 @@ flowchart TD
      - `inGroupAccess: "admin"`: Sender must be group admin or bot owner.
      - `botAdminRequired`: Bot must be group admin.
   11. **Shield 3a & 3b - Anti-Spam & Burst Cooldown**: Sliding-window quota (`userRateLimitMap`, auto-blacklist at `blacklistThreshold`) + per-command burst cooldown (`cooldownCache`, default `2s`). Owners/masters exempt. Emits `command_rate_limited`, `command_spam_warning`, `user_auto_blacklisted`.
-  12. **Shield 5 - Timeout Execution**: Dispatches `command.execute(args, ctx)` inside `Promise.race` (60s downloaders / 30s standard / custom `executionTimeout`), logging latency & emitting `command_executed`, `command_timeout`, or `command_failed` to [[Hoshino-Backend/services/analytics|AnalyticsService]].
+  12. **Shield 5 - Presence & Timeout Execution**: Wraps `command.execute(args, ctx)` inside `withCommandPresence()` (`"composing"` / `"recording"`, 8s refresh, `"paused"` cleanup) and `Promise.race` (60s downloaders / 30s standard / custom `executionTimeout`), logging latency & emitting `command_executed`, `command_timeout`, or `command_failed` to [[Hoshino-Backend/services/analytics|AnalyticsService]].
 
 ### 5. `executeDelegatedCommand(parentCtx: CommandContext, rawTargetCommand: string, rawTargetArgs: string[], options?: { silentDeny?: boolean }): Promise<{ executed: boolean; deniedReason?: string }>`
 - **Description**: Safely executes a sub-command autonomously delegated by the [[Hoshino-Backend/commands/bluearchive/hoshino|Hoshino AI Command (`hoshino.ts`)]].

@@ -1,4 +1,5 @@
 import { socketManager } from "@modules/baileys/socket"
+import { publishWhatsAppStory } from "@modules/baileys/utils/socketAutomations"
 import { agentRepository } from "@repositories/agent.repository"
 import { commandRepository } from "@repositories/command.repository"
 import { gachaRepository } from "@repositories/gacha.repository"
@@ -182,11 +183,7 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 				const safeAgentId = socketManager.sanitizeAgentId(id)
 				const role = body.role || "owner"
 				const cleanJid = commandRepository.normalizeJid(body.userJid)
-				await commandRepository.addOwner(
-					safeAgentId,
-					cleanJid,
-					role,
-				)
+				await commandRepository.addOwner(safeAgentId, cleanJid, role)
 
 				// Auto-map counterpart (PN -> LID or LID -> PN) if agent socket is online
 				const sock = socketManager.getSock(safeAgentId)
@@ -1229,7 +1226,8 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 	.post("/:id/bluearchive/settings/reset", async ({ params: { id }, set }) => {
 		try {
 			const safeAgentId = socketManager.sanitizeAgentId(id)
-			const defaults = await gachaRepository.resetBlueArchiveSettings(safeAgentId)
+			const defaults =
+				await gachaRepository.resetBlueArchiveSettings(safeAgentId)
 			return {
 				success: true,
 				data: defaults,
@@ -1267,6 +1265,10 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 					cooldownQuota: agent.cooldownQuota ?? 3,
 					cooldownWarningThreshold: agent.cooldownWarningThreshold ?? 5,
 					cooldownBlacklistThreshold: agent.cooldownBlacklistThreshold ?? 5,
+					antiCallEnabled: agent.antiCallEnabled ?? false,
+					antiCallAutoBlacklist: agent.antiCallAutoBlacklist ?? false,
+					autoReadStatus: agent.autoReadStatus ?? false,
+					autoReactStatusEmoji: agent.autoReactStatusEmoji ?? null,
 				},
 			}
 		} catch (error) {
@@ -1310,6 +1312,106 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 				cooldownQuota: t.Optional(t.Integer()),
 				cooldownWarningThreshold: t.Optional(t.Integer()),
 				cooldownBlacklistThreshold: t.Optional(t.Integer()),
+				antiCallEnabled: t.Optional(t.Boolean()),
+				antiCallAutoBlacklist: t.Optional(t.Boolean()),
+				autoReadStatus: t.Optional(t.Boolean()),
+				autoReactStatusEmoji: t.Optional(t.Nullable(t.String())),
+			}),
+		},
+	)
+
+	// POST /api/agents/:id/story - Publish a WhatsApp Status (Story) to contacts & owners
+	.post(
+		"/:id/story",
+		async ({ params: { id }, body, set }) => {
+			try {
+				const safeAgentId = socketManager.sanitizeAgentId(id)
+				const sock = socketManager.getSock(safeAgentId)
+				if (!sock) {
+					set.status = 400
+					return {
+						success: false,
+						message: `Agent '${safeAgentId}' is not connected`,
+					}
+				}
+
+				let content: Parameters<typeof publishWhatsAppStory>[2]
+				if (body.type === "text") {
+					const text = (body.text || "").trim()
+					if (!text) {
+						set.status = 400
+						return { success: false, message: "Story text is required." }
+					}
+					content = { text }
+				} else {
+					const mediaUrl = (body.mediaUrl || "").trim()
+					const base64 = (body.mediaBase64 || "").trim()
+					if (!mediaUrl && !base64) {
+						set.status = 400
+						return {
+							success: false,
+							message: "mediaUrl or mediaBase64 is required for media stories.",
+						}
+					}
+					const mediaSource = base64
+						? Buffer.from(base64, "base64")
+						: { url: mediaUrl }
+
+					if (body.type === "image") {
+						content = { image: mediaSource, caption: body.caption }
+					} else if (body.type === "video") {
+						content = { video: mediaSource, caption: body.caption }
+					} else {
+						content = {
+							audio: mediaSource,
+							mimetype: body.mimetype || "audio/ogg; codecs=opus",
+							ptt: true,
+						}
+					}
+				}
+
+				const { sentMsg, recipientCount } = await publishWhatsAppStory(
+					safeAgentId,
+					sock,
+					content,
+					{
+						backgroundColor: body.backgroundColor,
+						font: body.font,
+						statusJidList: body.statusJidList,
+					},
+				)
+
+				return {
+					success: true,
+					data: {
+						messageId: sentMsg?.key?.id || null,
+						recipientCount,
+					},
+				}
+			} catch (error) {
+				set.status = 500
+				return {
+					success: false,
+					message: `Failed publishing status story: ${error}`,
+				}
+			}
+		},
+		{
+			body: t.Object({
+				type: t.Union([
+					t.Literal("text"),
+					t.Literal("image"),
+					t.Literal("video"),
+					t.Literal("audio"),
+				]),
+				text: t.Optional(t.String()),
+				caption: t.Optional(t.String()),
+				mediaUrl: t.Optional(t.String()),
+				mediaBase64: t.Optional(t.String()),
+				mimetype: t.Optional(t.String()),
+				backgroundColor: t.Optional(t.String()),
+				font: t.Optional(t.Integer()),
+				statusJidList: t.Optional(t.Array(t.String())),
 			}),
 		},
 	)

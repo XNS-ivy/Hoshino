@@ -1,4 +1,5 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { syncWhatsAppBlockStatus } from "@modules/baileys/utils/socketAutomations"
 import { commandRepository } from "@repositories/command.repository"
 import { resolveUserIdentities } from "@services/contextBuilder"
 
@@ -42,12 +43,18 @@ const command: ICommand = {
 			true,
 		)
 
-		await commandRepository.removeBlacklist(
-			ctx.agentId,
-			targetIdentities.length > 0 ? targetIdentities : targetJid,
+		const identities =
+			targetIdentities.length > 0 ? targetIdentities : [targetJid]
+		await commandRepository.removeBlacklist(ctx.agentId, identities)
+		const unblockedJids = await syncWhatsAppBlockStatus(
+			ctx.sock,
+			identities,
+			"unblock",
 		)
+		const waNote =
+			unblockedJids.length > 0 ? "\n🔓 _Also unblocked on WhatsApp._" : ""
 		await ctx.reply(
-			`✅ User *@${targetJid.split("@")[0]}* removed from Blacklist.`,
+			`✅ User *@${targetJid.split("@")[0]}* removed from Blacklist.${waNote}`,
 		)
 	},
 }

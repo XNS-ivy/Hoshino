@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, owner, moderation]
 aliases: [blacklist command, blockuser command]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 🚫 `blacklist` (`blacklist.ts`)
@@ -24,4 +24,4 @@ updated: 2026-12-01
 3. **Self-Protection Guards**:
    - Rejects if `targetIdentities` overlaps with `botIdentities` (`"Bot cannot blacklist itself!"`).
    - Rejects if [[Hoshino-Backend/repositories/command.repository|commandRepository.isOwner()]] is true (`"Cannot blacklist a Bot Owner!"`).
-4. **Persistence**: Extracts reason string (default `"No reason specified"`), calls `commandRepository.addBlacklist(ctx.agentId, targetIdentities, reason)`, and confirms in chat.
+4. **Persistence & WA Block Sync**: Extracts reason string (default `"No reason specified"`), calls `commandRepository.addBlacklist(ctx.agentId, identities, reason)`, and synchronizes native WhatsApp contact block via [[Hoshino-Backend/modules/baileys/utils/socketAutomations|syncWhatsAppBlockStatus(ctx.sock, identities, "block")]].

@@ -17,6 +17,10 @@ import {
 	extractQuotedContext,
 	parseIncomingMessage,
 } from "../utils/messageParser"
+import {
+	handleIncomingStatusBroadcast,
+	maybeAutoReadMessage,
+} from "../utils/socketAutomations"
 
 export interface MessageHandlerContext {
 	sock: WASocket
@@ -44,6 +48,16 @@ export async function handleMessagesUpsert(
 
 		const jid = msg.key.remoteJid
 		if (!jid) continue
+
+		// Handle incoming WhatsApp Status (status@broadcast) automations without saving to chat history
+		if (
+			await handleIncomingStatusBroadcast(msg, {
+				agentId: safeAgentId,
+				sock,
+			})
+		) {
+			continue
+		}
 
 		// Decrypt incoming encrypted poll votes (handled explicitly because baileys@7.0.0-rc14 leaves pollUpdateMessage disabled in processMessage)
 		if (msg.message.pollUpdateMessage) {
@@ -116,7 +130,8 @@ export async function handleMessagesUpsert(
 			},
 		})
 
-		// 6. Execute command processing pipeline asynchronously
+		// 6. Apply auto-read setting if enabled and execute command processing pipeline
+		void maybeAutoReadMessage(safeAgentId, sock, msg)
 		void commandLoader.executeMessage(safeAgentId, sock, msg)
 	}
 }

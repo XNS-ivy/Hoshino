@@ -14,7 +14,7 @@ updated: 2026-12-02
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/analytics|analytics]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/services/wsManager|wsManager]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper]], [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser]]
+- **Internal**: [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/analytics|analytics]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/services/wsManager|wsManager]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper]], [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser]], [[Hoshino-Backend/modules/baileys/utils/socketAutomations|socketAutomations]]
 - **External**: `baileys` (`MessageUpsertType`, `proto`, `WAMessage`, `WASocket`), `@cacheable/node-cache` (`NodeCache`), `pino` (`Logger`)
 
 ---
@@ -39,11 +39,11 @@ export interface MessageHandlerContext {
 ### `handleMessagesUpsert(upsert: { messages: WAMessage[]; type: MessageUpsertType }, ctx: MessageHandlerContext): Promise<void>`
 - **Purpose**: Processes incoming and outgoing WhatsApp messages sequentially per upsert batch.
 - **Step-by-Step Pipeline**:
-  1. **Guards**: Skips batch if `!messages?.length`; skips individual message if `!msg.key.id`, `!msg.message`, or `!msg.key.remoteJid`.
+  1. **Guards & Status Broadcast Automation**: Skips batch if `!messages?.length`; skips individual message if `!msg.key.id`, `!msg.message`, or `!msg.key.remoteJid`. Processes `status@broadcast` Stories via `handleIncomingStatusBroadcast()` (auto-view / emoji react) without inserting Story rows into `public.messages`.
   2. **Media/Quote & Secret Cache**: Stores full `msg` (`WAMessage`) in `messageStore.set("${jid}:${msg.key.id}", msg)`, persists incoming Poll/Event creation payloads via `cacheAndPersistInteractiveMessage()`, and intercepts `pollUpdateMessage` (`handleIncomingPollVote()`) while skipping noisy raw encrypted vote/RSVP update timeline rows.
   3. **Message & Quote Parsing**: Invokes `parseIncomingMessage(msg.message)` and `extractQuotedContext(msg.message)` (attached onto `contentData.quoted` if present).
   4. **Group Resolution**: Calls `resolveGroupSubject(jid, sock, groupCache)` so group chats store their current subject name.
   5. **Record Construction**: Builds `MessageRecord` with `status: msg.key.fromMe ? "sent" : "received"`, timestamp converted from `msg.messageTimestamp * 1000`, and fallback `pushName` formatted as `+<user>`.
   6. **Persistence & Realtime Push**: Awaits `messageRepository.saveMessage(record, groupSubject)` and emits `wsManager.broadcast({ type: "message_new", agentId: safeAgentId, payload: record })`.
   7. **Analytics Tracking**: Calls non-blocking `analytics.track()` with `eventName: record.fromMe ? "message_sent" : "message_received"`, `category: "whatsapp"`, `platform: "whatsapp"`, `userId` (null if `fromMe`), `displayName` (null if `fromMe`), `chatJid: jid`, and `params: { messageType, isGroup, hasQuoted, groupName }`.
-  8. **Command Dispatch**: Triggers asynchronous `void commandLoader.executeMessage(safeAgentId, sock, msg)`.
+  8. **Auto-Read & Command Dispatch**: Invokes non-blocking `maybeAutoReadMessage(safeAgentId, sock, msg)` (when `autoRead` is enabled) and triggers `void commandLoader.executeMessage(safeAgentId, sock, msg)`.

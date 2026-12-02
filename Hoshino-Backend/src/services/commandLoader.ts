@@ -6,6 +6,7 @@ import {
 	extractMessageText,
 	handleGroupModeration,
 } from "@modules/baileys/utils/groupModeration"
+import { withCommandPresence } from "@modules/baileys/utils/socketAutomations"
 import {
 	type AgentDbRecord,
 	agentRepository,
@@ -48,7 +49,9 @@ export class CommandLoader {
 		return CommandLoader.instance
 	}
 
-	public async getAgentCooldownConfig(agentId: string): Promise<AgentDbRecord | null> {
+	public async getAgentCooldownConfig(
+		agentId: string,
+	): Promise<AgentDbRecord | null> {
 		const cached = this.agentSettingsCache.get<AgentDbRecord>(agentId)
 		if (cached) return cached
 		const agent = await agentRepository.findAgentById(agentId)
@@ -531,11 +534,13 @@ export class CommandLoader {
 
 			if (isCooldownEnabled) {
 				const windowMinutes = isGroup
-					? (groupSettings?.cooldownWindowMinutes || agent?.cooldownWindowMinutes || 5)
-					: (agent?.cooldownWindowMinutes || 5)
+					? groupSettings?.cooldownWindowMinutes ||
+						agent?.cooldownWindowMinutes ||
+						5
+					: agent?.cooldownWindowMinutes || 5
 				const quota = isGroup
-					? (groupSettings?.cooldownQuota || agent?.cooldownQuota || 3)
-					: (agent?.cooldownQuota || 3)
+					? groupSettings?.cooldownQuota || agent?.cooldownQuota || 3
+					: agent?.cooldownQuota || 3
 				const warningThreshold = agent?.cooldownWarningThreshold ?? 5
 				const blacklistThreshold = agent?.cooldownBlacklistThreshold ?? 5
 
@@ -544,14 +549,20 @@ export class CommandLoader {
 				const rateLimitKey = `${agentId}:${scopeJid}:${canonicalUserJid}`
 
 				const existingTimestamps = this.userRateLimitMap.get(rateLimitKey) || []
-				const validTimestamps = existingTimestamps.filter((t) => now - t < windowMs)
+				const validTimestamps = existingTimestamps.filter(
+					(t) => now - t < windowMs,
+				)
 				const currentCount = validTimestamps.length
 
 				// Check blacklist threshold: e.g. 5 requests already logged, 6th triggers instant auto-blacklist
 				if (currentCount >= blacklistThreshold) {
 					this.userRateLimitMap.delete(rateLimitKey)
 					const reason = `Otomatis di-blacklist: spam perintah melebihi batas (${currentCount + 1} permintaan dalam ${windowMinutes} menit)`
-					await commandRepository.addBlacklist(agentId, senderIdentities, reason)
+					await commandRepository.addBlacklist(
+						agentId,
+						senderIdentities,
+						reason,
+					)
 					logger.warn(
 						"/services/commandLoader.ts",
 						`[${agentId}] Auto-blacklisted spammer ${senderJid} (${canonicalUserJid}) in ${jid} (attempts: ${currentCount + 1}/${windowMinutes}m)`,
@@ -586,7 +597,8 @@ export class CommandLoader {
 					const remainingMs = Math.max(0, windowMs - (now - oldest))
 					const remainingSec = Math.ceil(remainingMs / 1000)
 					const remainingMin = Math.ceil(remainingMs / 60000)
-					const remainingTimeStr = remainingMin > 1 ? `${remainingMin} menit` : `${remainingSec} detik`
+					const remainingTimeStr =
+						remainingMin > 1 ? `${remainingMin} menit` : `${remainingSec} detik`
 
 					logger.warn(
 						"/services/commandLoader.ts",
@@ -622,7 +634,8 @@ export class CommandLoader {
 					const remainingMs = Math.max(0, windowMs - (now - oldest))
 					const remainingSec = Math.ceil(remainingMs / 1000)
 					const remainingMin = Math.ceil(remainingMs / 60000)
-					const remainingTimeStr = remainingMin > 1 ? `${remainingMin} menit` : `${remainingSec} detik`
+					const remainingTimeStr =
+						remainingMin > 1 ? `${remainingMin} menit` : `${remainingSec} detik`
 
 					analytics.track({
 						eventName: "command_rate_limited",
@@ -697,7 +710,9 @@ export class CommandLoader {
 		const execStart = performance.now()
 		try {
 			await Promise.race([
-				Promise.resolve(command.execute(args, ctx)),
+				withCommandPresence(agentId, sock, jid, primaryName, () =>
+					Promise.resolve(command.execute(args, ctx)),
+				),
 				timeoutPromise,
 			])
 			const durationMs = performance.now() - execStart
@@ -1025,7 +1040,13 @@ export class CommandLoader {
 		const delegatedStart = performance.now()
 		try {
 			await Promise.race([
-				Promise.resolve(command.execute(cleanArgs, delegatedCtx)),
+				withCommandPresence(
+					parentCtx.agentId,
+					parentCtx.sock,
+					parentCtx.jid,
+					primaryName,
+					() => Promise.resolve(command.execute(cleanArgs, delegatedCtx)),
+				),
 				timeoutPromise,
 			])
 			analytics.track({
