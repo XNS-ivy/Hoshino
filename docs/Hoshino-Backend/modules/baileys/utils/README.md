@@ -18,6 +18,7 @@ updated: 2026-12-02
 - [[Hoshino-Backend/modules/baileys/utils/messageParser|Message Parser (`messageParser.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/progressMessage|Progress Message Helper (`progressMessage.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/soundSticker|Sound Sticker Codec (`soundSticker.ts`)]]
+- [[Hoshino-Backend/modules/baileys/utils/stickerMediaHelper|Sticker, Media & Lookup Helper (`stickerMediaHelper.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/viewOnceHelper|ViewOnce Helper (`viewOnceHelper.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/waVersion|WA Web Version Resolver (`waVersion.ts`)]]
 

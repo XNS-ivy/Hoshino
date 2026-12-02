@@ -38,7 +38,7 @@ updated: 2026-12-02
 - **Error Handling**: Warns via `logger.warn` and returns `""` cleanly on failure.
 
 ### `getHoshinoSystemInstruction(prefix = "!", contextInfo?: string): string`
-Builds Takanashi Hoshino's system prompt combining laid-back `"Oji-san"` casual traits with serious tactician behavior, authorized command catalog (including interactive `poll`, `pollresult`, `event`, `eventresult`, `pinmsg`, `unpinmsg`, `album`, and `soundsticker`), role-based execution rules (`[[EXECUTE_CMD: nama_command | argumen_lengkap]]`), and appended live telemetry + SchaleDB RAG context.
+Builds Takanashi Hoshino's system prompt combining laid-back `"Oji-san"` casual traits with serious tactician behavior, authorized command catalog (including interactive `poll`, `pollresult`, `event`, `eventresult`, `pinmsg`, `unpinmsg`, `album`, sticker/media converters `soundsticker`, `swm`, `toimg`, `tovideo`, `toaudio`, `tovn`, `toptv`, and lookups `getpp`, `cekwa`, `bio`, `channelinfo`), role-based execution rules (`[[EXECUTE_CMD: nama_command | argumen_lengkap]]`), and appended live telemetry + SchaleDB RAG context.
 
 ### `getGeneralAISystemInstruction(contextInfo?: string): string`
 Builds a strictly neutral AI assistant prompt forbidding `"Sensei"` / Hoshino persona mannerisms, formatted for WhatsApp markdown.

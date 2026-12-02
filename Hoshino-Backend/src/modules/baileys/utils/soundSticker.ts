@@ -417,6 +417,8 @@ export async function sendSoundSticker(
 	if (!content.stickerMessage.stickerSentTs) {
 		content.stickerMessage.stickerSentTs = Date.now()
 	}
+	;(content.stickerMessage as StickerWithAudio)[STICKER_AUDIO_PROP] =
+		audioMessage
 
 	content[SOUND_STICKER_BYTES] = buildSoundStickerWrapper(
 		content.stickerMessage,

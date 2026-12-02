@@ -26,7 +26,7 @@ Extracts normalized `messageType` and structured metadata via guard clauses:
 - `editedMessage.message` / `protocolMessage.editedMessage` (inspected both before and after `normalizeMessageContent()`) -> recurses and sets `edited: true`
 - `conversation` / `extendedTextMessage.text` -> `"text"` (`{ text }`)
 - `imageMessage` -> `"image"` (`{ caption, mimetype }`)
-- `videoMessage` -> `"video"` (`{ caption, mimetype }`)
+- `videoMessage` / `ptvMessage` -> `"video"` (`{ caption, mimetype, ptv? }`)
 - `audioMessage` -> `"audio"` (`{ mimetype }`)
 - `documentMessage` -> `"document"` (`{ fileName, mimetype }`)
 - `locationMessage` -> `"location"` (`{ degreesLatitude, degreesLongitude, name, address }`)

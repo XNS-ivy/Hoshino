@@ -18,5 +18,6 @@ updated: 2026-12-02
 - [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser.ts]] — `parseIncomingMessage()`, `extractQuotedContext()`, `parseOutgoingContent()` (supports polls, events, albums, pins, edits).
 - [[Hoshino-Backend/modules/baileys/utils/progressMessage|progressMessage.ts]] — `createProgressReporter()` for in-place `{ text, edit }` progress bubbles.
 - [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker.ts]] — `installSoundStickerCodec()`, `buildSoundStickerWrapper()`, `readSoundSticker()`, `sendSoundSticker()`.
+- [[Hoshino-Backend/modules/baileys/utils/stickerMediaHelper|stickerMediaHelper.ts]] — `resolveQuotedSticker()`, `resolveSourceMedia()`, `normalizeLookupPhone()`, `resolveLookupTargetJid()`, `parseNewsletterTarget()`, `formatNewsletterSummary()`, `formatUserBioSummary()`.
 - [[Hoshino-Backend/modules/baileys/utils/viewOnceHelper|viewOnceHelper.ts]] — `unwrapViewOnceContainer()`, `revealViewOnceMedia()`.
 - [[Hoshino-Backend/modules/baileys/utils/waVersion|waVersion.ts]] — `resolveWaWebVersion()`, `persistVerifiedWaVersion()`, `invalidateWaVersionCache()`.

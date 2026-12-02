@@ -58,12 +58,14 @@ export function parseIncomingMessage(message: proto.IMessage): {
 		}
 	}
 
-	if (inner.videoMessage) {
+	const videoOrPtv = inner.videoMessage || inner.ptvMessage
+	if (videoOrPtv) {
 		return {
 			messageType: "video",
 			contentData: {
-				caption: inner.videoMessage.caption,
-				mimetype: inner.videoMessage.mimetype,
+				caption: videoOrPtv.caption,
+				mimetype: videoOrPtv.mimetype,
+				...(inner.ptvMessage ? { ptv: true } : {}),
 			},
 		}
 	}
@@ -210,9 +212,11 @@ export function extractQuotedContext(
 		qM.extendedTextMessage?.text ||
 		qM.imageMessage?.caption ||
 		qM.videoMessage?.caption ||
+		qM.ptvMessage?.caption ||
 		(quotedPoll ? `📊 Poll: ${quotedPoll.name || "Poll"}` : "") ||
 		(qM.eventMessage ? `📅 Event: ${qM.eventMessage.name || "Event"}` : "") ||
 		(qM.stickerMessage ? "🧩 Sticker" : "") ||
+		(qM.ptvMessage ? "🎥 Video Note" : "") ||
 		(qM.audioMessage ? "🎵 Audio" : "") ||
 		(qM.documentMessage ? "📄 Document" : "") ||
 		(qM.locationMessage ? "📍 Location" : "") ||
@@ -253,8 +257,12 @@ export function parseOutgoingContent(content: AnyMessageContent): {
 	if ("video" in content) {
 		return {
 			messageType: "video",
-			contentData:
-				typeof content.caption === "string" ? { caption: content.caption } : {},
+			contentData: {
+				...(typeof content.caption === "string"
+					? { caption: content.caption }
+					: {}),
+				...(content.ptv ? { ptv: true } : {}),
+			},
 		}
 	}
 

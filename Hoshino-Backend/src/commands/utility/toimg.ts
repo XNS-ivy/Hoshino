@@ -1,70 +1,48 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { createProgressReporter } from "@modules/baileys/utils/progressMessage"
+import { resolveQuotedSticker } from "@modules/baileys/utils/stickerMediaHelper"
 import { logger } from "@utils/logger"
 import sharp from "sharp"
 
 const command: ICommand = {
-	name: ["toimg", "tovideo", "tomp4", "togif"],
+	name: ["toimg", "topng", "stickertoimg"],
 	category: "utility",
-	description: "Convert a WhatsApp sticker into a regular JPG/PNG image file",
-	usage: ["toimg (replying to sticker)", "tovideo (replying to sticker)"],
+	description: "Convert a replied WhatsApp sticker into a PNG image file",
+	usage: ["toimg (replying to sticker)", "topng (replying to sticker)"],
 	textOnly: true,
 	execute: async (_args: string[], ctx: CommandContext) => {
-		const quoted = await ctx.getQuotedMessage()
-
-		if (!quoted) {
+		const sticker = await resolveQuotedSticker(ctx)
+		if (!sticker) {
 			await ctx.reply(
-				`❌ Please reply to a sticker that you want to convert to an image!\n\nExample: Reply to a sticker and type *${ctx.prefix}toimg*`,
+				`❌ Please reply to a WhatsApp sticker to convert it into an image!\n\nExample: Reply to a sticker and type *${ctx.prefix}toimg*`,
 			)
 			return
 		}
 
-		const quotedMsg = quoted.message as Record<string, unknown>
-		const isSticker = Boolean(
-			quotedMsg?.stickerMessage ||
-				(
-					quotedMsg?.extendedTextMessage as {
-						contextInfo?: { quotedMessage?: { stickerMessage?: unknown } }
-					}
-				)?.contextInfo?.quotedMessage?.stickerMessage,
+		const progress = await createProgressReporter(
+			ctx,
+			"⏳ *Converting sticker to PNG image...*",
 		)
 
-		if (!isSticker) {
-			await ctx.reply(
-				"❌ The replied message is not a sticker. Please reply to a WhatsApp sticker.",
-			)
-			return
-		}
-
-		// Download sticker media buffer
-		const stickerBuffer = quoted.getMediaBuffer
-			? await quoted.getMediaBuffer()
-			: null
-		if (!stickerBuffer || stickerBuffer.length === 0) {
-			await ctx.reply("❌ Failed to download sticker file. Please try again.")
-			return
-		}
-
-		await ctx.reply("⏳ *Converting sticker to image...*")
-
 		try {
-			// Convert WebP sticker to high-res PNG image
-			const pngBuffer = await sharp(stickerBuffer).png().toBuffer()
+			const pngBuffer = await sharp(sticker.buffer).png().toBuffer()
 
 			await ctx.sock.sendMessage(
 				ctx.jid,
 				{
 					image: pngBuffer,
-					caption: "🖼️ *Sticker converted to image successfully.*",
+					caption: "🖼️ *Sticker converted to PNG image.*",
 					mimetype: "image/png",
 				},
 				{ quoted: ctx.rawMsg },
 			)
+			await progress.complete("✅ *Sticker converted to PNG image.*")
 		} catch (error) {
 			logger.error(
 				"/commands/utility/toimg.ts",
-				`Sticker conversion error: ${error}`,
+				`Sticker image conversion error: ${error}`,
 			)
-			await ctx.reply(
+			await progress.fail(
 				"❌ Failed to convert sticker. The sticker format might be unsupported.",
 			)
 		}
