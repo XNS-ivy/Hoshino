@@ -1,0 +1,60 @@
+---
+tags: [memory, moc, tasks, tracker, roadmap, hoshino]
+aliases: [Task Tracker, Hoshino Task Hub, Project Tasks]
+updated: 2026-12-02
+---
+
+# 📋 Hoshino Workspace - Task Tracker Hub (`docs/tasks/`)
+
+> [!NOTE]
+> Central task ledger organizing feature plans and execution status across three folder stages (`pending/`, `in-progress/`, `solved/`), governed by [task-tracking-rule.md](../../.agents/rules/task-tracking-rule.md).
+> **Lifecycle Rule**: Once you verify a `solved/` task is working cleanly in production/runtime, prune (delete) its task file from `solved/` and remove its entry here so the tracker stays lean while permanent code memory remains in `docs/Hoshino-Backend/`, `docs/Hoshino-Frontend/`, `docs/android/`, and `docs/architecture/`.
+
+---
+
+## 🧭 Navigation & Task Stages
+
+```mermaid
+flowchart LR
+    P["[[tasks/pending/README|⏳ pending/]]"] --> I["[[tasks/in-progress/README|🔄 in-progress/]]"]
+    I --> S["[[tasks/solved/README|✅ solved/]]"]
+    S -->|"User Verified Running"| PRUNE["🗑️ Pruned (Deleted)"]
+```
+
+- **Root Vault**: [[README|Internal Memory Hub]] · **Blueprints**: [[architecture/README|Architecture Blueprints]]
+- **Subfolder Indexes**:
+  - [[tasks/pending/README|⏳ Pending (`docs/tasks/pending/`)]] — Queued tasks with Pre-Implementation Thinking & Architecture Plans awaiting execution.
+  - [[tasks/in-progress/README|🔄 In Progress (`docs/tasks/in-progress/`)]] — Tasks actively being implemented.
+  - [[tasks/solved/README|✅ Solved (`docs/tasks/solved/`)]] — Implemented & docs-synced tasks awaiting final user runtime verification.
+
+---
+
+## 📊 Active & Awaiting-Verification Ledger
+
+### ⏳ Pending (`pending/`)
+- *None — see [[tasks/pending/README|pending/README]]*
+
+### 🔄 In Progress (`in-progress/`)
+- *None — see [[tasks/in-progress/README|in-progress/README]]*
+
+### ✅ Solved — Awaiting User Verification (`solved/`)
+
+| ID | Task File | Related Modules | Solved Date |
+| :--- | :--- | :--- | :--- |
+| `TASK-001` | [[tasks/solved/TASK-001-self-hosted-analytics\|Self-Hosted Hoshino Analytics]] | [[architecture/analytics\|Analytics Architecture]], [[Hoshino-Backend/services/analytics\|Analytics Service]], [[Hoshino-Backend/routes/analytics\|Analytics Routes]], [[Hoshino-Frontend/components/analytics/README\|Analytics UI]] | 2026-12-01 |
+| `TASK-002` | [[tasks/solved/TASK-002-initial-docs-sync\|Initial Docs Vault Synchronization]] | [[README\|Memory Hub]], [[Hoshino-Backend/README\|Backend MOC]], [[Hoshino-Frontend/README\|Frontend MOC]] | 2026-12-01 |
+| `TASK-003` | [[tasks/solved/TASK-003-obsidian-vault-overhaul\|Obsidian 1:1 Vault & Path Resolver Overhaul]] | [[README\|Memory Hub]], [[Hoshino-Backend/commands/README\|Commands MOC]], [[Hoshino-Frontend/components/README\|Components MOC]] | 2026-12-01 |
+| `TASK-004` | [[tasks/solved/TASK-004-android-container-skeleton\|Hoshino Android Container Skeleton]] | [[android/README\|Hoshino Android]], [[android/container/README\|Container Runtime]], [[android/bridge/HoshinoWebBridge\|HoshinoWebBridge]], [[android/ui/README\|Compose UI]] | 2026-12-02 |
+| `TASK-005` | [[tasks/solved/TASK-005-sound-stickers\|Native WhatsApp Sound Stickers]] | [[Hoshino-Backend/utils/sticker\|Sticker Engine]], [[Hoshino-Backend/modules/baileys/utils/soundSticker\|SoundSticker Codec]], [[Hoshino-Backend/modules/baileys/socket\|SocketManager]], [[Hoshino-Backend/commands/utility/soundsticker\|soundsticker Command]] | 2026-12-02 |
+| `TASK-006` | [[tasks/solved/TASK-006-brain-artifact-extraction\|Extract Brain Artifacts to docs/architecture/]] | [[architecture/README\|Architecture Blueprints]], [[architecture/analytics\|Analytics Architecture]], [[architecture/figcraft-mcp\|FigCraft MCP Reference]] | 2026-12-02 |
+| `TASK-007` | [[tasks/solved/TASK-007-workspace-only-rules-migration\|Workspace-Only Rules & Skills Migration]] | [[README\|Memory Hub]], [[architecture/README\|Architecture Blueprints]] | 2026-12-02 |
+| `TASK-008` | [[tasks/solved/TASK-008-group-management-moderation\|WhatsApp Group Management & Auto-Moderation]] | [[Hoshino-Backend/commands/group/README\|Group Commands]], [[Hoshino-Backend/modules/baileys/utils/groupModeration\|Group Moderation]], [[Hoshino-Backend/repositories/command.repository\|Command Repository]], [[Hoshino-Frontend/components/settings/GroupSettingsTab\|GroupSettingsTab]] | 2026-12-02 |
+
+---
+
+## 🧩 Task File Convention
+Create one Markdown note per task named `TASK-<NNN>-<kebab-slug>.md` inside the matching stage folder:
+1. Write Pre-Implementation Thinking in `docs/tasks/pending/TASK-<NNN>-<slug>.md` (or `in-progress/` if starting immediately).
+2. Move the file into `docs/tasks/in-progress/` while executing and keep `status: in_progress` + checklist synced.
+3. Move the file into `docs/tasks/solved/` once code + `docs/` memory + automated checks pass (`status: solved`).
+4. Delete (prune) the file from `docs/tasks/solved/` and its row here once confirmed running cleanly by the user.

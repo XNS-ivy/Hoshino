@@ -68,6 +68,7 @@ updated: 2026-12-01
 ---
 
 ## 🔗 Cross-References
+- **System Blueprint**: [[architecture/analytics|Self-Hosted Analytics Architecture & Verification]]
 - **Routes**: [[Hoshino-Backend/routes/analytics|Analytics Routes]]
 - **Instrumented Producers**: [[Hoshino-Backend/index|index.ts]], [[Hoshino-Backend/modules/baileys/handlers/README|Baileys Handlers MOC]], [[Hoshino-Backend/services/commandLoader|CommandLoader]], [[Hoshino-Backend/repositories/gacha.repository|gacha.repository]], [[Hoshino-Backend/repositories/momo.repository|momo.repository]]
 - **Maintenance**: [[Hoshino-Backend/services/databaseMaintenance|DatabaseMaintenanceService]]
