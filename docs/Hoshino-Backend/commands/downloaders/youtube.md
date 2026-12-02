@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, downloaders, youtube]
 aliases: [youtube command, yt command, play command, ytmp3, ytmp4, ytdl]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # ▶️ `youtube` (`youtube.ts`)
@@ -19,7 +19,7 @@ updated: 2026-12-01
 
 ## ⚙️ Execution Logic & Flags
 1. Selects `"audio"` for triggers `ytmp3` / `play` or flags `--mp3`, `-a`, `mp3`, `audio`; selects `"video"` for `ytmp4` or flags `--mp4`, `-v`, `mp4`, `video`.
-2. Calls `downloadYoutubeMedia(query, type)` (supports direct YouTube URLs and free-text searches via `ytsearch1:`).
-3. Sends `video` (switching to `document` above 60 MB) or `audio/mpeg` (`ptt: false`) followed by metadata caption (`formatViews()`).
+2. Creates an editable progress status message via [[Hoshino-Backend/modules/baileys/utils/progressMessage|createProgressReporter()]] and calls `downloadYoutubeMedia(query, type)` (supports direct YouTube URLs and free-text searches via `ytsearch1:`).
+3. Sends `video` (switching to `document` above 60 MB) or `audio/mpeg` (`ptt: false`) and edits the progress message in place via `complete()` / `fail()`.
 4. Explicitly surfaces duration-limit (>20m) and unavailable/age-restricted errors.
-- **Dependencies**: [[Hoshino-Backend/utils/youtube|youtube.ts]], [[Hoshino-Backend/utils/logger|logger.ts]]
+- **Dependencies**: [[Hoshino-Backend/utils/youtube|youtube.ts]], [[Hoshino-Backend/modules/baileys/utils/progressMessage|progressMessage.ts]], [[Hoshino-Backend/utils/logger|logger.ts]]

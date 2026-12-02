@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, downloaders, spotify]
 aliases: [spotify command, sp command, spdl]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 🎵 `spotify` (`spotify.ts`)
@@ -20,5 +20,5 @@ updated: 2026-12-01
 ## ⚙️ Internal Helpers & Execution Logic
 - **`SPOTIFY_REGEX`**: Matches `open.spotify.com/track/<id>` and `spotify.link/<id>`.
 - **`sanitizeFileName(name)`** / **`formatDuration(seconds?)`**: Strips invalid filename characters (cap 80 chars) and formats `MM:SS`.
-- Fetches track stream URL via `spotify(targetUrl)`, downloads MP3 bytes into `Buffer`, sends `{ audio: audioBuf, mimetype: "audio/mpeg", ptt: false, fileName }`, and replies with title/duration/source caption.
-- **Dependencies**: [[Hoshino-Backend/utils/logger|logger.ts]], `btch-downloader`
+- Tracks processing status in place via [[Hoshino-Backend/modules/baileys/utils/progressMessage|createProgressReporter()]], fetches track stream URL via `spotify(targetUrl)`, downloads MP3 bytes into `Buffer`, sends `{ audio: audioBuf, mimetype: "audio/mpeg", ptt: false, fileName }`, and edits the status message to display the track title/duration/source caption (`progress.complete(caption)`).
+- **Dependencies**: [[Hoshino-Backend/modules/baileys/utils/progressMessage|progressMessage.ts]], [[Hoshino-Backend/utils/logger|logger.ts]], `btch-downloader`

@@ -1,4 +1,5 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { createProgressReporter } from "@modules/baileys/utils/progressMessage"
 import { gachaRepository } from "@repositories/gacha.repository"
 import { messageRepository } from "@repositories/message.repository"
 import { commandLoader } from "@services/commandLoader"
@@ -102,17 +103,16 @@ async function resolveFallbackCommandIntent(
 	}
 
 	const gachaMatch = lower.match(/\b(?:gacha|pull|tarik\s+gacha)\s*(10|1)?\b/i)
-	if (
-		gachaMatch &&
-		!/\b(apa|gimana|cara|rate|berapa)\b/i.test(lower)
-	) {
+	if (gachaMatch && !/\b(apa|gimana|cara|rate|berapa)\b/i.test(lower)) {
 		return {
 			command: "gacha",
 			args: [gachaMatch[1] === "1" ? "1" : "10"],
 		}
 	}
 
-	if (/\b(bikin|bikinin|buat|buatkan|jadiin)\s+(stiker|sticker)\b/i.test(lower)) {
+	if (
+		/\b(bikin|bikinin|buat|buatkan|jadiin)\s+(stiker|sticker)\b/i.test(lower)
+	) {
 		return { command: "sticker", args: [] }
 	}
 
@@ -298,6 +298,11 @@ const command: ICommand = {
 			return
 		}
 
+		const progress = await createProgressReporter(
+			ctx,
+			"⏳ _Uhe~ Sebentar ya Sensei, Oji-san lagi mikir..._",
+		)
+
 		try {
 			// 3. Build live telemetry (Caller Role, Group Admin status, Bot Admin status, Sensei Roster, Mentions, Quoted Message, Media)
 			const contextInfo = await buildHoshinoTelemetry(ctx, prompt)
@@ -319,9 +324,13 @@ const command: ICommand = {
 					"Uhe~ Siap Sensei! Biar Oji-san bantu jalankan perintahnya sekarang ya~ 🛡️"
 			}
 
-			// 6. Send Hoshino's conversational reply first
+			// 6. Replace progress message with Hoshino's conversational reply first
 			if (replyToSend) {
-				await ctx.reply(replyToSend)
+				await progress.complete(replyToSend)
+			} else if (resolvedAction?.command) {
+				await progress.complete(
+					"Uhe~ Siap Sensei, langsung Oji-san jalankan ya~",
+				)
 			}
 
 			// 7. If an action is present, validate RBAC & execute it via CommandLoader
@@ -332,7 +341,9 @@ const command: ICommand = {
 					resolvedAction.args,
 					{
 						silentDeny: Boolean(
-							replyToSend && !agentRes.action && !isFalsePositiveRefusal(replyToSend),
+							replyToSend &&
+								!agentRes.action &&
+								!isFalsePositiveRefusal(replyToSend),
 						),
 					},
 				)
@@ -342,11 +353,11 @@ const command: ICommand = {
 			logger.error("/commands/bluearchive/hoshino.ts", `AI Error: ${errMsg}`)
 
 			if (errMsg.includes("GEMINI_API_KEY")) {
-				await ctx.reply(
+				await progress.fail(
 					"⚠️ *GEMINI_API_KEY* belum dikonfigurasi di file .env backend.",
 				)
 			} else {
-				await ctx.reply(
+				await progress.fail(
 					"Uhe~ Maaf ya Sensei, kepala Oji-san lagi pusing dan ngantuk banget... Coba tanya lagi sebentar ya~ zzz...",
 				)
 			}

@@ -6,9 +6,13 @@ import {
 import { analytics } from "@services/analytics"
 import { commandLoader } from "@services/commandLoader"
 import { wsManager } from "@services/wsManager"
-import type { MessageUpsertType, proto, WAMessage, WASocket } from "baileys"
+import type { MessageUpsertType, WAMessage, WASocket } from "baileys"
 import type { Logger } from "pino"
 import { resolveGroupSubject } from "../utils/groupHelper"
+import {
+	cacheAndPersistInteractiveMessage,
+	handleIncomingPollVote,
+} from "../utils/interactiveMessages"
 import {
 	extractQuotedContext,
 	parseIncomingMessage,
@@ -18,7 +22,7 @@ export interface MessageHandlerContext {
 	sock: WASocket
 	safeAgentId: string
 	groupCache: NodeCache<unknown>
-	messageStore: Map<string, proto.IMessage | WAMessage>
+	messageStore: Map<string, WAMessage>
 	baileysLogger: Logger
 }
 
@@ -41,8 +45,20 @@ export async function handleMessagesUpsert(
 		const jid = msg.key.remoteJid
 		if (!jid) continue
 
-		// Cache raw message payload for quote extraction / media download fallback
-		messageStore.set(`${jid}:${msg.key.id}`, msg.message)
+		// Decrypt incoming encrypted poll votes (handled explicitly because baileys@7.0.0-rc14 leaves pollUpdateMessage disabled in processMessage)
+		if (msg.message.pollUpdateMessage) {
+			await handleIncomingPollVote(safeAgentId, sock, msg, messageStore)
+			continue
+		}
+
+		// Event RSVPs are processed via processMessage -> messages.update; skip noisy timeline rows
+		if (msg.message.encEventResponseMessage) {
+			continue
+		}
+
+		// Cache full WAMessage for quote lookups, media downloads, and Poll/Event decryption
+		messageStore.set(`${jid}:${msg.key.id}`, msg)
+		await cacheAndPersistInteractiveMessage(safeAgentId, sock, msg)
 
 		// 1. Parse content and quoted message context
 		const { messageType, contentData } = parseIncomingMessage(msg.message)
@@ -54,7 +70,7 @@ export async function handleMessagesUpsert(
 		// 2. Resolve group subject if in group chat
 		const groupSubject = await resolveGroupSubject(jid, sock, groupCache)
 
-		// 4. Determine sender JID and display name
+		// 3. Determine sender JID and display name
 		const senderJid = msg.key.participant || jid
 		const senderPhone = senderJid.split("@")[0]
 			? `+${senderJid.split("@")[0]}`
@@ -75,7 +91,7 @@ export async function handleMessagesUpsert(
 			),
 		}
 
-		// 5. Persist to database & broadcast via WebSocket
+		// 4. Persist to database & broadcast via WebSocket
 		await messageRepository.saveMessage(record, groupSubject)
 		wsManager.broadcast({
 			type: "message_new",
@@ -83,7 +99,7 @@ export async function handleMessagesUpsert(
 			payload: record,
 		})
 
-		// 5b. Track WhatsApp message telemetry (non-blocking batched)
+		// 5. Track WhatsApp message telemetry (non-blocking batched)
 		analytics.track({
 			eventName: record.fromMe ? "message_sent" : "message_received",
 			category: "whatsapp",

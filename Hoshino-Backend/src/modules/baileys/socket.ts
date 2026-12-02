@@ -16,7 +16,6 @@ import makeWASocket, {
 	isJidBroadcast,
 	type MiscMessageGenerationOptions,
 	makeCacheableSignalKeyStore,
-	type proto,
 	type WAMessage,
 	type WASocket,
 } from "baileys"
@@ -34,6 +33,11 @@ import {
 import { handleMessagesUpsert } from "./handlers/message.handler"
 import type { AgentSession } from "./types"
 import { resolveGroupSubject } from "./utils/groupHelper"
+import {
+	cacheAndPersistInteractiveMessage,
+	handleMessagesUpdateEvents,
+	resolveStoredProtoMessage,
+} from "./utils/interactiveMessages"
 import { parseOutgoingContent } from "./utils/messageParser"
 import { installSoundStickerCodec } from "./utils/soundSticker"
 import {
@@ -161,11 +165,13 @@ export class SocketManager {
 			defaultQueryTimeoutMs: 60_000,
 			keepAliveIntervalMs: 30_000,
 			shouldIgnoreJid: (jid) => isJidBroadcast(jid),
-			getMessage: async (key) => {
-				const id = `${key.remoteJid}:${key.id}`
-				const raw = messageStore.get(id)
-				return (raw?.message || raw) as proto.IMessage | undefined
-			},
+			getMessage: async (key) =>
+				resolveStoredProtoMessage(
+					safeAgentId,
+					key.remoteJid,
+					key.id,
+					messageStore,
+				),
 			cachedGroupMetadata: async (jid) =>
 				groupCache.get(jid) as GroupMetadata | undefined,
 		})
@@ -228,6 +234,14 @@ export class SocketManager {
 				})
 			}
 
+			if (events["messages.update"]) {
+				await handleMessagesUpdateEvents(events["messages.update"], {
+					agentId: safeAgentId,
+					sock,
+					messageStore,
+				})
+			}
+
 			if (events["groups.update"]) {
 				await handleGroupsUpdate(events["groups.update"], sock, groupCache)
 			}
@@ -272,6 +286,11 @@ export class SocketManager {
 		const sentMsg = await sock.sendMessage(cleanJid, content, options)
 		if (!sentMsg) {
 			throw new Error("Failed to send message via Baileys")
+		}
+
+		if (sentMsg.key.id) {
+			messageStore.set(`${cleanJid}:${sentMsg.key.id}`, sentMsg)
+			await cacheAndPersistInteractiveMessage(safeAgentId, sock, sentMsg)
 		}
 
 		const { messageType, contentData } = parseOutgoingContent(content)

@@ -184,6 +184,7 @@ export class AgentRepository {
 
 			await sql`DELETE FROM public.chats WHERE agent_id = ${targetId}`
 			await sql`DELETE FROM public.messages WHERE agent_id = ${targetId}`
+			await sql`DELETE FROM public.interactive_messages WHERE agent_id = ${targetId}`
 			await sql`DELETE FROM public.agent_owners WHERE agent_id = ${targetId}`
 			await sql`DELETE FROM public.agent_blacklists WHERE agent_id = ${targetId}`
 			await sql`DELETE FROM public.agent_autodeletes WHERE agent_id = ${targetId}`

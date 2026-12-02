@@ -1,4 +1,5 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { createProgressReporter } from "@modules/baileys/utils/progressMessage"
 import { logger } from "@utils/logger"
 import {
 	downloadYoutubeMedia,
@@ -78,8 +79,9 @@ const command: ICommand = {
 		const isUrl = isValidYoutubeUrl(query)
 		const targetLabel = isUrl ? "URL" : `search "${query}"`
 
-		// 3. Send Processing Notice
-		await ctx.reply(
+		// 3. Send Editable Processing Notice
+		const progress = await createProgressReporter(
+			ctx,
 			`⏳ *Processing ${type === "video" ? "Video (MP4)" : "Audio (MP3)"} from ${targetLabel}...*\n_Please wait a moment._`,
 		)
 
@@ -121,6 +123,7 @@ const command: ICommand = {
 						{ quoted: ctx.rawMsg },
 					)
 				}
+				await progress.complete("✅ *YouTube video sent.*")
 			} else {
 				// Send audio file
 				await ctx.sock.sendMessage(
@@ -134,8 +137,8 @@ const command: ICommand = {
 					{ quoted: ctx.rawMsg },
 				)
 
-				// Send metadata caption info
-				await ctx.reply(caption)
+				// Replace progress bubble with metadata caption info
+				await progress.complete(caption)
 			}
 		} catch (error) {
 			const errMsg = error instanceof Error ? error.message : String(error)
@@ -145,13 +148,13 @@ const command: ICommand = {
 			)
 
 			if (errMsg.includes("Video duration too long")) {
-				await ctx.reply(`⚠️ ${errMsg}`)
+				await progress.fail(`⚠️ ${errMsg}`)
 			} else if (errMsg.includes("Video not found")) {
-				await ctx.reply(
+				await progress.fail(
 					"❌ YouTube video not found or is age-restricted/private.",
 				)
 			} else {
-				await ctx.reply(
+				await progress.fail(
 					`❌ Failed to download YouTube media: ${errMsg.slice(0, 150)}`,
 				)
 			}

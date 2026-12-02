@@ -11,4 +11,4 @@ updated: 2026-12-02
 > **Parent Hub**: [[tasks/README|Task Tracker Hub]]
 
 ## 📋 Task List
-- *No active in-progress tasks at the moment.*
+- *No active tasks right now.*

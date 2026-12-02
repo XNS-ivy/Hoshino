@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, command, bluearchive, ai, hoshino]
 aliases: [Hoshino AI Command, Ojisan Command]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # `hoshino` Command
@@ -30,11 +30,11 @@ Acts as the primary conversational AI interface for Takanashi Hoshino, building 
 
 ## Execution Logic (`execute(ctx)`)
 1. Handles `"reset"` / `"clear"` subcommands by invoking `resetHoshinoMemory()` from [[Hoshino-Backend/utils/ai|AI Utility]].
-2. Constructs contextual telemetry via `buildHoshinoTelemetry(ctx, prompt)`.
+2. Sends an in-place editable progress status bubble via [[Hoshino-Backend/modules/baileys/utils/progressMessage|createProgressReporter()]] and constructs contextual telemetry via `buildHoshinoTelemetry(ctx, prompt)`.
 3. Sends prompt and telemetry to `chatWithHoshinoAgent()` ([[Hoshino-Backend/utils/ai|AI Utility]]).
 4. Inspects returned reply for `[[EXECUTE_CMD]]` tag; if absent, runs `resolveFallbackCommandIntent(prompt, ctx)`.
 5. If an actionable command intent is resolved and `isFalsePositiveRefusal(reply)` triggers, replaces refusal prose before replying.
-6. Replies to the user with the persona response, then dispatches any non-recursive command via `commandLoader.executeDelegatedCommand(ctx, command, args, { silentDeny })` ([[Hoshino-Backend/services/commandLoader|CommandLoader]]).
+6. Edits the progress bubble in place with Hoshino's conversational reply (`progress.complete(...)`), then dispatches any non-recursive command via `commandLoader.executeDelegatedCommand(ctx, command, args, { silentDeny })` ([[Hoshino-Backend/services/commandLoader|CommandLoader]]).
 
 ## Error Handling & Edge Cases
 - Guards against recursive self-invocation using `RECURSIVE_AI_TRIGGERS`.

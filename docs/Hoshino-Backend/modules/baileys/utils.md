@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, utils, index]
 aliases: [Baileys Utils Overview]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 🛠️ Baileys Internal Helpers Overview (`utils/`)
@@ -11,9 +11,12 @@ updated: 2026-12-01
 > Source directory: [Hoshino-Backend/src/modules/baileys/utils](../../../../Hoshino-Backend/src/modules/baileys/utils)
 
 ## 📑 Dedicated Utility Notes
+- [[Hoshino-Backend/modules/baileys/utils/albumHelper|albumHelper.ts]] — `sendMediaAlbum()`, `sendMediaAlbumFromUrls()` for grouped native media carousels with sequential fallback.
 - [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper.ts]] — Metadata cache, `extractTargetJidsFromContext()`, `resolveGroupTarget()`, `updateParticipantWithFallback()`, `parseToggleFlag()`, `executeJoinRequestDecision()`.
 - [[Hoshino-Backend/modules/baileys/utils/groupModeration|groupModeration.ts]] — `extractMessageText()`, `containsExternalLink()`, `handleGroupModeration()` (Anti-Link & Anti-ViewOnce).
-- [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser.ts]] — `parseIncomingMessage()`, `extractQuotedContext()`, `parseOutgoingContent()`.
+- [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages.ts]] — `extractInteractiveMeta()`, `cacheAndPersistInteractiveMessage()`, `resolveStoredProtoMessage()`, `handleIncomingPollVote()`, `handleMessagesUpdateEvents()`, `formatPollResultText()`, `formatEventResultText()`, `parsePollInput()`, `parseEventDateTime()`, `resolveInteractiveTarget()`, `executePinMessageAction()`.
+- [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser.ts]] — `parseIncomingMessage()`, `extractQuotedContext()`, `parseOutgoingContent()` (supports polls, events, albums, pins, edits).
+- [[Hoshino-Backend/modules/baileys/utils/progressMessage|progressMessage.ts]] — `createProgressReporter()` for in-place `{ text, edit }` progress bubbles.
 - [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker.ts]] — `installSoundStickerCodec()`, `buildSoundStickerWrapper()`, `readSoundSticker()`, `sendSoundSticker()`.
 - [[Hoshino-Backend/modules/baileys/utils/viewOnceHelper|viewOnceHelper.ts]] — `unwrapViewOnceContainer()`, `revealViewOnceMedia()`.
 - [[Hoshino-Backend/modules/baileys/utils/waVersion|waVersion.ts]] — `resolveWaWebVersion()`, `persistVerifiedWaVersion()`, `invalidateWaVersionCache()`.

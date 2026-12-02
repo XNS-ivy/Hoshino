@@ -1,4 +1,6 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { sendMediaAlbumFromUrls } from "@modules/baileys/utils/albumHelper"
+import { createProgressReporter } from "@modules/baileys/utils/progressMessage"
 import { logger } from "@utils/logger"
 import {
 	downloadTikTokMedia,
@@ -71,8 +73,9 @@ const command: ICommand = {
 			return
 		}
 
-		// 3. Send Processing Notice
-		await ctx.reply(
+		// 3. Send Editable Processing Notice
+		const progress = await createProgressReporter(
+			ctx,
 			`⏳ *Processing TikTok ${mode === "audio" ? "Audio (MP3)" : "Media"}...*\n_Please wait a moment._`,
 		)
 
@@ -120,6 +123,7 @@ const command: ICommand = {
 						{ quoted: ctx.rawMsg },
 					)
 				}
+				await progress.complete("✅ *TikTok video sent.*")
 			} else if (result.type === "audio" && result.buffer) {
 				await ctx.sock.sendMessage(
 					ctx.jid,
@@ -131,35 +135,23 @@ const command: ICommand = {
 					},
 					{ quoted: ctx.rawMsg },
 				)
-				await ctx.reply(caption)
+				await progress.complete(caption)
 			} else if (result.type === "images" && result.images?.length) {
-				// Send photo slide images
-				await ctx.reply(
-					`📸 *TikTok Photo Slide:* ${result.images.length} photo(s) found.\n\n${caption}`,
+				await progress.update(
+					`📸 *Downloading ${result.images.length} TikTok slide photo(s) as album...*`,
 				)
 
-				// Send each image (cap to max 10 to avoid spamming)
-				const maxImages = Math.min(result.images.length, 10)
-				for (let i = 0; i < maxImages; i++) {
-					const imgUrl = result.images[i]
-					if (!imgUrl) continue
-
-					try {
-						const imgRes = await fetch(imgUrl)
-						if (imgRes.ok) {
-							const imgBuf = Buffer.from(await imgRes.arrayBuffer())
-							await ctx.sock.sendMessage(ctx.jid, {
-								image: imgBuf,
-								caption: `Photo ${i + 1}/${result.images.length}`,
-							})
-						}
-					} catch (imgErr) {
-						logger.warn(
-							"/commands/downloaders/tiktok.ts",
-							`Failed sending slide image ${i + 1}: ${imgErr}`,
-						)
-					}
-				}
+				const sentCount = await sendMediaAlbumFromUrls(
+					ctx.sock,
+					ctx.jid,
+					result.images.map((url) => ({ kind: "image", url })),
+					{ quoted: ctx.rawMsg, headerCaption: caption, maxItems: 10 },
+				)
+				await progress.complete(
+					sentCount > 0
+						? `✅ *Sent ${sentCount} TikTok slide photo(s) as album.*`
+						: "⚠️ Unable to download TikTok slide photos.",
+				)
 			}
 		} catch (error) {
 			const errMsg = error instanceof Error ? error.message : String(error)
@@ -169,9 +161,11 @@ const command: ICommand = {
 			)
 
 			if (errMsg.includes("privat") || errMsg.includes("private")) {
-				await ctx.reply("❌ This TikTok video is private or has been deleted.")
+				await progress.fail(
+					"❌ This TikTok video is private or has been deleted.",
+				)
 			} else {
-				await ctx.reply(
+				await progress.fail(
 					`❌ Failed to download TikTok media: ${errMsg.slice(0, 150)}`,
 				)
 			}

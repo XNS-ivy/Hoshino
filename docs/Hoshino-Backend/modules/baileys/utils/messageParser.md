@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, utils, parser]
 aliases: [MessageParser, parseIncomingMessage, extractQuotedContext, parseOutgoingContent]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 📝 Baileys Message Parser (`messageParser.ts`)
@@ -15,14 +15,15 @@ updated: 2026-12-01
 
 ## 🔗 Dependencies
 - **Internal**: [[Hoshino-Backend/repositories/message.repository|MessageType]]
-- **External**: `baileys` (`AnyMessageContent`, `proto`)
+- **External**: `baileys` (`AnyMessageContent`, `normalizeMessageContent`, `proto`)
 
 ---
 
 ## 🔧 Functions
 
 ### `parseIncomingMessage(message: proto.IMessage): { messageType: MessageType; contentData: Record<string, unknown> }`
-Extracts normalized `messageType` and structured metadata via guard clauses in priority order:
+Extracts normalized `messageType` and structured metadata via guard clauses:
+- `editedMessage.message` / `protocolMessage.editedMessage` (inspected both before and after `normalizeMessageContent()`) -> recurses and sets `edited: true`
 - `conversation` / `extendedTextMessage.text` -> `"text"` (`{ text }`)
 - `imageMessage` -> `"image"` (`{ caption, mimetype }`)
 - `videoMessage` -> `"video"` (`{ caption, mimetype }`)
@@ -32,10 +33,14 @@ Extracts normalized `messageType` and structured metadata via guard clauses in p
 - `stickerMessage` -> `"sticker"` (`{ mimetype }`, defaults `"image/webp"`)
 - `contactMessage` -> `"contact"` (`{ displayName, vcard }`)
 - `reactionMessage` -> `"reaction"` (`{ text }`)
+- `pollCreationMessage*` -> `"poll"` (`{ text, name, options }`)
+- `eventMessage` -> `"event"` (`{ text, name, description }`)
+- `albumMessage` -> `"other"` (`{ text: "🖼️ Media Album (...)" }`)
+- `pinInChatMessage` -> `"other"` (`{ text: "📌 Pinned / Unpinned a message" }`)
 - Fallback -> `"other"` (`{}`)
 
 ### `extractQuotedContext(message: proto.IMessage): Record<string, unknown> | undefined`
-Checks `contextInfo` across `extendedTextMessage`, `imageMessage`, `videoMessage`, `audioMessage`, `documentMessage`, and `stickerMessage`. When `quotedMessage` exists, returns `{ id: contextInfo.stanzaId, participant: contextInfo.participant, text }` with readable placeholders (`🧩 Sticker`, `🎵 Audio`, `📄 Document`, `📍 Location`, or `"Quoted Message"`).
+Checks `contextInfo` across `extendedTextMessage`, `imageMessage`, `videoMessage`, `audioMessage`, `documentMessage`, and `stickerMessage`. Normalizes inner content and returns `{ id: contextInfo.stanzaId, participant: contextInfo.participant, text }` with readable placeholders (`📊 Poll: ...`, `📅 Event: ...`, `🧩 Sticker`, `🎵 Audio`, `📄 Document`, `📍 Location`, or `"Quoted Message"`).
 
 ### `parseOutgoingContent(content: AnyMessageContent): { messageType: MessageType; contentData: Record<string, unknown> }`
-Normalizes outgoing dashboard/API payloads (`text`, `image`, `document`, `location`, `contacts`, or fallback `"other"`) before saving to [[Hoshino-Backend/repositories/message.repository|messageRepository]].
+Normalizes outgoing dashboard/API payloads (`text` including `edited: true` for `{ text, edit }`, `image`, `video`, `audio`, `sticker`, `document`, `location`, `contacts`, `react`, `poll`, `event`, `album`, `pin`, or fallback `"other"`) before saving to [[Hoshino-Backend/repositories/message.repository|messageRepository]].

@@ -476,9 +476,27 @@ export async function initAuthDatabase(): Promise<void> {
 		await sql`ALTER TABLE public.database_settings ADD COLUMN IF NOT EXISTS auto_prune_analytics_enabled BOOLEAN DEFAULT true;`
 		await sql`ALTER TABLE public.database_settings ADD COLUMN IF NOT EXISTS analytics_retention_days INT DEFAULT 30;`
 
+		// 22. Create public.interactive_messages table (Persistent Poll & Event state + messageSecret)
+		await sql`
+			CREATE TABLE IF NOT EXISTS public.interactive_messages (
+				agent_id VARCHAR(255) NOT NULL,
+				jid VARCHAR(255) NOT NULL,
+				message_id VARCHAR(255) NOT NULL,
+				kind VARCHAR(20) NOT NULL,
+				creator_jid VARCHAR(255) NOT NULL,
+				title TEXT,
+				message_json JSONB NOT NULL,
+				updates_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+				created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				PRIMARY KEY (agent_id, jid, message_id)
+			);
+		`
+		await sql`CREATE INDEX IF NOT EXISTS idx_interactive_messages_lookup ON public.interactive_messages(agent_id, jid, kind, created_at DESC);`
+
 		logger.system(
 			"/utils/db.ts",
-			"PostgreSQL auth schema, agents, chats, messages, gacha, momotalk, database_settings, crashlytics, and analytics tables initialized successfully",
+			"PostgreSQL auth schema, agents, chats, messages, interactive_messages, gacha, momotalk, database_settings, crashlytics, and analytics tables initialized successfully",
 		)
 	} catch (error) {
 		logger.error("/utils/db.ts", `Failed to initialize auth schema: ${error}`)

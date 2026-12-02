@@ -1,7 +1,7 @@
 ---
 tags: [memory, frontend, types, interfaces]
 aliases: [Frontend Types, types.ts]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # `types.ts`
@@ -18,7 +18,7 @@ Centralizes all TypeScript domain types and API response contracts shared across
 - `AgentStatus`: `"connecting" | "connected" | "disconnected" | "qr_code" | "pairing_code"`
 - `Agent`: `{ agentId, name, phoneNumber?, status, pairingCode?, qrCode?, createdAt?, updatedAt? }`
 - `ApiResponse<T>`: `{ success: boolean; data?: T; message?: string }`
-- `MessageType`: `"text" | "image" | "video" | "audio" | "sticker" | "document" | "location" | "contact" | "reaction" | "other"`
+- `MessageType`: `"text" | "image" | "video" | "audio" | "sticker" | "document" | "location" | "contact" | "reaction" | "poll" | "event" | "other"`
 - `ChatMessage`, `ChatSummary`, `WSEvent` (`"message_new" | "status_change" | "qr_update"`)
 
 ### Blue Archive Sensei & Agent Settings Domain (Lines 66–184)

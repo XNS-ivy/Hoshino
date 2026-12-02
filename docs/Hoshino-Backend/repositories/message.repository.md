@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, repositories, messages, chats]
 aliases: [MessageRepository, message.repository.ts]
-updated: 2026-10-15
+updated: 2026-12-02
 ---
 
 # 💬 Message & Chat Repository (`src/repositories/message.repository.ts`)
@@ -23,7 +23,7 @@ updated: 2026-10-15
 
 ## 📦 Exported Types & Interfaces
 
-- **`MessageType`**: `"text" | "image" | "video" | "audio" | "sticker" | "document" | "location" | "contact" | "reaction" | "other"`
+- **`MessageType`**: `"text" | "image" | "video" | "audio" | "sticker" | "document" | "location" | "contact" | "reaction" | "poll" | "event" | "other"`
 - **`MessageRecord`**: `{ id, agentId, jid, fromMe, sender?, pushName?, messageType, content: Record<string, unknown>, status: "sending" | "sent" | "delivered" | "read" | "received" | "failed", timestamp }`
 - **`ChatRecord`**: `{ agentId, jid, name?, unreadCount, lastMessageAt, createdAt, updatedAt }`
 
