@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, utils, helpers, database, logger, ffmpeg, ai, schaledb, momotalk]
 aliases: [Utilities Index, src/utils/]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 🧰 Backend Utilities Overview (`src/utils/`)
@@ -14,7 +14,7 @@ updated: 2026-12-01
 1. [[Hoshino-Backend/utils/db|Database Client & Schema (`db.ts`)]] — Bun SQL connection pool and idempotent PostgreSQL DDL initialization (`auth` & `public` schemas + indexes).
 2. [[Hoshino-Backend/utils/logger|Global Logger (`logger.ts`)]] — Caller-location logger, `console.log` override, daily log rotation, Crashlytics hooks, and `flushLogs()` retention management.
 3. [[Hoshino-Backend/utils/sticker|Sticker Engine (`sticker.ts`)]] — `parseStickerOptions`, `writeExif`, `makeSticker` (`sharp`), 6-tier `makeAnimatedSticker` (`ffmpeg` <= 850 KB), and `makeSoundSticker` (WebP + Ogg/Opus).
-4. [[Hoshino-Backend/utils/media|Media Transcoder (`media.ts`)]] — `transcodeForWhatsapp()` H.264 Baseline `yuv420p` MP4 transcoder.
+4. [[Hoshino-Backend/utils/media|Media Transcoder (`media.ts`)]] — `transcodeForWhatsapp()`, `convertToMp3()`, `convertToVoiceNote()`, `convertToVideoNote()`, `convertStickerWebpToMp4()`.
 5. [[Hoshino-Backend/utils/ai|Gemini AI Engine (`ai.ts`)]] — Multi-model Gemini fallback chain, SchaleDB RAG grounding, isolated Hoshino Agent vs General AI memory, and `[[EXECUTE_CMD]]` parser.
 6. [[Hoshino-Backend/utils/schaledb|SchaleDB Engine (`schaledb.ts`)]] — Local 7-day JSON caches (`students`, `items`, `equipment`, `raids`), student match scoring, gacha roll simulator, skill upgrade recipes, and combat stat calculator.
 7. [[Hoshino-Backend/utils/momotalkScraper|MomoTalk Scraper & Card Renderer (`momotalkScraper.ts`)]] — MediaWiki `{{MomoTalk}}` wikitext scraper & `sharp` SVG-to-PNG card generator.

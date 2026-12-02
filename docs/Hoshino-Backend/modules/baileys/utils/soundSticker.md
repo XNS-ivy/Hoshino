@@ -15,7 +15,7 @@ updated: 2026-12-02
 
 ## 🔗 Dependencies
 - **External**: `node:crypto` (`createCipheriv`, `createHash`, `createHmac`, `timingSafeEqual`), `baileys` (`generateWAMessageFromContent`, `getAudioWaveform`, `getMediaKeys`, `prepareWAMessageMedia`, `proto`, `WAMessage`, `WASocket`)
-- **Consumers**: [[Hoshino-Backend/modules/baileys/socket|SocketManager]], [[Hoshino-Backend/commands/utility/soundsticker|soundsticker Command]]
+- **Consumers**: [[Hoshino-Backend/modules/baileys/socket|SocketManager]], [[Hoshino-Backend/modules/baileys/utils/stickerMediaHelper|stickerMediaHelper.ts]], [[Hoshino-Backend/commands/utility/soundsticker|soundsticker Command]], [[Hoshino-Backend/commands/utility/swm|swm Command]]
 
 ---
 
@@ -62,4 +62,4 @@ Derives AES/HMAC keys via `getMediaKeys(..., "audio")`, re-encrypts audio to ver
 Encrypts and uploads `audio/ogg; codecs=opus` via `prepareWAMessageMedia`, attaches `streamingSidecar`, and computes optional `waveform` via `getAudioWaveform()`.
 
 ### `sendSoundSticker(sock, jid, input): Promise<WAMessage>`
-Ensures codec hooks are installed, uploads WebP visual and Ogg/Opus audio in parallel, constructs the `WAMessage` via `generateWAMessageFromContent()`, attaches `SOUND_STICKER_BYTES`, relays via `sock.relayMessage()`, and emits an `"append"` `messages.upsert` event so `messageStore` and persistence stay synchronized.
+Ensures codec hooks are installed, uploads WebP visual and Ogg/Opus audio in parallel, constructs the `WAMessage` via `generateWAMessageFromContent()`, attaches `STICKER_AUDIO_PROP` on `stickerMessage` and `SOUND_STICKER_BYTES` wrapper bytes, relays via `sock.relayMessage()`, and emits an `"append"` `messages.upsert` event so `messageStore` and reply lookups (`swm`, `tovideo`, `toaudio`, `tovn`) have instant audio metadata access.

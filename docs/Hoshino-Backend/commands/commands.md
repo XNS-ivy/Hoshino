@@ -10,7 +10,7 @@ updated: 2026-12-02
 > **Directory MOC**: [[Hoshino-Backend/commands/README|Backend Commands MOC]] · **Parent**: [[Hoshino-Backend/README|Backend Root MOC]]
 
 > [!NOTE]
-> Master command matrix for all **68 commands** across 6 categories. Every command module implements `ICommand` ([[Hoshino-Backend/types/command|Command Types]]) and is dynamically loaded and dispatched by [[Hoshino-Backend/services/commandLoader|CommandLoader]].
+> Master command matrix for all **77 commands** across 6 categories. Every command module implements `ICommand` ([[Hoshino-Backend/types/command|Command Types]]) and is dynamically loaded and dispatched by [[Hoshino-Backend/services/commandLoader|CommandLoader]].
 
 ---
 
@@ -116,7 +116,16 @@ Category MOC: [[Hoshino-Backend/commands/utility/README|utility/README]] · [Dir
 | [[Hoshino-Backend/commands/utility/album\|album]] | [album.ts](../../../Hoshino-Backend/src/commands/utility/album.ts) | `album`, `carousel` | `user` | Bundles 2–10 direct image/video URLs into a native WhatsApp media album |
 | [[Hoshino-Backend/commands/utility/soundsticker\|soundsticker]] | [soundsticker.ts](../../../Hoshino-Backend/src/commands/utility/soundsticker.ts) | `soundsticker`, `ssticker`, `ss`, `stikersuara`, `stickeraudio` | `user` | Converts audio-bearing videos into native WhatsApp Sound Stickers (`field 134`) |
 | [[Hoshino-Backend/commands/utility/sticker\|sticker]] | [sticker.ts](../../../Hoshino-Backend/src/commands/utility/sticker.ts) | `sticker`, `s` | `user` | Converts images/videos/GIFs to WhatsApp WebP stickers with custom flags |
-| [[Hoshino-Backend/commands/utility/toimg\|toimg]] | [toimg.ts](../../../Hoshino-Backend/src/commands/utility/toimg.ts) | `toimg`, `tovideo`, `tomp4` | `user` | Converts WhatsApp stickers back into PNG images or MP4 videos |
+| [[Hoshino-Backend/commands/utility/swm\|swm]] | [swm.ts](../../../Hoshino-Backend/src/commands/utility/swm.ts) | `swm`, `take`, `wm`, `steal`, `renamepack` | `user` | Rewrites sticker EXIF pack metadata while preserving Sound Sticker audio |
+| [[Hoshino-Backend/commands/utility/toimg\|toimg]] | [toimg.ts](../../../Hoshino-Backend/src/commands/utility/toimg.ts) | `toimg`, `topng`, `stickertoimg` | `user` | Converts WhatsApp stickers back into PNG images |
+| [[Hoshino-Backend/commands/utility/tovideo\|tovideo]] | [tovideo.ts](../../../Hoshino-Backend/src/commands/utility/tovideo.ts) | `tovideo`, `tomp4`, `togif` | `user` | Converts animated stickers or Sound Stickers into H.264 MP4/GIF (with audio) |
+| [[Hoshino-Backend/commands/utility/toaudio\|toaudio]] | [toaudio.ts](../../../Hoshino-Backend/src/commands/utility/toaudio.ts) | `toaudio`, `tomp3`, `extractaudio` | `user` | Extracts `audio/mpeg` MP3 from videos, Voice Notes, or Sound Stickers |
+| [[Hoshino-Backend/commands/utility/tovn\|tovn]] | [tovn.ts](../../../Hoshino-Backend/src/commands/utility/tovn.ts) | `tovn`, `ptt`, `voicenote` | `user` | Converts audio, video, or Sound Sticker audio into Ogg/Opus Voice Note |
+| [[Hoshino-Backend/commands/utility/toptv\|toptv]] | [toptv.ts](../../../Hoshino-Backend/src/commands/utility/toptv.ts) | `toptv`, `ptv`, `videonote` | `user` | Converts videos or animated stickers into circular `512x512` Video Notes (`ptv: true`) |
+| [[Hoshino-Backend/commands/utility/getpp\|getpp]] | [getpp.ts](../../../Hoshino-Backend/src/commands/utility/getpp.ts) | `getpp`, `pp`, `avatar`, `pfp` | `user` | Fetches HD WhatsApp profile pictures for users, numbers, or groups |
+| [[Hoshino-Backend/commands/utility/cekwa\|cekwa]] | [cekwa.ts](../../../Hoshino-Backend/src/commands/utility/cekwa.ts) | `cekwa`, `checkwa`, `iswa`, `onwa` | `user` | Verifies phone registration via `onWhatsApp` and flags Business accounts |
+| [[Hoshino-Backend/commands/utility/bio\|bio]] | [bio.ts](../../../Hoshino-Backend/src/commands/utility/bio.ts) | `bio`, `about`, `whois`, `fetchstatus` | `user` | Inspects WhatsApp About/Bio status, Business Profile, and avatar preview |
+| [[Hoshino-Backend/commands/utility/channelinfo\|channelinfo]] | [channelinfo.ts](../../../Hoshino-Backend/src/commands/utility/channelinfo.ts) | `channelinfo`, `newsletter`, `chinfo`, `saluran` | `user` | Fetches WhatsApp Channel metadata from invite URLs or `@newsletter` JIDs |
 | [[Hoshino-Backend/commands/utility/viewonce\|viewonce]] | [viewonce.ts](../../../Hoshino-Backend/src/commands/utility/viewonce.ts) | `rvo`, `viewonce`, `readviewonce`, `vo` | `user` | Unwraps ViewOnce media (photos, videos, audio) into permanent files |
 | [[Hoshino-Backend/commands/utility/whatanime\|whatanime]] | [whatanime.ts](../../../Hoshino-Backend/src/commands/utility/whatanime.ts) | `whatanime`, `sauce`, `traceanime` | `user` | Reverse search anime scenes via Trace.moe |
 | [[Hoshino-Backend/commands/utility/qrcode\|qrcode]] | [qrcode.ts](../../../Hoshino-Backend/src/commands/utility/qrcode.ts) | `qrcode`, `qr` | `user` | Generates QR code images from text or URLs |

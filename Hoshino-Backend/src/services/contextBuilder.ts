@@ -108,7 +108,9 @@ export function isParticipantAdmin(p?: GroupParticipant | null): boolean {
 /**
  * Extracts all candidate normalized JIDs for a group participant (`id`, `lid`, `phoneNumber`).
  */
-export function getParticipantIdentities(p?: GroupParticipant | null): string[] {
+export function getParticipantIdentities(
+	p?: GroupParticipant | null,
+): string[] {
 	if (!p) return []
 	const pExt = p as GroupParticipant & { jid?: string }
 	return commandRepository.normalizeJidList([
@@ -366,7 +368,7 @@ export function detectMessageType(m: unknown): MessageKind {
 	const msg = m as Record<string, unknown>
 	if (msg.conversation || msg.extendedTextMessage) return "text"
 	if (msg.imageMessage) return "image"
-	if (msg.videoMessage) return "video"
+	if (msg.videoMessage || msg.ptvMessage) return "video"
 	if (msg.audioMessage) return "audio"
 	if (msg.documentMessage) return "document"
 	if (msg.stickerMessage) return "sticker"
@@ -414,12 +416,16 @@ export function buildCommandContext(
 			typeof contentObj.videoMessage === "object"
 				? contentObj.videoMessage?.caption
 				: undefined
+		const ptvCap =
+			typeof contentObj.ptvMessage === "object"
+				? contentObj.ptvMessage?.caption
+				: undefined
 		const convText =
 			typeof contentObj.conversation === "string"
 				? contentObj.conversation
 				: undefined
 
-		body = (convText || extText || imgCap || vidCap || "").trim()
+		body = (convText || extText || imgCap || vidCap || ptvCap || "").trim()
 	}
 
 	// Internal single-flight caches for lazy getters
@@ -1052,10 +1058,22 @@ export function buildCommandContext(
 	}
 
 	const getNewsletterMetadata = async (
-		channelJid: string,
+		channelInput: string,
 	): Promise<unknown | null> => {
+		const raw = channelInput.trim()
+		if (!raw) return null
+		const inviteMatch = raw.match(/whatsapp\.com\/channel\/([A-Za-z0-9_-]+)/i)
 		try {
-			return await sock.newsletterMetadata("jid", channelJid)
+			if (inviteMatch?.[1]) {
+				return await sock.newsletterMetadata("invite", inviteMatch[1])
+			}
+			if (raw.includes("@newsletter")) {
+				return await sock.newsletterMetadata("jid", raw)
+			}
+			if (/^\d{10,}$/.test(raw)) {
+				return await sock.newsletterMetadata("jid", `${raw}@newsletter`)
+			}
+			return await sock.newsletterMetadata("invite", raw)
 		} catch {
 			return null
 		}

@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, services, context, lazy-resolvers]
 aliases: [ContextBuilder, contextBuilder.ts, CommandContext]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 🧩 High-Performance Context Builder (`src/services/contextBuilder.ts`)
@@ -82,8 +82,11 @@ Each resolver contains single-flight memoization per message instance to avoid r
 ### 9. `getBusinessProfile(targetJid?): Promise<unknown | null>`
 - Retrieves WhatsApp Business profile details.
 
-### 10. `getNewsletterMetadata(channelJid: string): Promise<unknown | null>`
-- Fetches WhatsApp Channel / Newsletter metadata via `sock.newsletterMetadata("jid", channelJid)`.
+### 10. `getNewsletterMetadata(channelInput: string): Promise<unknown | null>`
+- Automatically handles `https://whatsapp.com/channel/<code>` invite URLs (`sock.newsletterMetadata("invite", code)`) as well as `<id>@newsletter` JIDs (`sock.newsletterMetadata("jid", channelJid)`).
+
+### Notes
+- `detectMessageType()` maps both `videoMessage` and circular `ptvMessage` Video Notes to `"video"` while `buildCommandContext()` includes `ptvMessage.caption` in `body`.
 
 ### 11. `getPollVotes(): Promise<unknown | null>`
 - Returns `rawMsg.message?.pollUpdateMessage || null` when a poll vote update is present on the envelope.
