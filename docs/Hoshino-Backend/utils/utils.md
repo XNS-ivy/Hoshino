@@ -7,12 +7,13 @@ updated: 2026-12-02
 # 🧰 Backend Utilities Overview (`src/utils/`)
 
 > [!NOTE]
-> Hub linking the 12 per-file utility memory notes under [[Hoshino-Backend/utils/README|Backend Utilities MOC]].
+> Hub linking the 13 per-file utility memory notes under [[Hoshino-Backend/utils/README|Backend Utilities MOC]].
 > Source directory: [Hoshino-Backend/src/utils](../../../Hoshino-Backend/src/utils)
 
 ## 📑 Module Index
 1. [[Hoshino-Backend/utils/db|Database Client & Schema (`db.ts`)]] — Bun SQL connection pool and idempotent PostgreSQL DDL initialization (`auth` & `public` schemas + indexes).
-2. [[Hoshino-Backend/utils/logger|Global Logger (`logger.ts`)]] — Caller-location logger, `console.log` override, daily log rotation, Crashlytics hooks, and `flushLogs()` retention management.
+2. [[Hoshino-Backend/utils/logger|Global Logger (`logger.ts`)]] — Caller-location logger, semantic Crashlytics error classifier, secret redactor, daily log rotation, and `flushLogs()`.
+3. [[Hoshino-Backend/utils/networkGuard|SSRF & Timeout Guard (`networkGuard.ts`)]] — Private/reserved IP blocking, streaming size-capped `fetchBoundedBuffer()`, and child-process `runCommandWithTimeout()`.
 3. [[Hoshino-Backend/utils/sticker|Sticker Engine (`sticker.ts`)]] — `parseStickerOptions`, `writeExif`, `makeSticker` (`sharp`), 6-tier `makeAnimatedSticker` (`ffmpeg` <= 850 KB), and `makeSoundSticker` (WebP + Ogg/Opus).
 4. [[Hoshino-Backend/utils/media|Media Transcoder (`media.ts`)]] — `transcodeForWhatsapp()`, `convertToMp3()`, `convertToVoiceNote()`, `convertToVideoNote()`, `convertStickerWebpToMp4()`.
 5. [[Hoshino-Backend/utils/ai|Gemini AI Engine (`ai.ts`)]] — Multi-model Gemini fallback chain, SchaleDB RAG grounding, isolated Hoshino Agent vs General AI memory, and `[[EXECUTE_CMD]]` parser.

@@ -1,4 +1,5 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { logger } from "@utils/logger"
 import {
 	makeAnimatedSticker,
 	makeSticker,
@@ -98,6 +99,11 @@ const command: ICommand = {
 				{ quoted: ctx.rawMsg },
 			)
 		} catch (error) {
+			logger.error(
+				"/commands/utility/sticker.ts",
+				`Failed to create sticker for ${ctx.senderJid}`,
+				error,
+			)
 			await ctx.reply(`❌ Failed to create sticker: ${error}`)
 		}
 	},

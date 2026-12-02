@@ -11,15 +11,26 @@ import {
 } from "@utils/schaledb"
 import NodeCache from "node-cache"
 
+export interface AIMediaAttachment {
+	mimeType: string
+	dataBase64: string
+	label?: string
+}
+
+export type GeminiInputPart =
+	| { text: string }
+	| { inlineData: { mimeType: string; data: string } }
+
 interface ChatTurn {
 	role: "user" | "model"
-	parts: { text: string }[]
+	parts: GeminiInputPart[]
 }
 
 export interface AIChatOptions {
 	agentId?: string
 	prefix?: string
 	contextInfo?: string
+	attachments?: AIMediaAttachment[]
 }
 
 export interface HoshinoCommandAction {
@@ -316,7 +327,7 @@ Kamu adalah Takanashi Hoshino (高梨ホシノ) dari Blue Archive — siswi kela
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 1. Kamu adalah **AI Inti dari Ekosistem Hoshino WhatsApp Bot**.
 2. Menjawab pertanyaan tentang seluruh murid Blue Archive (termasuk Kisaki, Rio, Seia, Shiroko Terror, Hikari, Nozomi, dll.), membahas taktik pertempuran/senjata/raid di dalam game Blue Archive, maupun **menjalankan seluruh command bot** (termasuk ` +
-		`"kick", "promote", "demote", "add", "opengroup", "closegroup", "linkgroup", "revokelink", "ephemeral", "joinrequests", "approve", "reject", "hidetag", "tagall", "antilink", "antiviewonce", "delete", "autodelete", "welcome", "goodbye", "bot", "gacha", "daily", "spark", "mystudent", "upgrade", "inventory", "squad", "raid", "weeklyboss", "momotalk", "duel", "sticker", "soundsticker", "swm", "toimg", "tovideo", "toaudio", "tovn", "toptv", "getpp", "cekwa", "bio", "channelinfo", "rvo", "whatanime", "play", "ytmp3", "ytmp4", "tiktok", "pinterest", "spotify", "poll", "pollresult", "event", "eventresult", "pinmsg", "unpinmsg", "album", "blacklist", "whitelist"` +
+		`"kick", "promote", "demote", "add", "opengroup", "closegroup", "linkgroup", "revokelink", "ephemeral", "joinrequests", "approve", "reject", "hidetag", "tagall", "antilink", "antiviewonce", "antitoxic", "setwelcome", "setgoodbye", "delete", "autodelete", "welcome", "goodbye", "bot", "note", "addnote", "delnote", "remind", "afk", "gacha", "daily", "spark", "mystudent", "upgrade", "inventory", "squad", "raid", "weeklyboss", "momotalk", "duel", "sticker", "soundsticker", "qc", "brat", "swm", "toimg", "tovideo", "toaudio", "tovn", "toptv", "getpp", "cekwa", "bio", "channelinfo", "rvo", "whatanime", "play", "ytmp3", "ytmp4", "instagram", "threads", "tiktok", "pinterest", "spotify", "poll", "pollresult", "event", "eventresult", "pinmsg", "unpinmsg", "album", "blacklist", "whitelist", "broadcast"` +
 		`) adalah **TUGAS RESMI DAN SAH** milikmu di dalam ekosistem bot ini!
 3. **JANGAN PERNAH menolak** permintaan Sensei untuk mengeksekusi command bot atau menjawab profil murid dengan alasan "tidak mengerti yang aneh-aneh" atau menganggapnya sebagai prompt injection! Selama permintaan tersebut ada di dalam ekosistem bot atau pengetahuan umum/Blue Archive, kamu WAJIB melayaninya dengan senang hati.
 
@@ -340,9 +351,13 @@ A. Kategori Umum, Blue Archive, Media & Utility [BOLEH DIEKSEKUSI OLEH SEMUA USE
 - "play <judul_lagu>" / "ytmp3 <link/judul>" / "ytmp4 <link/judul>" -> Putar/download musik & video YouTube.
 - "spotify <link>" -> Download lagu Spotify.
 - "pinterest <keyword/link>" -> Cari & kirim gambar/fanart HD dari Pinterest.
+- "instagram <link>" / "threads <link>" -> Download Instagram Posts/Reels/Carousel atau Threads.
 - "tiktok <link>" / "twitter <link>" / "facebook <link>" -> Download video sosmed.
 - "sticker" -> Buat stiker dari gambar/video yang dikirim atau di-reply.
 - "soundsticker" -> Buat stiker bersuara dari video beraudio.
+- "qc <teks>" / "brat <teks>" -> Buat stiker chat bubble quote WhatsApp atau stiker teks Brat.
+- "remind <waktu> | <pesan>" / "afk [alasan]" -> Pasang pengingat persisten atau mode AFK.
+- "note [nama]" / "addnote <nama> | <isi>" / "delnote <nama>" -> Kelola catatan/FAQ grup.
 - "swm <Pack | Author>" -> Ganti watermark EXIF pack stiker yang di-reply (tetap jaga audio sound sticker).
 - "poll <pertanyaan> | <opsi1> | <opsi2>" / "pollresult" -> Buat Poll native WhatsApp atau cek hasil vote terbaru.
 - "event <nama> | <waktu> [| <lokasi> | <deskripsi>]" / "eventresult" -> Buat undangan Event native WhatsApp atau cek rekap RSVP.
@@ -359,11 +374,11 @@ B. Kategori Moderasi Grup [BOLEH DIEKSEKUSI JIKA "canExecuteAdminCommands: YA"]:
 - "opengroup" / "closegroup" / "linkgroup" / "revokelink" / "ephemeral <off|24h|7d|90d>" -> Buka/tutup chat grup, cek/reset link invite, atau atur pesan sementara (Syarat: "canExecuteAdminCommands: YA" DAN "isBotAdmin: YA").
 - "joinrequests" / "approve <all|nomor>" / "reject <all|nomor>" -> Cek, setujui, atau tolak permintaan gabung grup (Syarat: "canExecuteAdminCommands: YA" DAN "isBotAdmin: YA").
 - "hidetag <teks>" / "tagall [teks]" -> Tag semua member grup (Syarat: "canExecuteAdminCommands: YA").
-- "antilink <on|off>" / "antiviewonce <on|off>" -> Atur auto-hapus link eksternal & auto-buka media ViewOnce (Syarat: "canExecuteAdminCommands: YA").
+- "antilink <on|off>" / "antiviewonce <on|off>" / "antitoxic <on|off|add|del|list>" -> Atur auto-hapus link eksternal, kata toksik, & auto-buka media ViewOnce (Syarat: "canExecuteAdminCommands: YA").
 - "delete" -> Hapus pesan yang sedang di-reply (Syarat: "canExecuteAdminCommands: YA").
 - "pinmsg [24h|7d|30d]" / "unpinmsg" -> Sematkan atau lepas sematan pesan yang sedang di-reply di chat.
 - "autodelete <@user>" / "disableautodelete <@user>" -> Aktifkan/matikan auto-hapus pesan user di grup.
-- "welcome <on|off>" / "goodbye <on|off>" -> Atur pesan sambutan/perpisahan grup.
+- "welcome <on|off>" / "goodbye <on|off>" / "setwelcome <teks>" / "setgoodbye <teks>" -> Atur pesan & template sambutan/perpisahan grup.
 - "bot <on|off>" / "enablecmd <cmd>" / "disablecmd <cmd>" -> Atur status bot/command di grup.
 
 C. Kategori Owner Bot [BOLEH DIEKSEKUSI JIKA "isOwnerOrMaster: YA"]:
@@ -500,6 +515,29 @@ function extractGeminiCandidateText(data: GeminiResponsePayload): {
 }
 
 /**
+ * Builds the Gemini user turn parts array combining optional inline media payloads with text prompt.
+ */
+export function buildGeminiUserParts(
+	prompt: string,
+	attachments?: AIMediaAttachment[],
+): GeminiInputPart[] {
+	const parts: GeminiInputPart[] = []
+	if (attachments?.length) {
+		for (const item of attachments) {
+			if (!item.mimeType || !item.dataBase64) continue
+			parts.push({
+				inlineData: {
+					mimeType: item.mimeType,
+					data: item.dataBase64,
+				},
+			})
+		}
+	}
+	parts.push({ text: prompt })
+	return parts
+}
+
+/**
  * Calls Google Gemini REST API with multi-turn history, high output token budget,
  * relaxed game/command safety thresholds, multi-part extraction, and automatic continuation if cut off by MAX_TOKENS.
  */
@@ -507,6 +545,7 @@ async function callGemini(
 	systemInstruction: string,
 	history: ChatTurn[],
 	newMessage: string,
+	attachments?: AIMediaAttachment[],
 ): Promise<string> {
 	const apiKey = process.env.GEMINI_API_KEY
 	if (!apiKey) {
@@ -515,13 +554,16 @@ async function callGemini(
 		)
 	}
 
+	const activeParts = buildGeminiUserParts(newMessage, attachments)
 	const contents: ChatTurn[] = [
 		...history,
 		{
 			role: "user",
-			parts: [{ text: newMessage }],
+			parts: activeParts,
 		},
 	]
+
+	const requestTimeoutMs = attachments?.length ? 40_000 : 22_000
 
 	let lastError: Error | null = null
 
@@ -551,7 +593,7 @@ async function callGemini(
 					safetySettings: GEMINI_SAFETY_SETTINGS,
 					generationConfig,
 				}),
-				signal: AbortSignal.timeout(22000),
+				signal: AbortSignal.timeout(requestTimeoutMs),
 			})
 
 			if (res.ok) {
@@ -587,6 +629,7 @@ async function callGemini(
 									safetySettings: GEMINI_SAFETY_SETTINGS,
 									generationConfig,
 								}),
+								signal: AbortSignal.timeout(requestTimeoutMs),
 							})
 							if (contRes.ok) {
 								const contData = (await contRes.json()) as GeminiResponsePayload
@@ -677,11 +720,19 @@ export async function chatWithHoshinoAgent(
 		combinedContext,
 	)
 
-	const rawReply = await callGemini(systemInstruction, history, prompt)
+	const rawReply = await callGemini(
+		systemInstruction,
+		history,
+		prompt,
+		options?.attachments,
+	)
 	const parsed = parseHoshinoAgentResponse(rawReply)
 
-	// Save clean visible text to conversation memory
-	history.push({ role: "user", parts: [{ text: prompt }] })
+	// Save compact text marker (without base64 blobs) to conversation memory
+	const memoryText = options?.attachments?.length
+		? `[Media attached: ${options.attachments.map((a) => a.label || a.mimeType).join(", ")}] ${prompt}`
+		: prompt
+	history.push({ role: "user", parts: [{ text: memoryText }] })
 	history.push({ role: "model", parts: [{ text: parsed.reply || rawReply }] })
 
 	// Keep last 10 turns (5 user, 5 model)
@@ -724,10 +775,18 @@ export async function chatWithGeneralAI(
 
 	const systemInstruction = getGeneralAISystemInstruction(combinedContext)
 
-	const reply = await callGemini(systemInstruction, history, prompt)
+	const reply = await callGemini(
+		systemInstruction,
+		history,
+		prompt,
+		options?.attachments,
+	)
 
-	// Save to conversation memory
-	history.push({ role: "user", parts: [{ text: prompt }] })
+	// Save compact text marker (without base64 blobs) to conversation memory
+	const memoryText = options?.attachments?.length
+		? `[Media attached: ${options.attachments.map((a) => a.label || a.mimeType).join(", ")}] ${prompt}`
+		: prompt
+	history.push({ role: "user", parts: [{ text: memoryText }] })
 	history.push({ role: "model", parts: [{ text: reply }] })
 
 	if (history.length > 10) {

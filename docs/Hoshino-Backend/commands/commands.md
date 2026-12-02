@@ -10,7 +10,7 @@ updated: 2026-12-02
 > **Directory MOC**: [[Hoshino-Backend/commands/README|Backend Commands MOC]] · **Parent**: [[Hoshino-Backend/README|Backend Root MOC]]
 
 > [!NOTE]
-> Master command matrix for all **80 commands** across 6 categories. Every command module implements `ICommand` ([[Hoshino-Backend/types/command|Command Types]]) and is dynamically loaded and dispatched by [[Hoshino-Backend/services/commandLoader|CommandLoader]].
+> Master command matrix for all **92 commands** across 6 categories. Every command module implements `ICommand` ([[Hoshino-Backend/types/command|Command Types]]) and is dynamically loaded and dispatched by [[Hoshino-Backend/services/commandLoader|CommandLoader]].
 
 ---
 
@@ -62,6 +62,7 @@ Category MOC: [[Hoshino-Backend/commands/downloaders/README|downloaders/README]]
 | [[Hoshino-Backend/commands/downloaders/pinterest\|pinterest]] | [pinterest.ts](../../../Hoshino-Backend/src/commands/downloaders/pinterest.ts) | `pinterest`, `pin`, `pindl` | `user` | Downloads Pinterest image pins or performs keyword wallpaper/fanart searches |
 | [[Hoshino-Backend/commands/downloaders/twitter\|twitter]] | [twitter.ts](../../../Hoshino-Backend/src/commands/downloaders/twitter.ts) | `twitter`, `tw`, `x`, `twdl` | `user` | Downloads videos from Twitter/X post URLs |
 | [[Hoshino-Backend/commands/downloaders/facebook\|facebook]] | [facebook.ts](../../../Hoshino-Backend/src/commands/downloaders/facebook.ts) | `facebook`, `fb`, `fbdl`, `fbdown` | `user` | Downloads public Facebook videos and Reels |
+| [[Hoshino-Backend/commands/downloaders/instagram\|instagram]] | [instagram.ts](../../../Hoshino-Backend/src/commands/downloaders/instagram.ts) | `instagram`, `ig`, `igdl`, `reels`, `threads` | `user` | Downloads Instagram Posts, Reels, Carousels, and Threads photos/videos |
 
 ---
 
@@ -94,6 +95,12 @@ Category MOC: [[Hoshino-Backend/commands/group/README|group/README]] · [Directo
 | [[Hoshino-Backend/commands/group/tagall\|tagall]] | [tagall.ts](../../../Hoshino-Backend/src/commands/group/tagall.ts) | `tagall`, `everyone`, `mentionall` | `true` | `admin` | Lists and mentions all group participants visibly in one message |
 | [[Hoshino-Backend/commands/group/antilink\|antilink]] | [antilink.ts](../../../Hoshino-Backend/src/commands/group/antilink.ts) | `antilink` | `true` | `admin` | Toggles passive Anti-Link auto-deletion for non-admin URLs (`anti_link_enabled`) |
 | [[Hoshino-Backend/commands/group/antiviewonce\|antiviewonce]] | [antiviewonce.ts](../../../Hoshino-Backend/src/commands/group/antiviewonce.ts) | `antiviewonce`, `antivo` | `true` | `admin` | Toggles automatic ViewOnce media revealing inside the group (`anti_viewonce_enabled`) |
+| [[Hoshino-Backend/commands/group/antitoxic\|antitoxic]] | [antitoxic.ts](../../../Hoshino-Backend/src/commands/group/antitoxic.ts) | `antitoxic`, `wordfilter`, `toxicfilter` | `true` | `admin` | Toggles Anti-Toxic word filter and customizes blocked word dictionary (`anti_toxic_enabled`) |
+| [[Hoshino-Backend/commands/group/setwelcome\|setwelcome]] | [setwelcome.ts](../../../Hoshino-Backend/src/commands/group/setwelcome.ts) | `setwelcome` | `true` | `admin` | Customizes or resets group welcome greeting template (`{user}`, `{group}`, `{count}`) |
+| [[Hoshino-Backend/commands/group/setgoodbye\|setgoodbye]] | [setgoodbye.ts](../../../Hoshino-Backend/src/commands/group/setgoodbye.ts) | `setgoodbye` | `true` | `admin` | Customizes or resets group goodbye farewell template (`{user}`, `{group}`, `{count}`) |
+| [[Hoshino-Backend/commands/group/note\|note]] | [note.ts](../../../Hoshino-Backend/src/commands/group/note.ts) | `note`, `notes`, `faq` | `true` | `user` | Retrieves or lists persistent Group Note / FAQ entries |
+| [[Hoshino-Backend/commands/group/addnote\|addnote]] | [addnote.ts](../../../Hoshino-Backend/src/commands/group/addnote.ts) | `addnote`, `setnote`, `addfaq` | `true` | `admin` | Creates or updates a persistent Group Note / FAQ entry |
+| [[Hoshino-Backend/commands/group/delnote\|delnote]] | [delnote.ts](../../../Hoshino-Backend/src/commands/group/delnote.ts) | `delnote`, `rmnote`, `delfaq` | `true` | `admin` | Deletes a persistent Group Note / FAQ entry |
 | [[Hoshino-Backend/commands/group/delete\|delete]] | [delete.ts](../../../Hoshino-Backend/src/commands/group/delete.ts) | `delete`, `del` | `true` | `admin` | Deletes a replied message in the group (requires bot admin rights) |
 | [[Hoshino-Backend/commands/group/autodelete\|autodelete]] | [autodelete.ts](../../../Hoshino-Backend/src/commands/group/autodelete.ts) | `autodelete` | `true` | `admin` | Adds a user to the auto-delete target list strictly for this group (`public.agent_autodeletes`) |
 | [[Hoshino-Backend/commands/group/disableautodelete\|disableautodelete]] | [disableautodelete.ts](../../../Hoshino-Backend/src/commands/group/disableautodelete.ts) | `disableautodelete` | `true` | `admin` | Removes a user from the auto-delete target list in this group |
@@ -114,6 +121,10 @@ Category MOC: [[Hoshino-Backend/commands/utility/README|utility/README]] · [Dir
 | [[Hoshino-Backend/commands/utility/pinmsg\|pinmsg]] | [pinmsg.ts](../../../Hoshino-Backend/src/commands/utility/pinmsg.ts) | `pinmsg`, `pinmessage`, `sematkan` | `user` | Pins a replied chat message (`24h`, `7d`, `30d`) via flat `PinInChat` |
 | [[Hoshino-Backend/commands/utility/unpinmsg\|unpinmsg]] | [unpinmsg.ts](../../../Hoshino-Backend/src/commands/utility/unpinmsg.ts) | `unpinmsg`, `unpinmessage`, `lepaspin` | `user` | Unpins a replied message via `PinInChat.Type.UNPIN_FOR_ALL` |
 | [[Hoshino-Backend/commands/utility/album\|album]] | [album.ts](../../../Hoshino-Backend/src/commands/utility/album.ts) | `album`, `carousel` | `user` | Bundles 2–10 direct image/video URLs into a native WhatsApp media album |
+| [[Hoshino-Backend/commands/utility/qc\|qc]] | [qc.ts](../../../Hoshino-Backend/src/commands/utility/qc.ts) | `qc`, `quote`, `quotesticker` | `user` | Generates a WhatsApp Quote Chat Bubble sticker from text or replied message (`--dark`/`--light`) |
+| [[Hoshino-Backend/commands/utility/brat\|brat]] | [brat.ts](../../../Hoshino-Backend/src/commands/utility/brat.ts) | `brat`, `bratsticker` | `user` | Generates a minimalist Brat typography sticker (`--dark` inverted variant supported) |
+| [[Hoshino-Backend/commands/utility/remind\|remind]] | [remind.ts](../../../Hoshino-Backend/src/commands/utility/remind.ts) | `remind`, `reminder`, `ingatkan`, `reminders` | `user` | Schedules, lists, or cancels PostgreSQL-backed persistent reminders |
+| [[Hoshino-Backend/commands/utility/afk\|afk]] | [afk.ts](../../../Hoshino-Backend/src/commands/utility/afk.ts) | `afk`, `away` | `user` | Enables persistent AFK mode with optional reason and auto-reply on mentions/replies |
 | [[Hoshino-Backend/commands/utility/soundsticker\|soundsticker]] | [soundsticker.ts](../../../Hoshino-Backend/src/commands/utility/soundsticker.ts) | `soundsticker`, `ssticker`, `ss`, `stikersuara`, `stickeraudio` | `user` | Converts audio-bearing videos into native WhatsApp Sound Stickers (`field 134`) |
 | [[Hoshino-Backend/commands/utility/sticker\|sticker]] | [sticker.ts](../../../Hoshino-Backend/src/commands/utility/sticker.ts) | `sticker`, `s` | `user` | Converts images/videos/GIFs to WhatsApp WebP stickers with custom flags |
 | [[Hoshino-Backend/commands/utility/swm\|swm]] | [swm.ts](../../../Hoshino-Backend/src/commands/utility/swm.ts) | `swm`, `take`, `wm`, `steal`, `renamepack` | `user` | Rewrites sticker EXIF pack metadata while preserving Sound Sticker audio |
@@ -158,3 +169,4 @@ Category MOC: [[Hoshino-Backend/commands/owner/README|owner/README]] · [Directo
 | [[Hoshino-Backend/commands/owner/privacy\|privacy]] | [privacy.ts](../../../Hoshino-Backend/src/commands/owner/privacy.ts) | `privacy`, `privasi`, `waprivacy` | `owner` | Inspects & updates WhatsApp privacy controls and Anti-Call/Auto-Read/Status automations |
 | [[Hoshino-Backend/commands/owner/story\|story]] | [story.ts](../../../Hoshino-Backend/src/commands/owner/story.ts) | `story`, `poststatus`, `wastatus` | `owner` | Publishes text, photo, video, or audio WhatsApp Status updates (`status@broadcast`) |
 | [[Hoshino-Backend/commands/owner/whitelist\|whitelist]] | [whitelist.ts](../../../Hoshino-Backend/src/commands/owner/whitelist.ts) | `whitelist`, `unblockuser` | `owner` | Removes a user from bot blacklist and unblocks on WhatsApp |
+| [[Hoshino-Backend/commands/owner/broadcast\|broadcast]] | [broadcast.ts](../../../Hoshino-Backend/src/commands/owner/broadcast.ts) | `broadcast`, `bc`, `bcgc`, `bcall` | `owner` | Rate-limited owner announcement broadcast with `--gc`/`--pc`/`--all`, `--preview`, and `--delay` jitter |

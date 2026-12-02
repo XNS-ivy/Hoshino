@@ -496,7 +496,12 @@ const command: ICommand = {
 						return
 					}
 				}
-			} catch {}
+			} catch (renderErr) {
+				logger.warn(
+					"/commands/bluearchive/momotalk.ts",
+					`MomoTalk reply card render failed, falling back to text: ${renderErr}`,
+				)
+			}
 
 			await ctx.reply(replyText)
 			return

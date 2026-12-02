@@ -9,6 +9,10 @@ export interface GroupSettings {
 	goodbyeEnabled: boolean
 	antiLinkEnabled?: boolean
 	antiViewOnceEnabled?: boolean
+	antiToxicEnabled?: boolean
+	toxicWords?: string[]
+	welcomeTemplate?: string | null
+	goodbyeTemplate?: string | null
 	customPrefix?: string | null
 	cooldownEnabled?: boolean
 	cooldownWindowMinutes?: number | null
@@ -70,10 +74,16 @@ export class CommandRepository {
 		const atIdx = raw.indexOf("@")
 		if (atIdx === -1) {
 			const digits =
-				raw.split(":")[0]?.split("_")[0]?.replace(/[^0-9]/g, "") || ""
+				raw
+					.split(":")[0]
+					?.split("_")[0]
+					?.replace(/[^0-9]/g, "") || ""
 			return digits ? `${digits}@s.whatsapp.net` : ""
 		}
-		const rawDomain = raw.slice(atIdx + 1).toLowerCase().trim()
+		const rawDomain = raw
+			.slice(atIdx + 1)
+			.toLowerCase()
+			.trim()
 		if (
 			rawDomain === "g.us" ||
 			rawDomain === "broadcast" ||
@@ -109,9 +119,7 @@ export class CommandRepository {
 					.map((j) => this.normalizeJid(j))
 					.filter(
 						(j) =>
-							j.length > 0 &&
-							!j.endsWith("@g.us") &&
-							j !== "status@broadcast",
+							j.length > 0 && !j.endsWith("@g.us") && j !== "status@broadcast",
 					),
 			),
 		)
@@ -380,6 +388,10 @@ export class CommandRepository {
 				goodbye_enabled as "goodbyeEnabled", 
 				COALESCE(anti_link_enabled, false) as "antiLinkEnabled",
 				COALESCE(anti_viewonce_enabled, false) as "antiViewOnceEnabled",
+				COALESCE(anti_toxic_enabled, false) as "antiToxicEnabled",
+				COALESCE(toxic_words, '{}'::text[]) as "toxicWords",
+				welcome_template as "welcomeTemplate",
+				goodbye_template as "goodbyeTemplate",
 				custom_prefix as "customPrefix",
 				COALESCE(cooldown_enabled, true) as "cooldownEnabled",
 				cooldown_window_minutes as "cooldownWindowMinutes",
@@ -396,6 +408,10 @@ export class CommandRepository {
 				goodbyeEnabled: false,
 				antiLinkEnabled: false,
 				antiViewOnceEnabled: false,
+				antiToxicEnabled: false,
+				toxicWords: [],
+				welcomeTemplate: null,
+				goodbyeTemplate: null,
 				customPrefix: null,
 				cooldownEnabled: true,
 				cooldownWindowMinutes: null,
@@ -426,6 +442,10 @@ export class CommandRepository {
 				COALESCE(s.goodbye_enabled, false) as "goodbyeEnabled",
 				COALESCE(s.anti_link_enabled, false) as "antiLinkEnabled",
 				COALESCE(s.anti_viewonce_enabled, false) as "antiViewOnceEnabled",
+				COALESCE(s.anti_toxic_enabled, false) as "antiToxicEnabled",
+				COALESCE(s.toxic_words, '{}'::text[]) as "toxicWords",
+				s.welcome_template as "welcomeTemplate",
+				s.goodbye_template as "goodbyeTemplate",
 				s.custom_prefix as "customPrefix",
 				COALESCE(s.cooldown_enabled, true) as "cooldownEnabled",
 				s.cooldown_window_minutes as "cooldownWindowMinutes",
@@ -456,9 +476,29 @@ export class CommandRepository {
 		const welcomeEnabled = settings.welcomeEnabled ?? current.welcomeEnabled
 		const goodbyeEnabled = settings.goodbyeEnabled ?? current.goodbyeEnabled
 		const antiLinkEnabled =
-			settings.antiLinkEnabled ?? (current.antiLinkEnabled ?? false)
+			settings.antiLinkEnabled ?? current.antiLinkEnabled ?? false
 		const antiViewOnceEnabled =
-			settings.antiViewOnceEnabled ?? (current.antiViewOnceEnabled ?? false)
+			settings.antiViewOnceEnabled ?? current.antiViewOnceEnabled ?? false
+		const antiToxicEnabled =
+			settings.antiToxicEnabled ?? current.antiToxicEnabled ?? false
+		const toxicWords =
+			settings.toxicWords !== undefined
+				? Array.from(
+						new Set(
+							settings.toxicWords
+								.map((w) => w.trim().toLowerCase())
+								.filter((w) => w.length >= 2 && w.length <= 64),
+						),
+					).slice(0, 100)
+				: (current.toxicWords ?? [])
+		const welcomeTemplate =
+			settings.welcomeTemplate !== undefined
+				? settings.welcomeTemplate
+				: (current.welcomeTemplate ?? null)
+		const goodbyeTemplate =
+			settings.goodbyeTemplate !== undefined
+				? settings.goodbyeTemplate
+				: (current.goodbyeTemplate ?? null)
 		const customPrefix =
 			settings.customPrefix !== undefined
 				? settings.customPrefix
@@ -479,12 +519,14 @@ export class CommandRepository {
 		await sql`
 			INSERT INTO public.agent_group_settings (
 				agent_id, jid, bot_enabled, welcome_enabled, goodbye_enabled,
-				anti_link_enabled, anti_viewonce_enabled, custom_prefix,
+				anti_link_enabled, anti_viewonce_enabled, anti_toxic_enabled, toxic_words,
+				welcome_template, goodbye_template, custom_prefix,
 				cooldown_enabled, cooldown_window_minutes, cooldown_quota, updated_at
 			)
 			VALUES (
 				${agentId}, ${groupJid}, ${botEnabled}, ${welcomeEnabled}, ${goodbyeEnabled},
-				${antiLinkEnabled}, ${antiViewOnceEnabled}, ${customPrefix},
+				${antiLinkEnabled}, ${antiViewOnceEnabled}, ${antiToxicEnabled}, ${toxicWords},
+				${welcomeTemplate}, ${goodbyeTemplate}, ${customPrefix},
 				${cooldownEnabled}, ${cooldownWindowMinutes ?? null}, ${cooldownQuota ?? null}, CURRENT_TIMESTAMP
 			)
 			ON CONFLICT (agent_id, jid)
@@ -494,6 +536,10 @@ export class CommandRepository {
 				goodbye_enabled = EXCLUDED.goodbye_enabled,
 				anti_link_enabled = EXCLUDED.anti_link_enabled,
 				anti_viewonce_enabled = EXCLUDED.anti_viewonce_enabled,
+				anti_toxic_enabled = EXCLUDED.anti_toxic_enabled,
+				toxic_words = EXCLUDED.toxic_words,
+				welcome_template = EXCLUDED.welcome_template,
+				goodbye_template = EXCLUDED.goodbye_template,
 				custom_prefix = EXCLUDED.custom_prefix,
 				cooldown_enabled = EXCLUDED.cooldown_enabled,
 				cooldown_window_minutes = EXCLUDED.cooldown_window_minutes,
@@ -509,6 +555,10 @@ export class CommandRepository {
 			goodbyeEnabled,
 			antiLinkEnabled,
 			antiViewOnceEnabled,
+			antiToxicEnabled,
+			toxicWords,
+			welcomeTemplate,
+			goodbyeTemplate,
 			customPrefix,
 			cooldownEnabled,
 			cooldownWindowMinutes,

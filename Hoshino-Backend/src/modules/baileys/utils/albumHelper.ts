@@ -142,26 +142,37 @@ export async function sendMediaAlbumFromUrls(
 
 	const results = await Promise.allSettled(
 		sliced.map(async (src): Promise<MediaAlbumItem | null> => {
-			const res = await fetch(src.url, {
-				headers: {
-					"User-Agent":
-						"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-				},
-				signal: AbortSignal.timeout(20_000),
-			})
-			if (!res.ok) return null
-			const buf = Buffer.from(await res.arrayBuffer())
-			if (buf.length === 0) return null
+			try {
+				const { assertSafeExternalUrl, fetchBoundedBuffer } = await import(
+					"@utils/networkGuard"
+				)
+				const safeUrl = assertSafeExternalUrl(src.url)
+				const fetched = await fetchBoundedBuffer(safeUrl, {
+					timeoutMs: 20_000,
+					maxBytes: 30 * 1024 * 1024,
+					headers: {
+						"User-Agent":
+							"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+					},
+					validateExternalHost: false,
+				})
+				const resolvedKind: "image" | "video" = fetched.contentType?.startsWith(
+					"video/",
+				)
+					? "video"
+					: src.kind
 
-			const contentType = res.headers.get("content-type")?.split(";")[0]?.trim()
-			const resolvedKind: "image" | "video" = contentType?.startsWith("video/")
-				? "video"
-				: src.kind
-
-			return {
-				kind: resolvedKind,
-				buffer: buf,
-				mimetype: src.mimetype || contentType || undefined,
+				return {
+					kind: resolvedKind,
+					buffer: fetched.buffer,
+					mimetype: src.mimetype || fetched.contentType || undefined,
+				}
+			} catch (err) {
+				logger.warn(
+					"/modules/baileys/utils/albumHelper.ts",
+					`Skipping album media URL (${src.url}): ${err}`,
+				)
+				return null
 			}
 		}),
 	)

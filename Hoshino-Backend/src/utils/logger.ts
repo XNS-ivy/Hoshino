@@ -60,6 +60,125 @@ export function formatBytes(bytes: number): string {
 	return `${(bytes / k ** i).toFixed(2)} ${sizes[i]}`
 }
 
+const KNOWN_ERROR_CLASS_RE =
+	/\b(TypeError|RangeError|SyntaxError|ReferenceError|URIError|AbortError|TimeoutError|PostgresError|BoomError|SoundStickerConversionError|CommandTimeoutError|MediaConversionError|MediaDecryptionError)\b/
+
+/**
+ * Redacts API keys, bearer tokens, and secret query parameters from log and telemetry strings.
+ */
+export function redactSensitiveText(text: string): string {
+	return text
+		.replace(
+			/([?&](?:key|api_key|apikey|token|access_token|secret|password)=)[^&\s"'`]+/gi,
+			"$1[REDACTED]",
+		)
+		.replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, "[REDACTED_API_KEY]")
+		.replace(/\b(Bearer\s+)[A-Za-z0-9\-._~+/]+=*/gi, "$1[REDACTED]")
+}
+
+/**
+ * Removes internal logger frames from synthetic stacks so Crashlytics groups by caller line.
+ */
+export function cleanLoggerStackFrames(stack?: string): string | undefined {
+	if (!stack) return undefined
+	const lines = stack.split("\n")
+	const filtered = lines.filter(
+		(line) =>
+			!line.includes("src/utils/logger.ts") &&
+			!line.includes("src\\utils\\logger.ts"),
+	)
+	return (filtered.length > 1 ? filtered : lines).join("\n")
+}
+
+/**
+ * Infers a descriptive semantic error title from message context and source path.
+ */
+export function inferSemanticErrorName(
+	messageText: string,
+	source = "",
+): string {
+	const msg = messageText || ""
+	const src = source.toLowerCase()
+
+	const explicitMatch = msg.match(KNOWN_ERROR_CLASS_RE)
+	if (explicitMatch?.[1]) {
+		return explicitMatch[1]
+	}
+
+	if (/timed\s*out|EXECUTION_TIMEOUT|ETIMEDOUT/i.test(msg)) {
+		if (
+			src.includes("/commands/") ||
+			src.includes("commandloader") ||
+			/Command\s+"[^"]+"/i.test(msg)
+		) {
+			return "CommandTimeoutError"
+		}
+		return "RequestTimeoutError"
+	}
+
+	if (/ECONNREFUSED|ECONNRESET|ENOTFOUND|network|socket hang up/i.test(msg)) {
+		return "NetworkConnectionError"
+	}
+
+	if (
+		/viewonce|decrypt|Bad MAC|no valid media url or directpath|media locator missing/i.test(
+			msg,
+		)
+	) {
+		return "MediaDecryptionError"
+	}
+
+	if (
+		/ffmpeg|ffprobe|transcode|sticker|voice note|video conversion|webp|opus|sharp/i.test(
+			msg,
+		) ||
+		src.includes("media.ts") ||
+		src.includes("sticker")
+	) {
+		return "MediaConversionError"
+	}
+
+	if (
+		/\bAI\b|gemini|GEMINI_API_KEY|generateContent/i.test(msg) ||
+		src.endsWith("/ai.ts")
+	) {
+		return "AIServiceError"
+	}
+
+	if (
+		/tiktok|tikwm|facebook|fbdown|youtube|yt-dlp|twitter|pinterest|spotify|instagram|cobalt|download/i.test(
+			msg,
+		) ||
+		src.includes("/downloaders/")
+	) {
+		return "DownloaderError"
+	}
+
+	if (/postgres|sql|database|vacuum|prune|relation\s+"/i.test(msg)) {
+		return "DatabaseError"
+	}
+
+	if (
+		/socket|baileys|pairing|stream errored|connection closed|chatmodify|\b405\b|jid/i.test(
+			msg,
+		) ||
+		src.includes("/baileys/")
+	) {
+		return "WhatsAppSocketError"
+	}
+
+	if (src.includes("/commands/") || /Command\s+"[^"]+"/i.test(msg)) {
+		return "CommandExecutionError"
+	}
+	if (src.includes("/routes/")) return "RouteHandlerError"
+	if (src.includes("/repositories/")) return "RepositoryError"
+	if (src.includes("/services/")) return "ServiceError"
+	if (src.includes("/handlers/")) return "SocketHandlerError"
+	if (src.includes("/utils/")) return "UtilityError"
+
+	return "RuntimeError"
+}
+
 // ─── ANSI Colors ──────────────────────────────────────────────────────────────
 
 const RESET = "\x1b[0m"
@@ -175,11 +294,17 @@ export class Logger {
 	// ── Core log method ─────────────────────────────────────────────────────────
 
 	log(message: string | object | Error, level?: LogLevel): void
-	log(source: string, message: string | object | Error, level?: LogLevel): void
+	log(
+		source: string,
+		message: string | object | Error,
+		level?: LogLevel,
+		extraError?: unknown,
+	): void
 	log(
 		arg1: string | object | Error,
 		arg2?: string | object | Error | LogLevel,
 		arg3: LogLevel = "info",
+		extraError?: unknown,
 	): void {
 		let source: string
 		let message: string | object | Error
@@ -207,57 +332,76 @@ export class Logger {
 		const timestamp = this.formatTimestamp(now)
 		const dateKey = this.formatDate(now)
 
-		// Resolve message string for file
+		// Resolve & redact message string for file/console output
 		const resolved = this.resolveMessage(message, level)
+		const safeDisplay = redactSensitiveText(resolved.display)
+		const safeFile = redactSensitiveText(resolved.file)
 
 		// Console output
-		this.printConsole(timestamp, level, source, resolved.display)
+		this.printConsole(timestamp, level, source, safeDisplay)
 
 		// File output
 		this.writeToFile(dateKey, {
 			timestamp,
 			level,
 			source,
-			message: resolved.file,
+			message: safeFile,
 		})
 
 		// Self-hosted Crashlytics breadcrumb & error capture hooks
 		if (!source.includes("crashlytics")) {
 			try {
+				const rawCrumbMsg =
+					message instanceof Error
+						? `${message.name}: ${message.message}`
+						: typeof message === "string"
+							? message
+							: safeFile
 				this.breadcrumbHook?.({
 					timestamp,
 					level,
 					source,
-					message:
-						message instanceof Error
-							? `${message.name}: ${message.message}`
-							: typeof message === "string"
-								? message
-								: resolved.file,
+					message: redactSensitiveText(rawCrumbMsg),
 				})
 
 				if (level === "error" && this.crashHook) {
 					const isFatal = source === "process/uncaughtException"
-					if (message instanceof Error) {
-						this.crashHook({
-							severity: isFatal ? "fatal" : "error",
-							errorName: message.name || "Error",
-							message: message.message || String(message),
-							stack: message.stack,
-							source,
-						})
-					} else {
-						const textMsg =
-							typeof message === "string" ? message : resolved.file
-						const syntheticStack = new Error(textMsg).stack
-						this.crashHook({
-							severity: isFatal ? "fatal" : "error",
-							errorName: isFatal ? "UncaughtException" : "LoggedError",
-							message: textMsg,
-							stack: syntheticStack,
-							source,
-						})
-					}
+					const attachedErr =
+						message instanceof Error
+							? message
+							: extraError instanceof Error
+								? extraError
+								: null
+					const rawTextMsg =
+						typeof message === "string"
+							? attachedErr && !message.includes(attachedErr.message)
+								? `${message}: ${attachedErr.message}`
+								: message
+							: message instanceof Error
+								? message.message || String(message)
+								: safeFile
+					const cleanMsg = redactSensitiveText(rawTextMsg)
+
+					const rawErrName = attachedErr?.name || "Error"
+					const semanticName = isFatal
+						? rawErrName === "Error"
+							? "UncaughtException"
+							: rawErrName
+						: rawErrName === "Error" || rawErrName === "LoggedError"
+							? inferSemanticErrorName(cleanMsg, source)
+							: rawErrName
+
+					const rawStack =
+						attachedErr?.stack ||
+						cleanLoggerStackFrames(new Error(cleanMsg).stack)
+
+					this.crashHook({
+						severity: isFatal ? "fatal" : "error",
+						errorName: semanticName,
+						message: cleanMsg,
+						stack: rawStack ? redactSensitiveText(rawStack) : undefined,
+						source,
+					})
 				}
 			} catch {
 				// Never break logger pipeline
@@ -288,12 +432,16 @@ export class Logger {
 	}
 
 	error(message: string | object | Error): void
-	error(source: string, message: string | object | Error): void
-	error(arg1: string | object | Error, arg2?: string | object | Error): void {
+	error(source: string, message: string | object | Error, err?: unknown): void
+	error(
+		arg1: string | object | Error,
+		arg2?: string | object | Error,
+		arg3?: unknown,
+	): void {
 		if (arg2 === undefined) {
 			this.log(getCallerLocation(), arg1, "error")
 		} else {
-			this.log(String(arg1), arg2, "error")
+			this.log(String(arg1), arg2, "error", arg3)
 		}
 	}
 

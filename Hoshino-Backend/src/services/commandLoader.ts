@@ -2,6 +2,7 @@ import fs from "node:fs/promises"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { handlePassiveAfk } from "@modules/baileys/utils/afkHelper"
 import {
 	extractMessageText,
 	handleGroupModeration,
@@ -328,21 +329,22 @@ export class CommandLoader {
 			return
 		}
 
-		// Layer 1: Check Group Settings & Passive Group Moderation (Anti-Link & Anti-ViewOnce)
+		// Layer 1: Check Group Settings & Passive Group Moderation (Anti-Link, Anti-Toxic & Anti-ViewOnce)
 		const groupSettings = isGroup
 			? await commandRepository.getGroupSettings(agentId, jid)
 			: null
 
 		if (isGroup && groupSettings?.botEnabled) {
-			const { deletedForAntiLink } = await handleGroupModeration({
-				agentId,
-				sock,
-				rawMsg,
-				jid,
-				senderJid,
-				groupSettings,
-			})
-			if (deletedForAntiLink) return
+			const { deletedForAntiLink, deletedForAntiToxic } =
+				await handleGroupModeration({
+					agentId,
+					sock,
+					rawMsg,
+					jid,
+					senderJid,
+					groupSettings,
+				})
+			if (deletedForAntiLink || deletedForAntiToxic) return
 		}
 
 		// Extract Body Text (unwrapping ephemeral, viewonce & document containers)
@@ -355,18 +357,36 @@ export class CommandLoader {
 
 		let body = extractMessageText(m)
 
-		if (!body) return
-
 		// Security Shield 4: Input Length Guard (Limit to max 4000 characters to prevent ReDoS / Buffer Overflow)
 		if (body.length > 4000) {
 			body = body.slice(0, 4000)
 		}
 
-		// Layer 1: Check Custom Agent / Group Prefix
+		// Layer 1b: Check Custom Agent / Group Prefix early for AFK awareness
 		const activePrefix = groupSettings?.customPrefix || "."
 		const defaultPrefixes = [activePrefix, ".", "!", "/", "#"]
-		const matchedPrefix = defaultPrefixes.find((p) => body.startsWith(p))
+		const matchedPrefix = body
+			? defaultPrefixes.find((p) => body.startsWith(p))
+			: undefined
+		const candidateCmd = matchedPrefix
+			? (
+					body.slice(matchedPrefix.length).trim().split(/\s+/)[0] || ""
+				).toLowerCase()
+			: ""
 
+		if (!isGroup || groupSettings?.botEnabled) {
+			await handlePassiveAfk({
+				agentId,
+				sock,
+				rawMsg,
+				jid,
+				senderJid,
+				senderIdentities,
+				isAfkCommand: candidateCmd === "afk" || candidateCmd === "away",
+			})
+		}
+
+		if (!body) return
 		if (!matchedPrefix) return // Not a command message
 
 		const textAfterPrefix = body.slice(matchedPrefix.length).trim()
@@ -761,13 +781,15 @@ export class CommandLoader {
 						timeoutMs,
 					},
 				})
-				logger.error(
-					"/services/commandLoader.ts",
-					`[${agentId}] Command "${commandName}" timed out after ${timeoutSec}s for ${senderJid} in ${jid}`,
-				)
-				await ctx.reply(
-					`⏱️ *Command execution timed out after ${timeoutSec} seconds (Timeout).*`,
-				)
+				const timeoutMsg = `[${agentId}] Command "${commandName}" timed out after ${timeoutSec}s for ${senderJid} in ${jid}`
+				const timeoutErr = new Error(timeoutMsg)
+				timeoutErr.name = "CommandTimeoutError"
+				logger.error("/services/commandLoader.ts", timeoutMsg, timeoutErr)
+				await ctx
+					.reply(
+						`⏱️ *Command execution timed out after ${timeoutSec} seconds (Timeout).*`,
+					)
+					.catch(() => {})
 			} else {
 				analytics.track({
 					eventName: "command_failed",
@@ -789,9 +811,12 @@ export class CommandLoader {
 				})
 				logger.error(
 					"/services/commandLoader.ts",
-					`[${agentId}] Error executing command "${commandName}": ${error}`,
+					`[${agentId}] Error executing command "${commandName}"`,
+					error,
 				)
-				await ctx.reply("⚠️ An error occurred while processing the command.")
+				await ctx
+					.reply("⚠️ An error occurred while processing the command.")
+					.catch(() => {})
 			}
 		} finally {
 			if (timeoutTimer) clearTimeout(timeoutTimer)
@@ -1093,9 +1118,15 @@ export class CommandLoader {
 					errorName: err?.name || "Error",
 				},
 			})
+			const delegatedErr =
+				error instanceof Error ? error : new Error(String(error))
+			if (isTimeout) {
+				delegatedErr.name = "CommandTimeoutError"
+			}
 			logger.error(
 				"/services/commandLoader.ts",
-				`[${parentCtx.agentId}] Error executing delegated AI command "${cleanCmdName}": ${err?.message || error}`,
+				`[${parentCtx.agentId}] Error executing delegated AI command "${cleanCmdName}"`,
+				delegatedErr,
 			)
 			return {
 				executed: false,

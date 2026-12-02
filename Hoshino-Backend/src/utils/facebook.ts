@@ -6,6 +6,7 @@ import { getLinkPreview } from "link-preview-js"
 import youtubedl from "youtube-dl-exec"
 import { logger } from "./logger"
 import { transcodeForWhatsapp } from "./media"
+import { fetchBoundedBuffer, withTimeout } from "./networkGuard"
 
 export interface FacebookMediaResult {
 	type: "video" | "image" | "images"
@@ -77,19 +78,18 @@ export async function downloadFacebookMedia(
 			)
 
 			if (validImages.length === 1 && validImages[0]) {
-				const imgRes = await fetch(validImages[0])
-				if (imgRes.ok) {
-					const arrayBuf = await imgRes.arrayBuffer()
-					const buffer = Buffer.from(arrayBuf)
-					return {
-						type: "image",
-						buffer,
-						title,
-						uploader: "Facebook User",
-						url: clean,
-						fileName: `facebook_${Date.now()}.jpg`,
-						sizeBytes: buffer.length,
-					}
+				const { buffer } = await fetchBoundedBuffer(validImages[0], {
+					timeoutMs: 15_000,
+					maxBytes: 25 * 1024 * 1024,
+				})
+				return {
+					type: "image",
+					buffer,
+					title,
+					uploader: "Facebook User",
+					url: clean,
+					fileName: `facebook_${Date.now()}.jpg`,
+					sizeBytes: buffer.length,
 				}
 			} else if (validImages.length > 1) {
 				return {
@@ -118,13 +118,18 @@ export async function downloadFacebookMedia(
 		`hoshino_fb_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.mp4`,
 	)
 
-	// Attempt 1: yt-dlp native extraction (H.264 + AAC)
+	// Attempt 1: yt-dlp native extraction (H.264 + AAC) with deadline so fallback still runs inside 60s
 	try {
-		const rawInfo = (await youtubedl(clean, {
-			dumpSingleJson: true,
-			noWarnings: true,
-			noCheckCertificates: true,
-		})) as Record<string, unknown>
+		const rawInfo = (await withTimeout(
+			youtubedl(clean, {
+				dumpSingleJson: true,
+				noWarnings: true,
+				noCheckCertificates: true,
+			}),
+			18_000,
+			"Facebook metadata extraction timed out",
+			"DownloaderError",
+		)) as Record<string, unknown>
 
 		const title =
 			(rawInfo.title as string) ||
@@ -136,13 +141,18 @@ export async function downloadFacebookMedia(
 			"Facebook User"
 		const duration = (rawInfo.duration_string as string) || undefined
 
-		await youtubedl(clean, {
-			output: outputPath,
-			format:
-				"bestvideo[vcodec^=avc1][height<=720]+bestaudio[acodec^=mp4a]/best[height<=720][ext=mp4]/best[ext=mp4]/best",
-			noWarnings: true,
-			noCheckCertificates: true,
-		})
+		await withTimeout(
+			youtubedl(clean, {
+				output: outputPath,
+				format:
+					"bestvideo[vcodec^=avc1][height<=720]+bestaudio[acodec^=mp4a]/best[height<=720][ext=mp4]/best[ext=mp4]/best",
+				noWarnings: true,
+				noCheckCertificates: true,
+			}),
+			25_000,
+			"Facebook video download timed out",
+			"DownloaderError",
+		)
 
 		const rawBuffer = await fs.readFile(outputPath)
 		const finalBuffer = await transcodeForWhatsapp(rawBuffer, false)
@@ -160,25 +170,26 @@ export async function downloadFacebookMedia(
 	} catch (primaryError) {
 		// Attempt 2: Fallback via btch-downloader fbdown
 		try {
-			const fbRes = await fbdown(clean)
+			const fbRes = await withTimeout(
+				fbdown(clean),
+				15_000,
+				"Facebook fallback API timed out",
+				"DownloaderError",
+			)
 			const directUrl = fbRes.HD || fbRes.Normal_video
 			if (!directUrl) {
 				throw primaryError
 			}
 
-			const videoFetch = await fetch(directUrl, {
+			const { buffer: rawBuffer } = await fetchBoundedBuffer(directUrl, {
+				timeoutMs: 20_000,
+				maxBytes: 80 * 1024 * 1024,
 				headers: {
 					"User-Agent":
 						"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
 				},
 			})
 
-			if (!videoFetch.ok) {
-				throw primaryError
-			}
-
-			const arrayBuffer = await videoFetch.arrayBuffer()
-			const rawBuffer = Buffer.from(arrayBuffer)
 			const finalBuffer = await transcodeForWhatsapp(rawBuffer, false)
 
 			return {
@@ -190,7 +201,7 @@ export async function downloadFacebookMedia(
 				fileName: `facebook_${Date.now()}.mp4`,
 				sizeBytes: finalBuffer.length,
 			}
-		} catch {
+		} catch (fallbackErr) {
 			// Attempt 3: Try photo fallback if yt-dlp threw "No video found"
 			try {
 				const preview = (await getLinkPreview(clean, {
@@ -198,21 +209,26 @@ export async function downloadFacebookMedia(
 				})) as Record<string, unknown>
 				const rawImages = (preview.images as string[]) || []
 				if (rawImages.length > 0 && rawImages[0]) {
-					const imgRes = await fetch(rawImages[0])
-					if (imgRes.ok) {
-						const buffer = Buffer.from(await imgRes.arrayBuffer())
-						return {
-							type: "image",
-							buffer,
-							title: (preview.title as string) || "Facebook Photo",
-							uploader: "Facebook User",
-							url: clean,
-							fileName: `facebook_${Date.now()}.jpg`,
-							sizeBytes: buffer.length,
-						}
+					const { buffer } = await fetchBoundedBuffer(rawImages[0], {
+						timeoutMs: 12_000,
+						maxBytes: 25 * 1024 * 1024,
+					})
+					return {
+						type: "image",
+						buffer,
+						title: (preview.title as string) || "Facebook Photo",
+						uploader: "Facebook User",
+						url: clean,
+						fileName: `facebook_${Date.now()}.jpg`,
+						sizeBytes: buffer.length,
 					}
 				}
-			} catch {}
+			} catch (photoFallbackErr) {
+				logger.warn(
+					"/utils/facebook.ts",
+					`All Facebook fallbacks failed (secondary=${fallbackErr}, photo=${photoFallbackErr})`,
+				)
+			}
 
 			throw primaryError
 		}

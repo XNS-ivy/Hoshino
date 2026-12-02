@@ -74,6 +74,7 @@ const command: ICommand = {
 						"Content-Type": "image/jpeg",
 					},
 					body: jpegBuffer,
+					signal: AbortSignal.timeout(20_000),
 				},
 			)
 
@@ -121,7 +122,9 @@ const command: ICommand = {
 			// Send with preview image from Trace.moe
 			if (best.image) {
 				try {
-					const previewFetch = await fetch(best.image)
+					const previewFetch = await fetch(best.image, {
+						signal: AbortSignal.timeout(10_000),
+					})
 					if (previewFetch.ok) {
 						const previewBuf = Buffer.from(await previewFetch.arrayBuffer())
 						await ctx.sock.sendMessage(
@@ -134,7 +137,12 @@ const command: ICommand = {
 						)
 						return
 					}
-				} catch {}
+				} catch (previewErr) {
+					logger.warn(
+						"/commands/utility/whatanime.ts",
+						`Trace.moe preview image unavailable, falling back to text: ${previewErr}`,
+					)
+				}
 			}
 
 			await ctx.reply(caption)

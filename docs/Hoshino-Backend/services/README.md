@@ -16,6 +16,7 @@ updated: 2026-12-01
 - [[Hoshino-Backend/services/contextBuilder|Context Builder (`contextBuilder.ts`)]] — Zero-cost `CommandContext` factory, single-flight lazy resolvers, and WhatsApp LID/PN identity unification.
 - [[Hoshino-Backend/services/crashlytics|Crashlytics Service (`crashlytics.ts`)]] — SHA-256 crash grouping, breadcrumb ring buffer, regression reopening, and KPIs.
 - [[Hoshino-Backend/services/databaseMaintenance|Database Maintenance (`databaseMaintenance.ts`)]] — 6-hour scheduled message pruning, log retention cleanup, and analytics pruning.
+- [[Hoshino-Backend/services/reminderScheduler|Reminder Scheduler (`reminderScheduler.ts`)]] — 15-second persistent reminder dispatcher sending WhatsApp `@mention` alerts across active sockets.
 - [[Hoshino-Backend/services/wsManager|WebSocket Manager (`wsManager.ts`)]] — Per-agent real-time subscriber registry and event broadcaster.
 
 ## 🧭 Navigation

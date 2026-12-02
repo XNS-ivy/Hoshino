@@ -38,12 +38,12 @@ updated: 2026-12-01
 
 ### 3. `reportCrash(input: ReportCrashInput): Promise<{ issueId: number; eventId: number; fingerprint: string } | null>`
 - **Internal Logic**:
-  1. Uses a re-entrancy guard (`this.isReporting`) to prevent recursive crash loops if PostgreSQL is unreachable.
+  1. Uses a re-entrancy guard (`this.isReporting`) to prevent recursive crash loops if PostgreSQL is unreachable, and runs one-time `migrateLegacyLoggedErrors()` to upgrade legacy `"LoggedError"` / `"Error"` issue titles into semantic names (`inferSemanticErrorName`).
   2. Ensures DB tables exist via [[Hoshino-Backend/repositories/agent.repository|agentRepository.initDatabase()]].
-  3. Infers `platform` from `source` file path when omitted (`socket`, `command`, `http`, or `backend`).
+  3. Redacts sensitive secrets via `redactSensitiveText()`, strips internal logger stack frames via `cleanLoggerStackFrames()`, and resolves generic `"LoggedError"` / `"Error"` names into semantic titles before fingerprinting.
   4. Computes deterministic SHA-256 `fingerprint` from normalized `(platform, source, errorName, normalizedMessage, topStackFrame)` — stripping UUIDs, JIDs, timestamps, and numbers so recurring crashes group into a single issue.
   5. Enriches non-frontend crashes with live Bun runtime telemetry (`Bun.version`, OS/arch, RSS/Heap MB, process uptime) and recent breadcrumbs.
-  6. Upserts into `public.crash_issues`: increments `occurrence_count`, upgrades severity if `fatal`, and **auto-reopens** previously `resolved` issues on regression (`resolved_at = NULL`).
+  6. Upserts into `public.crash_issues`: increments `occurrence_count`, updates `error_name`, upgrades severity if `fatal`, and **auto-reopens** previously `resolved` issues on regression (`resolved_at = NULL`).
   7. Inserts occurrence into `public.crash_events` and prunes older occurrences beyond `MAX_EVENTS_PER_ISSUE = 50` per issue to keep storage lean.
 - **Error Handling**: Silently catches errors and returns `null` so telemetry failures never destabilize the server.
 

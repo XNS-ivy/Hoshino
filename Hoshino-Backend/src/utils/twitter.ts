@@ -5,6 +5,7 @@ import { getLinkPreview } from "link-preview-js"
 import youtubedl from "youtube-dl-exec"
 import { logger } from "./logger"
 import { transcodeForWhatsapp } from "./media"
+import { fetchBoundedBuffer, withTimeout } from "./networkGuard"
 
 export interface TwitterMediaResult {
 	type: "video" | "image" | "images" | "gif"
@@ -64,11 +65,16 @@ export async function downloadTwitterMedia(
 	)
 
 	try {
-		const rawInfo = (await youtubedl(clean, {
-			dumpSingleJson: true,
-			noWarnings: true,
-			noCheckCertificates: true,
-		})) as Record<string, unknown>
+		const rawInfo = (await withTimeout(
+			youtubedl(clean, {
+				dumpSingleJson: true,
+				noWarnings: true,
+				noCheckCertificates: true,
+			}),
+			20_000,
+			"Twitter metadata extraction timed out",
+			"DownloaderError",
+		)) as Record<string, unknown>
 
 		const title =
 			(rawInfo.title as string) ||
@@ -85,13 +91,18 @@ export async function downloadTwitterMedia(
 			(durationSeconds > 0 && durationSeconds <= 5 && rawInfo.acodec === "none")
 
 		// Force H.264 AVC1 + AAC for 100% WhatsApp compatibility
-		await youtubedl(clean, {
-			output: outputPath,
-			format:
-				"bestvideo[vcodec^=avc1][height<=720]+bestaudio[acodec^=mp4a]/best[height<=720][ext=mp4]/best[ext=mp4]/best",
-			noWarnings: true,
-			noCheckCertificates: true,
-		})
+		await withTimeout(
+			youtubedl(clean, {
+				output: outputPath,
+				format:
+					"bestvideo[vcodec^=avc1][height<=720]+bestaudio[acodec^=mp4a]/best[height<=720][ext=mp4]/best[ext=mp4]/best",
+				noWarnings: true,
+				noCheckCertificates: true,
+			}),
+			25_000,
+			"Twitter video download timed out",
+			"DownloaderError",
+		)
 
 		const rawBuffer = await fs.readFile(outputPath)
 		const finalBuffer = await transcodeForWhatsapp(rawBuffer, isGif)
@@ -143,19 +154,18 @@ export async function downloadTwitterMedia(
 
 			if (photos.length === 1 && photos[0]) {
 				// Single image: download directly into buffer
-				const imgRes = await fetch(photos[0])
-				if (imgRes.ok) {
-					const arrayBuf = await imgRes.arrayBuffer()
-					const buffer = Buffer.from(arrayBuf)
-					return {
-						type: "image",
-						buffer,
-						title,
-						uploader: `@${username}`,
-						url: clean,
-						fileName: `twitter_${tweetId}.jpg`,
-						sizeBytes: buffer.length,
-					}
+				const { buffer } = await fetchBoundedBuffer(photos[0], {
+					timeoutMs: 15_000,
+					maxBytes: 25 * 1024 * 1024,
+				})
+				return {
+					type: "image",
+					buffer,
+					title,
+					uploader: `@${username}`,
+					url: clean,
+					fileName: `twitter_${tweetId}.jpg`,
+					sizeBytes: buffer.length,
 				}
 			} else if (photos.length > 1) {
 				// Multiple images album

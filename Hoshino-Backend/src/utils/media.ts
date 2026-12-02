@@ -4,6 +4,7 @@ import os from "node:os"
 import path from "node:path"
 import sharp from "sharp"
 import { logger } from "./logger"
+import { runCommandWithTimeout } from "./networkGuard"
 import { probeMediaStreams } from "./sticker"
 
 /**
@@ -35,20 +36,16 @@ function detectExtension(buf: Buffer): string {
 
 async function runFfmpegCommand(
 	ffmpegArgs: string[],
+	timeoutMs = 35_000,
 ): Promise<{ ok: boolean; exitCode: number; stderr: string }> {
-	const proc = Bun.spawn({
-		cmd: ["ffmpeg", "-loglevel", "error", ...ffmpegArgs],
-		stdout: "ignore",
-		stderr: "pipe",
-	})
-	const [stderr, exitCode] = await Promise.all([
-		new Response(proc.stderr).text(),
-		proc.exited,
-	])
+	const res = await runCommandWithTimeout(
+		["ffmpeg", "-loglevel", "error", ...ffmpegArgs],
+		timeoutMs,
+	)
 	return {
-		ok: exitCode === 0,
-		exitCode,
-		stderr: stderr.trim(),
+		ok: res.ok,
+		exitCode: res.exitCode,
+		stderr: res.stderr,
 	}
 }
 

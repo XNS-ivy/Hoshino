@@ -3,6 +3,7 @@ import {
 	messageRepository,
 } from "@repositories/message.repository"
 import { convertToVoiceNote } from "@utils/media"
+import { assertSafeExternalUrl, fetchBoundedBuffer } from "@utils/networkGuard"
 import { makeAnimatedSticker, makeSticker } from "@utils/sticker"
 import {
 	type AnyMessageContent,
@@ -115,23 +116,24 @@ export function parseDataUrlOrBase64(input: string): {
 }
 
 /**
- * Validates that an external media URL uses strictly HTTP or HTTPS.
+ * Validates that an external media URL uses strictly HTTP/HTTPS and targets a public host.
  */
 export function validateHttpMediaUrl(rawUrl: string): string {
-	const trimmed = rawUrl.trim()
-	if (!trimmed) {
-		throw new Error("mediaUrl must not be empty")
-	}
-	let parsed: URL
 	try {
-		parsed = new URL(trimmed)
-	} catch {
-		throw new Error("Invalid mediaUrl format")
+		return assertSafeExternalUrl(rawUrl)
+	} catch (error) {
+		const msg = error instanceof Error ? error.message : String(error)
+		if (msg.includes("URL must use")) {
+			throw new Error("mediaUrl must use http:// or https://")
+		}
+		if (msg.includes("Invalid URL")) {
+			throw new Error("Invalid mediaUrl format")
+		}
+		if (msg.includes("must not be empty")) {
+			throw new Error("mediaUrl must not be empty")
+		}
+		throw error
 	}
-	if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-		throw new Error("mediaUrl must use http:// or https://")
-	}
-	return parsed.toString()
 }
 
 async function resolveMediaSource(
@@ -162,20 +164,11 @@ async function resolveMediaBuffer(
 	}
 
 	const validUrl = validateHttpMediaUrl(mediaUrl)
-	const response = await fetch(validUrl, {
-		signal: AbortSignal.timeout(15_000),
+	return await fetchBoundedBuffer(validUrl, {
+		timeoutMs: 15_000,
+		maxBytes: MAX_WEB_MEDIA_BYTES,
+		validateExternalHost: false,
 	})
-	if (!response.ok) {
-		throw new Error(`Failed to fetch media URL (HTTP ${response.status})`)
-	}
-	const arrayBuf = await response.arrayBuffer()
-	if (arrayBuf.byteLength === 0 || arrayBuf.byteLength > MAX_WEB_MEDIA_BYTES) {
-		throw new Error("Fetched media is empty or exceeds 25 MB limit")
-	}
-	return {
-		buffer: Buffer.from(arrayBuf),
-		mimetype: response.headers.get("content-type")?.split(";")[0]?.trim(),
-	}
 }
 
 /**

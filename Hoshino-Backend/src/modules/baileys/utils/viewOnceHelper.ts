@@ -1,3 +1,4 @@
+import { withTimeout } from "@utils/networkGuard"
 import type { proto, WAMessage, WASocket } from "baileys"
 import { downloadMediaMessage } from "baileys"
 
@@ -119,21 +120,33 @@ export async function revealViewOnceMedia(
 		return false
 	}
 
+	const mediaTarget = imageMsg || videoMsg || audioMsg
+	if (!mediaTarget?.url && !mediaTarget?.directPath) {
+		throw new Error(
+			"Media locator missing (ViewOnce stream expired or stripped from quoted message).",
+		)
+	}
+
 	const fakeWAMsg = {
 		key: sourceKey,
 		message: innerMessage,
 	} as WAMessage
 
-	const buffer = (await downloadMediaMessage(
-		fakeWAMsg,
-		"buffer",
-		{},
-		{
-			logger: { level: "silent" } as unknown as NonNullable<
-				Parameters<typeof downloadMediaMessage>[3]
-			>["logger"],
-			reuploadRequest: sock.updateMediaMessage,
-		},
+	const buffer = (await withTimeout(
+		downloadMediaMessage(
+			fakeWAMsg,
+			"buffer",
+			{},
+			{
+				logger: { level: "silent" } as unknown as NonNullable<
+					Parameters<typeof downloadMediaMessage>[3]
+				>["logger"],
+				reuploadRequest: sock.updateMediaMessage,
+			},
+		),
+		25_000,
+		"WhatsApp ViewOnce media download timed out after 25s",
+		"MediaDecryptionError",
 	)) as Buffer
 
 	if (!buffer || buffer.length === 0) {

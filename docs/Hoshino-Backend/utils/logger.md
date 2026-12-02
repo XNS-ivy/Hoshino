@@ -37,16 +37,19 @@ updated: 2026-12-01
 
 ### Free Functions
 - **`formatBytes(bytes: number): string`**: Formats byte counts (`B`, `KB`, `MB`, `GB`, `TB`) to 2 decimal places (`"0 B"` for zero).
+- **`redactSensitiveText(text: string): string`**: Masks API keys (`?key=...`, `AIza...`) and `Bearer` tokens before console, file log, or Crashlytics emission.
+- **`cleanLoggerStackFrames(stack?: string): string | undefined`**: Strips internal `logger.ts` stack frames so Crashlytics top-frame fingerprinting targets the actual caller line.
+- **`inferSemanticErrorName(messageText: string, source?: string): string`**: Classifies string-logged or generic errors into descriptive error titles (`CommandTimeoutError`, `MediaDecryptionError`, `MediaConversionError`, `DownloaderError`, `AIServiceError`, `DatabaseError`, `WhatsAppSocketError`, `CommandExecutionError`, `RouteHandlerError`, etc.) rather than `"LoggedError"`.
 - **`getCallerLocation(): string`**: Walks `new Error().stack` skipping `logger.ts`/`node_modules`/`node:internal`/`bun:main` frames, extracting `relativePath:lineNumber` (normalizing `file://` URLs and Windows `\` separators).
 
 ### `Logger` Singleton Methods
 - **`setCrashHook(cb)` / `setBreadcrumbHook(cb)`**: Registers non-blocking Crashlytics callbacks invoked inside `log()`. Skips recursion whenever `source.includes("crashlytics")`.
-- **`log(message, level?)` / `log(source, message, level?)`**:
-  1. Resolves string, pretty object JSON, or `Error` (`message + stack`).
+- **`log(source, message, level?, extraError?)`**:
+  1. Resolves string, pretty object JSON, or `Error` and redacts sensitive secrets via `redactSensitiveText()`.
   2. Prints ANSI-colored header & multi-line indented body via `originalConsole.log`.
   3. Appends JSON line to rotating daily stream (`./${LOGS_FOLDER_NAME ?? "logs"}/YYYY-MM-DD.log`).
-  4. Emits breadcrumb payload and triggers `crashHook` for `level === "error"` (marking `process/uncaughtException` as `"fatal"`).
-- **Level Shorthands**: `info()`, `warn()`, `error()`, `system()`, `debug()` (each supporting both `(msg)` and `(source, msg)` overloads).
+  4. Emits redacted breadcrumb payload and triggers `crashHook` with semantic `errorName` (`inferSemanticErrorName` / explicit `Error.name`), cleaned caller stack (`cleanLoggerStackFrames`), and `extraError` context.
+- **Level Shorthands**: `info()`, `warn()`, `error(msg)` / `error(source, msg, err?)`, `system()`, `debug()`.
 - **`getActiveLogDirs(): string[]`**: Returns `[this.logDir]` plus `../${LOGS_FOLDER_NAME ?? "logs"}` if that parent folder exists.
 - **`getLogStats(): LogStats`**: Scans all `.log` files across active log directories, aggregates `totalSizeBytes`, extracts `YYYY-MM-DD` date metadata, marks today's/current stream file (`isCurrent`), and sorts newest first.
 - **`flushLogs(options: { retentionDays?: number; flushAll?: boolean } = {}): FlushLogsResult`**:

@@ -17,5 +17,5 @@ Dedicated detail view at `/agents/:agentId` allowing direct navigation to a sing
 
 ## Internal Logic
 - Extracts `:agentId` via `useParams()` and queries `fetchAgents()` from [[Hoshino-Frontend/services/api|API Client]] to locate the matching `Agent`.
-- Displays loading placeholder while fetching, or an "Agent Not Found" card with back navigation to `/`.
+- Displays loading placeholder while fetching, an explicit **Failed to Load Agent** error fallback with Retry + [[Hoshino-Frontend/services/crashReporter|reportFrontendCrash]] telemetry on API errors, or an **Agent Not Found** card when missing.
 - Shows **Open Live Chat** when `agent.status === "connected"` (opening [[Hoshino-Frontend/components/ChatConsoleModal|ChatConsoleModal]]) and **Open Settings** (opening [[Hoshino-Frontend/components/AgentSettingsModal|AgentSettingsModal]]).

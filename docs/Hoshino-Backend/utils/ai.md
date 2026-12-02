@@ -21,7 +21,8 @@ updated: 2026-12-02
 
 ## 📦 Exported Interfaces
 
-- **`AIChatOptions`**: `{ agentId?: string; prefix?: string; contextInfo?: string }`
+- **`AIMediaAttachment`**: `{ mimeType: string; dataBase64: string; label?: string }`
+- **`AIChatOptions`**: `{ agentId?: string; prefix?: string; contextInfo?: string; attachments?: AIMediaAttachment[] }`
 - **`HoshinoCommandAction`**: `{ command: string; args: string[] }`
 - **`HoshinoAgentResponse`**: `{ reply: string; action: HoshinoCommandAction | null }`
 

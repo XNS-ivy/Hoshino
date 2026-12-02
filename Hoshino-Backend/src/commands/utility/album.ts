@@ -4,6 +4,7 @@ import {
 	sendMediaAlbumFromUrls,
 } from "@modules/baileys/utils/albumHelper"
 import { createProgressReporter } from "@modules/baileys/utils/progressMessage"
+import { logger } from "@utils/logger"
 
 const URL_TOKEN_REGEX = /^https?:\/\/[^\s]+$/i
 const VIDEO_EXT_REGEX = /\.(mp4|mov|webm|mkv)(?:$|[?#])/i
@@ -56,22 +57,42 @@ const command: ICommand = {
 			`⏳ *Building native album (${sources.length} media item(s))...*`,
 		)
 
-		const sentCount = await sendMediaAlbumFromUrls(ctx.sock, ctx.jid, sources, {
-			quoted: ctx.rawMsg,
-			headerCaption,
-			maxItems: 10,
-		})
-
-		if (sentCount === 0) {
-			await progress.fail(
-				"❌ Failed to download any valid media from the provided URLs.",
+		try {
+			const sentCount = await sendMediaAlbumFromUrls(
+				ctx.sock,
+				ctx.jid,
+				sources,
+				{
+					quoted: ctx.rawMsg,
+					headerCaption,
+					maxItems: 10,
+				},
 			)
-			return
-		}
 
-		await progress.complete(
-			`✅ *Album sent (${sentCount}/${sources.length} media items).*`,
-		)
+			if (sentCount === 0) {
+				logger.warn(
+					"/commands/utility/album.ts",
+					`Album URL fetch returned 0 valid items for ${urlTokens.slice(0, 10).join(", ")}`,
+				)
+				await progress.fail(
+					"❌ Failed to download any valid media from the provided URLs (links may be unreachable or blocked).",
+				)
+				return
+			}
+
+			await progress.complete(
+				`✅ *Album sent (${sentCount}/${sources.length} media items).*`,
+			)
+		} catch (error) {
+			logger.error(
+				"/commands/utility/album.ts",
+				`Failed sending album to ${ctx.jid}`,
+				error,
+			)
+			await progress.fail(
+				`❌ Failed to build album: ${error instanceof Error ? error.message : String(error)}`,
+			)
+		}
 	},
 }
 

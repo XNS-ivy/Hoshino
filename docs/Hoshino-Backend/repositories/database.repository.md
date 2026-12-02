@@ -101,5 +101,4 @@ export interface PruneResult {
 - Updates `last_pruned_at` timestamp.
 
 ### `runVacuum(tableName?: string): Promise<{ success: boolean; durationMs: number; message: string }>`
-- Runs `VACUUM FULL <table name>` to reclaim physical disk allocation.
-- Runs `REINDEX TABLE <table name>` to rebuild fragmented B-Tree indexes.
+- Validates `tableName` strictly against `ALLOWED_VACUUM_TABLES` before executing `sql.unsafe` `VACUUM FULL <table name>` and `REINDEX TABLE <table name>`.

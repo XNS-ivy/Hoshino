@@ -11,6 +11,7 @@ updated: 2026-12-02
 > Jump to directory: [src/modules/baileys/utils](../../../../../Hoshino-Backend/src/modules/baileys/utils)
 
 ## 📑 Helper Modules
+- [[Hoshino-Backend/modules/baileys/utils/afkHelper|Passive AFK Helper (`afkHelper.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/albumHelper|Album Helper (`albumHelper.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/chatConsoleHelper|Web Console Chat Helper (`chatConsoleHelper.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/groupHelper|Group Helper (`groupHelper.ts`)]]

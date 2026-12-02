@@ -4,6 +4,7 @@ import os from "node:os"
 import path from "node:path"
 import * as webpmux from "node-webpmux"
 import sharp from "sharp"
+import { runCommandWithTimeout } from "./networkGuard"
 
 export interface StickerOptions {
 	crop?: boolean
@@ -80,8 +81,8 @@ interface MediaProbeResult {
 export async function probeMediaStreams(
 	filePath: string,
 ): Promise<MediaProbeResult> {
-	const proc = Bun.spawn({
-		cmd: [
+	const res = await runCommandWithTimeout(
+		[
 			"ffprobe",
 			"-v",
 			"error",
@@ -91,18 +92,15 @@ export async function probeMediaStreams(
 			"json",
 			filePath,
 		],
-		stdout: "pipe",
-		stderr: "ignore",
-	})
+		15_000,
+	).catch(() => null)
 
-	const stdout = await new Response(proc.stdout).text()
-	const exitCode = await proc.exited
-	if (exitCode !== 0) {
+	if (!res?.ok) {
 		return { hasVideo: false, hasAudio: false, durationSec: null }
 	}
 
 	try {
-		const parsed = JSON.parse(stdout) as {
+		const parsed = JSON.parse(res.stdout) as {
 			streams?: Array<{ codec_type?: string }>
 			format?: { duration?: string }
 		}
@@ -238,8 +236,8 @@ async function buildAnimatedWebpWithFallback(
 	}
 
 	const runFfmpeg = async (vf: string, q: number, d: number) => {
-		const proc = Bun.spawn({
-			cmd: [
+		await runCommandWithTimeout(
+			[
 				"ffmpeg",
 				"-loglevel",
 				"quiet",
@@ -259,10 +257,8 @@ async function buildAnimatedWebpWithFallback(
 				"-y",
 				output,
 			],
-			stdout: "ignore",
-			stderr: "ignore",
-		})
-		await proc.exited
+			30_000,
+		)
 	}
 
 	const tiers: Array<{
@@ -343,8 +339,8 @@ async function extractOpusAudioFile(
 			: "aresample=async=1:first_pts=0"
 
 	const runAudioEncode = async (bitrate: string) => {
-		const proc = Bun.spawn({
-			cmd: [
+		const res = await runCommandWithTimeout(
+			[
 				"ffmpeg",
 				"-loglevel",
 				"error",
@@ -376,15 +372,12 @@ async function extractOpusAudioFile(
 				"-y",
 				audioOutput,
 			],
-			stdout: "ignore",
-			stderr: "pipe",
-		})
-		const stderr = await new Response(proc.stderr).text()
-		const exitCode = await proc.exited
-		if (exitCode !== 0) {
+			30_000,
+		)
+		if (!res.ok) {
 			throw new SoundStickerConversionError(
 				"AUDIO_EXTRACT_FAILED",
-				`Failed to extract Ogg/Opus audio: ${stderr.trim() || `exit ${exitCode}`}`,
+				`Failed to extract Ogg/Opus audio: ${res.stderr || `exit ${res.exitCode}`}`,
 			)
 		}
 	}

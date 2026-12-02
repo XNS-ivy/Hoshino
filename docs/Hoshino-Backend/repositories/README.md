@@ -18,6 +18,7 @@ updated: 2026-12-02
 - [[Hoshino-Backend/repositories/momo.repository|MomoTalk Repository (`momo.repository.ts`)]] — Sensei bond ranks, EXP leveling, Memorial Lobby unlocks, and 5-minute interactive dialogue sessions.
 - [[Hoshino-Backend/repositories/message.repository|Message & Chat Repository (`message.repository.ts`)]] — Inbound/outbound message logging, chat threads, unread counts, and contact lists.
 - [[Hoshino-Backend/repositories/interactive.repository|Interactive Message Repository (`interactive.repository.ts`)]] — Native Poll & Event payload storage (`BufferJSON` secrets) and vote/RSVP tallies.
+- [[Hoshino-Backend/repositories/productivity.repository|Productivity Repository (`productivity.repository.ts`)]] — Persistent scheduled reminders (`agent_reminders`), cross-identity AFK mode (`agent_afk`), and per-group notes/FAQs (`agent_group_notes`).
 - [[Hoshino-Backend/repositories/migration.repository|Migration Repository (`migration.repository.ts`)]] — Atomic cross-agent PostgreSQL data transfer (`copy`/`move`, `overwrite`/`merge`).
 
 ## 🧭 Navigation

@@ -8,7 +8,12 @@ import { messageRoutes } from "@routes/messages"
 import { analytics } from "@services/analytics"
 import { crashlytics } from "@services/crashlytics"
 import { databaseMaintenance } from "@services/databaseMaintenance"
-import { logger } from "@utils/logger"
+import { reminderScheduler } from "@services/reminderScheduler"
+import {
+	inferSemanticErrorName,
+	logger,
+	redactSensitiveText,
+} from "@utils/logger"
 import { Elysia } from "elysia"
 
 const requestStartTimes = new WeakMap<Request, number>()
@@ -42,7 +47,7 @@ logger.setBreadcrumbHook((crumb) => {
 	crashlytics.addBreadcrumb(crumb)
 })
 logger.setCrashHook((payload) => {
-	const agentMatch = payload.message.match(/Agent \[([^\]]+)\]/i)
+	const agentMatch = payload.message.match(/(?:Agent\s+)?\[([a-zA-Z0-9_-]+)\]/i)
 	void crashlytics.reportCrash({
 		severity: payload.severity,
 		errorName: payload.errorName,
@@ -53,12 +58,25 @@ logger.setCrashHook((payload) => {
 	})
 })
 
+const allowedCorsOrigins = process.env.CORS_ORIGINS?.split(",")
+	.map((o) => o.trim())
+	.filter(Boolean)
+
 const PORT = Number(process.env.PORT) || 3040
 
 const app = new Elysia()
-	.use(cors())
-	.onRequest(({ request }) => {
+	.use(
+		cors(
+			allowedCorsOrigins && allowedCorsOrigins.length > 0
+				? { origin: allowedCorsOrigins }
+				: undefined,
+		),
+	)
+	.onRequest(({ request, set }) => {
 		requestStartTimes.set(request, performance.now())
+		set.headers["x-content-type-options"] = "nosniff"
+		set.headers["x-frame-options"] = "SAMEORIGIN"
+		set.headers["referrer-policy"] = "no-referrer"
 	})
 	.onAfterResponse(({ request, set }) => {
 		const url = new URL(request.url)
@@ -66,8 +84,7 @@ const app = new Elysia()
 		const startedAt = requestStartTimes.get(request)
 		const durationMs =
 			startedAt !== undefined ? performance.now() - startedAt : undefined
-		const statusCode =
-			typeof set.status === "number" ? set.status : 200
+		const statusCode = typeof set.status === "number" ? set.status : 200
 		const agentMatch = url.pathname.match(/^\/api\/agents\/([^/]+)/)
 		analytics.track({
 			eventName: "api_request",
@@ -82,20 +99,59 @@ const app = new Elysia()
 			},
 		})
 	})
+	.onAfterHandle(({ request, set, response }) => {
+		const statusCode = typeof set.status === "number" ? set.status : 200
+		if (statusCode < 500) return
+		if (!response || typeof response !== "object") return
+		const envelope = response as { success?: unknown; message?: unknown }
+		if (envelope.success !== false) return
+
+		const url = new URL(request.url)
+		if (url.pathname.startsWith("/api/crashlytics")) return
+
+		const safePath = redactSensitiveText(url.pathname)
+		const agentMatch = url.pathname.match(/^\/api\/agents\/([^/]+)/)
+		const rawMsg =
+			typeof envelope.message === "string"
+				? envelope.message
+				: `HTTP ${statusCode} failure at ${safePath}`
+		const cleanMsg = redactSensitiveText(rawMsg)
+		void crashlytics.reportCrash({
+			platform: "http",
+			severity: "error",
+			errorName: inferSemanticErrorName(cleanMsg, safePath),
+			message: cleanMsg,
+			source: `${request.method} ${safePath}`,
+			agentId: agentMatch?.[1] ?? null,
+			metadata: {
+				httpMethod: request.method,
+				httpPath: safePath,
+				statusCode,
+			},
+		})
+	})
 	.onError(({ code, error, request }) => {
 		if (code === "NOT_FOUND") return
 		const err = error instanceof Error ? error : new Error(String(error))
 		const url = new URL(request.url)
+		const safePath = redactSensitiveText(url.pathname)
+		const agentMatch = url.pathname.match(/^\/api\/agents\/([^/]+)/)
 		void crashlytics.reportCrash({
 			platform: "http",
 			severity: code === "VALIDATION" ? "warning" : "error",
-			errorName: err.name || String(code),
-			message: err.message || String(error),
-			stack: err.stack,
-			source: `${request.method} ${url.pathname}`,
+			errorName:
+				err.name && err.name !== "Error"
+					? err.name
+					: code === "VALIDATION"
+						? "ValidationError"
+						: "HttpServerError",
+			message: redactSensitiveText(err.message || String(error)),
+			stack: err.stack ? redactSensitiveText(err.stack) : undefined,
+			source: `${request.method} ${safePath}`,
+			agentId: agentMatch?.[1] ?? null,
 			metadata: {
 				httpMethod: request.method,
-				httpPath: url.pathname,
+				httpPath: safePath,
 				elysiaCode: String(code),
 			},
 		})
@@ -110,6 +166,8 @@ const app = new Elysia()
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
 	process.on(signal, () => {
+		reminderScheduler.stop()
+		databaseMaintenance.stop()
 		void analytics.flush().finally(() => {
 			process.exit(0)
 		})
@@ -124,8 +182,9 @@ socketManager
 			"/index.ts",
 			`Hoshino Backend running at http://${app.server?.hostname}:${app.server?.port}`,
 		)
-		// Start automated database pruning loop
+		// Start automated database pruning and reminder delivery loops
 		databaseMaintenance.start()
+		reminderScheduler.start()
 		await socketManager.bootAllAgents()
 	})
 	.catch((err) => {

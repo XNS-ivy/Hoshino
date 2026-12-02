@@ -1,6 +1,11 @@
 import os from "node:os"
 import { agentRepository } from "@repositories/agent.repository"
 import { sql } from "@utils/db"
+import {
+	cleanLoggerStackFrames,
+	inferSemanticErrorName,
+	redactSensitiveText,
+} from "@utils/logger"
 
 export type CrashPlatform =
 	| "backend"
@@ -82,6 +87,7 @@ class CrashlyticsService {
 	private static instance: CrashlyticsService
 	private breadcrumbs: CrashBreadcrumb[] = []
 	private isReporting = false
+	private legacyMigrated = false
 
 	private constructor() {}
 
@@ -182,6 +188,43 @@ class CrashlyticsService {
 	}
 
 	/**
+	 * Upgrades legacy generic "LoggedError" rows into semantic error names once per boot.
+	 */
+	private async migrateLegacyLoggedErrors(): Promise<void> {
+		if (this.legacyMigrated) return
+		this.legacyMigrated = true
+		try {
+			const legacyIssues = await sql`
+				SELECT id, message, source
+				FROM public.crash_issues
+				WHERE error_name IN ('LoggedError', 'Error')
+				LIMIT 200
+			`
+			for (const row of legacyIssues) {
+				const issueId = Number(row.id)
+				const nextName = inferSemanticErrorName(
+					String(row.message || ""),
+					String(row.source || ""),
+				).slice(0, 255)
+				if (nextName && nextName !== "LoggedError" && nextName !== "Error") {
+					await sql`
+						UPDATE public.crash_issues
+						SET error_name = ${nextName}
+						WHERE id = ${issueId}
+					`
+					await sql`
+						UPDATE public.crash_events
+						SET error_name = ${nextName}
+						WHERE issue_id = ${issueId} AND error_name IN ('LoggedError', 'Error')
+					`
+				}
+			}
+		} catch {
+			// Best-effort non-blocking normalization
+		}
+	}
+
+	/**
 	 * Records a crash issue + event into PostgreSQL with deterministic deduplication.
 	 */
 	public async reportCrash(
@@ -193,13 +236,24 @@ class CrashlyticsService {
 
 		try {
 			await agentRepository.initDatabase()
+			void this.migrateLegacyLoggedErrors()
 
 			const source = (input.source || "unknown").slice(0, 255)
 			const platform = input.platform || this.inferPlatform(source)
 			const severity: CrashSeverity = input.severity || "error"
-			const errorName = (input.errorName || "Error").slice(0, 255)
-			const message = (input.message || "Unknown error").slice(0, 4000)
-			const stack = input.stack ? input.stack.slice(0, 12000) : null
+			const message = redactSensitiveText(
+				input.message || "Unknown error",
+			).slice(0, 4000)
+			const rawName = (input.errorName || "").trim()
+			const resolvedName =
+				!rawName || rawName === "LoggedError" || rawName === "Error"
+					? inferSemanticErrorName(message, source)
+					: rawName
+			const errorName = resolvedName.slice(0, 255)
+			const cleanedStack = cleanLoggerStackFrames(input.stack)
+			const stack = cleanedStack
+				? redactSensitiveText(cleanedStack).slice(0, 12000)
+				: null
 			const agentId = input.agentId || null
 
 			const fingerprint = this.computeFingerprint(
@@ -253,6 +307,7 @@ class CrashlyticsService {
 						ELSE public.crash_issues.resolved_at
 					END,
 					sample_stack = COALESCE(EXCLUDED.sample_stack, public.crash_issues.sample_stack),
+					error_name = EXCLUDED.error_name,
 					sample_metadata = EXCLUDED.sample_metadata,
 					agent_id = COALESCE(EXCLUDED.agent_id, public.crash_issues.agent_id)
 				RETURNING id
@@ -300,6 +355,7 @@ class CrashlyticsService {
 	 */
 	public async getSummary(): Promise<CrashlyticsSummary> {
 		await agentRepository.initDatabase()
+		await this.migrateLegacyLoggedErrors()
 
 		const [
 			issueCountsRows,
@@ -382,8 +438,10 @@ class CrashlyticsService {
 		limit?: number
 	}): Promise<CrashIssueRecord[]> {
 		await agentRepository.initDatabase()
+		await this.migrateLegacyLoggedErrors()
 
-		const status = filters.status && filters.status !== "all" ? filters.status : null
+		const status =
+			filters.status && filters.status !== "all" ? filters.status : null
 		const platform =
 			filters.platform && filters.platform !== "all" ? filters.platform : null
 		const severity =

@@ -28,6 +28,27 @@ export async function handleGroupsUpdate(
 }
 
 /**
+ * Renders a group welcome/goodbye announcement template replacing `{user}`, `{group}`, and `{count}` variables cleanly.
+ */
+export function renderGroupAnnouncementTemplate(
+	template: string | null | undefined,
+	params: {
+		mentionTags: string
+		groupName: string
+		memberCount: number
+		defaultText: string
+	},
+): string {
+	const raw = template?.trim()
+	if (!raw) return params.defaultText
+
+	return raw
+		.replace(/\{user\}/gi, params.mentionTags)
+		.replace(/\{group\}/gi, params.groupName)
+		.replace(/\{count\}/gi, String(params.memberCount))
+}
+
+/**
  * Sends welcome message to newly joined participants.
  */
 async function sendWelcomeMessage(
@@ -35,6 +56,7 @@ async function sendWelcomeMessage(
 	groupId: string,
 	participants: (string | { id: string })[],
 	groupCache: NodeCache<unknown>,
+	customTemplate?: string | null,
 ): Promise<void> {
 	const mentions = participants.map((p) => {
 		const pJid = typeof p === "string" ? p : p.id
@@ -43,7 +65,14 @@ async function sendWelcomeMessage(
 
 	const groupMeta = groupCache.get(groupId) as GroupMetadata | undefined
 	const groupName = groupMeta?.subject || "kami"
-	const welcomeText = `👋 Selamat datang @${mentions.map((m) => m.split("@")[0]).join(", @")} di grup *${groupName}*!`
+	const mentionTags = `@${mentions.map((m) => m.split("@")[0]).join(", @")}`
+	const defaultText = `👋 Selamat datang ${mentionTags} di grup *${groupName}*!`
+	const welcomeText = renderGroupAnnouncementTemplate(customTemplate, {
+		mentionTags,
+		groupName,
+		memberCount: groupMeta?.participants?.length ?? mentions.length,
+		defaultText,
+	})
 
 	await sock.sendMessage(groupId, {
 		text: welcomeText,
@@ -58,13 +87,24 @@ async function sendGoodbyeMessage(
 	sock: WASocket,
 	groupId: string,
 	participants: (string | { id: string })[],
+	groupCache: NodeCache<unknown>,
+	customTemplate?: string | null,
 ): Promise<void> {
 	const mentions = participants.map((p) => {
 		const pJid = typeof p === "string" ? p : p.id
 		return commandRepository.normalizeJid(pJid)
 	})
 
-	const goodbyeText = `👋 Selamat tinggal @${mentions.map((m) => m.split("@")[0]).join(", @")}!`
+	const groupMeta = groupCache.get(groupId) as GroupMetadata | undefined
+	const groupName = groupMeta?.subject || "grup"
+	const mentionTags = `@${mentions.map((m) => m.split("@")[0]).join(", @")}`
+	const defaultText = `👋 Selamat tinggal ${mentionTags}!`
+	const goodbyeText = renderGroupAnnouncementTemplate(customTemplate, {
+		mentionTags,
+		groupName,
+		memberCount: groupMeta?.participants?.length ?? 0,
+		defaultText,
+	})
 
 	await sock.sendMessage(groupId, {
 		text: goodbyeText,
@@ -129,12 +169,24 @@ export async function handleGroupParticipantsUpdate(
 		if (!groupSettings.botEnabled) return
 
 		if (action === "add" && groupSettings.welcomeEnabled) {
-			await sendWelcomeMessage(sock, id, participants, groupCache)
+			await sendWelcomeMessage(
+				sock,
+				id,
+				participants,
+				groupCache,
+				groupSettings.welcomeTemplate,
+			)
 			return
 		}
 
 		if (action === "remove" && groupSettings.goodbyeEnabled) {
-			await sendGoodbyeMessage(sock, id, participants)
+			await sendGoodbyeMessage(
+				sock,
+				id,
+				participants,
+				groupCache,
+				groupSettings.goodbyeTemplate,
+			)
 		}
 	} catch (err) {
 		logger.error(
