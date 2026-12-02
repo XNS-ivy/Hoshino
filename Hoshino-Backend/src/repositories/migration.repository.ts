@@ -379,11 +379,13 @@ export class MigrationRepository {
 					WITH ins AS (
 						INSERT INTO public.agent_group_settings (
 							agent_id, jid, bot_enabled, welcome_enabled, goodbye_enabled,
+							anti_link_enabled, anti_viewonce_enabled,
 							custom_prefix, cooldown_enabled, cooldown_window_minutes,
 							cooldown_quota, updated_at
 						)
 						SELECT
 							${targetAgentId}, jid, bot_enabled, welcome_enabled, goodbye_enabled,
+							anti_link_enabled, anti_viewonce_enabled,
 							custom_prefix, cooldown_enabled, cooldown_window_minutes,
 							cooldown_quota, updated_at
 						FROM public.agent_group_settings

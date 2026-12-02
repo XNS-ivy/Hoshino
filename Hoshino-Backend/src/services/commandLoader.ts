@@ -2,8 +2,15 @@ import fs from "node:fs/promises"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 import type { CommandContext, ICommand } from "@customTypes/command"
+import {
+	extractMessageText,
+	handleGroupModeration,
+} from "@modules/baileys/utils/groupModeration"
+import {
+	type AgentDbRecord,
+	agentRepository,
+} from "@repositories/agent.repository"
 import { commandRepository } from "@repositories/command.repository"
-import { agentRepository, type AgentDbRecord } from "@repositories/agent.repository"
 import { analytics } from "@services/analytics"
 import { logger } from "@utils/logger"
 import type { WAMessage, WASocket } from "baileys"
@@ -318,25 +325,32 @@ export class CommandLoader {
 			return
 		}
 
-		// Layer 1: Check Group Settings & Bot Listening Status
+		// Layer 1: Check Group Settings & Passive Group Moderation (Anti-Link & Anti-ViewOnce)
 		const groupSettings = isGroup
 			? await commandRepository.getGroupSettings(agentId, jid)
 			: null
 
-		// Extract Body Text (unwrapping ephemeral & viewonce containers)
+		if (isGroup && groupSettings?.botEnabled) {
+			const { deletedForAntiLink } = await handleGroupModeration({
+				agentId,
+				sock,
+				rawMsg,
+				jid,
+				senderJid,
+				groupSettings,
+			})
+			if (deletedForAntiLink) return
+		}
+
+		// Extract Body Text (unwrapping ephemeral, viewonce & document containers)
 		const rawContent =
 			m.ephemeralMessage?.message ||
 			m.viewOnceMessage?.message ||
 			m.viewOnceMessageV2?.message ||
+			m.viewOnceMessageV2Extension?.message ||
 			m
 
-		let body = (
-			rawContent.conversation ||
-			rawContent.extendedTextMessage?.text ||
-			rawContent.imageMessage?.caption ||
-			rawContent.videoMessage?.caption ||
-			""
-		).trim()
+		let body = extractMessageText(m)
 
 		if (!body) return
 

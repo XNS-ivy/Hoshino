@@ -1,11 +1,11 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
-import { commandRepository } from "@repositories/command.repository"
 import {
-	findGroupParticipant,
-	getParticipantIdentities,
-	resolveUserIdentities,
-	setCachedGroupMetadata,
-} from "@services/contextBuilder"
+	extractTargetJidsFromContext,
+	resolveBotIdentities,
+	resolveGroupTarget,
+	updateParticipantWithFallback,
+} from "@modules/baileys/utils/groupHelper"
+import { commandRepository } from "@repositories/command.repository"
 
 const command: ICommand = {
 	name: ["kick"],
@@ -17,28 +17,8 @@ const command: ICommand = {
 	botAdminRequired: true,
 	textOnly: true,
 	execute: async (args: string[], ctx: CommandContext) => {
-		const mentions = (await ctx.getMentions()).filter(Boolean)
-		const quoted = await ctx.getQuotedMessage()
-		let targetJid = mentions.length > 0 ? mentions[0] : null
-
-		if (!targetJid && args.length > 0) {
-			for (const arg of args) {
-				const cleanDigits = arg.replace(/[^0-9]/g, "")
-				if (cleanDigits.length >= 6 && cleanDigits.length <= 16) {
-					const candidate = commandRepository.normalizeJid(
-						arg.includes("@") ? arg : cleanDigits,
-					)
-					if (candidate && !candidate.endsWith("@g.us")) {
-						targetJid = candidate
-						break
-					}
-				}
-			}
-		}
-
-		if (!targetJid && quoted?.senderJid) {
-			targetJid = commandRepository.normalizeJid(quoted.senderJid)
-		}
+		const targets = await extractTargetJidsFromContext(ctx, args)
+		const targetJid = targets[0]
 
 		if (!targetJid) {
 			await ctx.reply(
@@ -47,104 +27,51 @@ const command: ICommand = {
 			return
 		}
 
-		let groupMeta = await ctx.getGroupMetadata()
-		const credsMe = ctx.sock.authState?.creds?.me
-		const targetDigits = targetJid.split("@")[0]?.replace(/[^0-9]/g, "") || ""
-		const initialCandidates = [
+		const initialMeta = await ctx.getGroupMetadata()
+		const resolved = await resolveGroupTarget(
+			ctx.sock,
+			ctx.jid,
 			targetJid,
-			...(targetDigits.length >= 6
-				? [`${targetDigits}@lid`, `${targetDigits}@s.whatsapp.net`]
-				: []),
-		]
-
-		let targetIdentities = await resolveUserIdentities(
+			initialMeta,
+		)
+		const botIdentities = await resolveBotIdentities(
 			ctx.sock,
-			initialCandidates,
-			groupMeta,
-			true,
-		)
-		let matchedParticipant = findGroupParticipant(
-			groupMeta?.participants,
-			targetIdentities,
+			resolved.groupMeta,
 		)
 
-		// If participant not found in cached group metadata, fetch fresh group metadata
-		if (!matchedParticipant) {
-			try {
-				const freshMeta = await ctx.sock.groupMetadata(ctx.jid)
-				if (freshMeta) {
-					setCachedGroupMetadata(ctx.jid, freshMeta, ctx.sock)
-					groupMeta = freshMeta
-					targetIdentities = await resolveUserIdentities(
-						ctx.sock,
-						initialCandidates,
-						groupMeta,
-						true,
-					)
-					matchedParticipant = findGroupParticipant(
-						groupMeta.participants,
-						targetIdentities,
-					)
-				}
-			} catch {}
-		}
-
-		if (matchedParticipant) {
-			for (const pid of getParticipantIdentities(matchedParticipant)) {
-				if (!targetIdentities.includes(pid)) {
-					targetIdentities.push(pid)
-				}
-			}
-		}
-
-		const botIdentities = await resolveUserIdentities(
-			ctx.sock,
-			[ctx.sock.user?.id, ctx.sock.user?.lid, credsMe?.id, credsMe?.lid],
-			groupMeta,
-			true,
-		)
-
-		if (targetIdentities.some((id) => botIdentities.includes(id))) {
+		if (resolved.targetIdentities.some((id) => botIdentities.includes(id))) {
 			await ctx.reply("❌ Bot cannot kick itself!")
 			return
 		}
 
 		const isTargetOwner = await commandRepository.isOwner(
 			ctx.agentId,
-			targetIdentities,
+			resolved.targetIdentities,
 		)
 		if (isTargetOwner) {
 			await ctx.reply("❌ Cannot kick Bot Owner!")
 			return
 		}
 
-		const removeJid = matchedParticipant?.id
-			? commandRepository.normalizeJid(matchedParticipant.id)
-			: targetIdentities.find((id) => id.endsWith("@lid")) || targetJid
+		const result = await updateParticipantWithFallback(
+			ctx.sock,
+			ctx.jid,
+			resolved.preferredJid,
+			resolved.targetIdentities,
+			"remove",
+		)
 
-		try {
-			await ctx.sock.groupParticipantsUpdate(ctx.jid, [removeJid], "remove")
+		if (result.ok) {
 			await ctx.reply({
-				text: `✅ Successfully kicked *@${removeJid.split("@")[0]}* from group.`,
-				mentions: [removeJid],
+				text: `✅ Successfully kicked *@${result.usedJid.split("@")[0]}* from group.`,
+				mentions: [result.usedJid],
 			})
-		} catch (error) {
-			// Fallback: if removeJid used @s.whatsapp.net and failed, try @lid (or vice versa)
-			const altJid = removeJid.endsWith("@lid")
-				? targetIdentities.find((id) => id.endsWith("@s.whatsapp.net"))
-				: targetIdentities.find((id) => id.endsWith("@lid"))
-			if (altJid && altJid !== removeJid) {
-				try {
-					await ctx.sock.groupParticipantsUpdate(ctx.jid, [altJid], "remove")
-					await ctx.reply({
-						text: `✅ Successfully kicked *@${altJid.split("@")[0]}* from group.`,
-						mentions: [altJid],
-					})
-					return
-				} catch {}
-			}
-			await ctx.reply(`❌ Failed to kick user: ${error}`)
+			return
 		}
+
+		await ctx.reply(
+			`❌ Failed to kick user (${result.error || `status ${result.status}`}).`,
+		)
 	},
 }
 

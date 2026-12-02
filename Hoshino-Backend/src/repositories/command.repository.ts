@@ -7,6 +7,8 @@ export interface GroupSettings {
 	botEnabled: boolean
 	welcomeEnabled: boolean
 	goodbyeEnabled: boolean
+	antiLinkEnabled?: boolean
+	antiViewOnceEnabled?: boolean
 	customPrefix?: string | null
 	cooldownEnabled?: boolean
 	cooldownWindowMinutes?: number | null
@@ -376,6 +378,8 @@ export class CommandRepository {
 				bot_enabled as "botEnabled", 
 				welcome_enabled as "welcomeEnabled", 
 				goodbye_enabled as "goodbyeEnabled", 
+				COALESCE(anti_link_enabled, false) as "antiLinkEnabled",
+				COALESCE(anti_viewonce_enabled, false) as "antiViewOnceEnabled",
 				custom_prefix as "customPrefix",
 				COALESCE(cooldown_enabled, true) as "cooldownEnabled",
 				cooldown_window_minutes as "cooldownWindowMinutes",
@@ -390,6 +394,8 @@ export class CommandRepository {
 				botEnabled: false,
 				welcomeEnabled: false,
 				goodbyeEnabled: false,
+				antiLinkEnabled: false,
+				antiViewOnceEnabled: false,
 				customPrefix: null,
 				cooldownEnabled: true,
 				cooldownWindowMinutes: null,
@@ -418,6 +424,8 @@ export class CommandRepository {
 				COALESCE(s.bot_enabled, false) as "botEnabled",
 				COALESCE(s.welcome_enabled, false) as "welcomeEnabled",
 				COALESCE(s.goodbye_enabled, false) as "goodbyeEnabled",
+				COALESCE(s.anti_link_enabled, false) as "antiLinkEnabled",
+				COALESCE(s.anti_viewonce_enabled, false) as "antiViewOnceEnabled",
 				s.custom_prefix as "customPrefix",
 				COALESCE(s.cooldown_enabled, true) as "cooldownEnabled",
 				s.cooldown_window_minutes as "cooldownWindowMinutes",
@@ -447,6 +455,10 @@ export class CommandRepository {
 		const botEnabled = settings.botEnabled ?? current.botEnabled
 		const welcomeEnabled = settings.welcomeEnabled ?? current.welcomeEnabled
 		const goodbyeEnabled = settings.goodbyeEnabled ?? current.goodbyeEnabled
+		const antiLinkEnabled =
+			settings.antiLinkEnabled ?? (current.antiLinkEnabled ?? false)
+		const antiViewOnceEnabled =
+			settings.antiViewOnceEnabled ?? (current.antiViewOnceEnabled ?? false)
 		const customPrefix =
 			settings.customPrefix !== undefined
 				? settings.customPrefix
@@ -466,11 +478,13 @@ export class CommandRepository {
 
 		await sql`
 			INSERT INTO public.agent_group_settings (
-				agent_id, jid, bot_enabled, welcome_enabled, goodbye_enabled, custom_prefix,
+				agent_id, jid, bot_enabled, welcome_enabled, goodbye_enabled,
+				anti_link_enabled, anti_viewonce_enabled, custom_prefix,
 				cooldown_enabled, cooldown_window_minutes, cooldown_quota, updated_at
 			)
 			VALUES (
-				${agentId}, ${groupJid}, ${botEnabled}, ${welcomeEnabled}, ${goodbyeEnabled}, ${customPrefix},
+				${agentId}, ${groupJid}, ${botEnabled}, ${welcomeEnabled}, ${goodbyeEnabled},
+				${antiLinkEnabled}, ${antiViewOnceEnabled}, ${customPrefix},
 				${cooldownEnabled}, ${cooldownWindowMinutes ?? null}, ${cooldownQuota ?? null}, CURRENT_TIMESTAMP
 			)
 			ON CONFLICT (agent_id, jid)
@@ -478,6 +492,8 @@ export class CommandRepository {
 				bot_enabled = EXCLUDED.bot_enabled,
 				welcome_enabled = EXCLUDED.welcome_enabled,
 				goodbye_enabled = EXCLUDED.goodbye_enabled,
+				anti_link_enabled = EXCLUDED.anti_link_enabled,
+				anti_viewonce_enabled = EXCLUDED.anti_viewonce_enabled,
 				custom_prefix = EXCLUDED.custom_prefix,
 				cooldown_enabled = EXCLUDED.cooldown_enabled,
 				cooldown_window_minutes = EXCLUDED.cooldown_window_minutes,
@@ -491,6 +507,8 @@ export class CommandRepository {
 			botEnabled,
 			welcomeEnabled,
 			goodbyeEnabled,
+			antiLinkEnabled,
+			antiViewOnceEnabled,
 			customPrefix,
 			cooldownEnabled,
 			cooldownWindowMinutes,

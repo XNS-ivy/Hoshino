@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, group, moderation]
 aliases: [kick command]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 🥾 `kick` (`kick.ts`)
@@ -9,7 +9,7 @@ updated: 2026-12-01
 **Source Code**: [Hoshino-Backend/src/commands/group/kick.ts](../../../../Hoshino-Backend/src/commands/group/kick.ts)
 
 > [!NOTE]
-> Removes a target member from the current WhatsApp group, resolving `@lid`/`@s.whatsapp.net` mismatches with fresh group metadata fallback and retry swap on failure.
+> Removes a target member from the current WhatsApp group using shared `@lid`/`@s.whatsapp.net` resolution and retry helpers from [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper.ts]].
 
 ## 📋 Command Metadata (`ICommand`)
 - **Triggers**: `kick`
@@ -18,8 +18,7 @@ updated: 2026-12-01
 - **Usage**: `kick @user`, `kick (replying to message)`
 
 ## ⚙️ Execution Logic & Guards
-1. Extracts target from `ctx.getMentions()`, 6-16 digit arg, or `quoted.senderJid`.
-2. Expands identities via `resolveUserIdentities()` and `findGroupParticipant()` (fetching fresh `sock.groupMetadata(ctx.jid)` if not found in cache).
-3. Refuses to kick the bot itself or any Bot Owner (`commandRepository.isOwner()`).
-4. Chooses `removeJid = matchedParticipant.id` (preferring `@lid` if unmatched), runs `sock.groupParticipantsUpdate(ctx.jid, [removeJid], "remove")`, and automatically retries with alternate `@s.whatsapp.net`/`@lid` identity if the first call throws.
-- **Dependencies**: [[Hoshino-Backend/repositories/command.repository|commandRepository]], [[Hoshino-Backend/services/contextBuilder|contextBuilder]]
+1. Extracts target via `extractTargetJidsFromContext()` and resolves participant identities via `resolveGroupTarget()`.
+2. Refuses to kick the bot itself (`resolveBotIdentities()`) or any Bot Owner (`commandRepository.isOwner()`).
+3. Executes `updateParticipantWithFallback(..., "remove")`, reporting result or alternate-JID failure clearly.
+- **Dependencies**: [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper.ts]], [[Hoshino-Backend/repositories/command.repository|commandRepository]]

@@ -286,6 +286,8 @@ export const AgentSettingsModal: React.FC<AgentSettingsModalProps> = ({
 			botEnabled?: boolean
 			welcomeEnabled?: boolean
 			goodbyeEnabled?: boolean
+			antiLinkEnabled?: boolean
+			antiViewOnceEnabled?: boolean
 			customPrefix?: string | null
 			cooldownEnabled?: boolean
 			cooldownWindowMinutes?: number | null

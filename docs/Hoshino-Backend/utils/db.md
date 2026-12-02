@@ -35,7 +35,7 @@ Executed idempotently by [[Hoshino-Backend/modules/baileys/socket|socketManager.
 2. **Core Agent & Messaging Tables (`public`)**:
    - `public.agents`, `public.chats`, `public.messages`
    - `public.agent_owners`, `public.agent_blacklists`, `public.agent_autodeletes`
-   - `public.agent_group_settings`, `public.agent_command_toggles`, `public.agent_group_commands`
+   - `public.agent_group_settings` (includes `bot_enabled`, `welcome_enabled`, `goodbye_enabled`, `anti_link_enabled`, `anti_viewonce_enabled`, `custom_prefix`, `cooldown_enabled`, `cooldown_window_minutes`, `cooldown_quota`), `public.agent_command_toggles`, `public.agent_group_commands`
 3. **Blue Archive Game Tables (`public`)**:
    - `public.sensei_profiles` (`pyroxenes`, `credits`, `spark_points`, `total_pulls`, `raid_tickets`, `bounty_tickets`, `pvp_wins`, `pvp_losses`, `squad_strikers`, `squad_specials`)
    - `public.sensei_students` (`level`, `exp`, `ex_skill_level`, `normal_skill_level`, `passive_skill_level`, `sub_skill_level`, `equip_slot1_tier`, `equip_slot2_tier`, `equip_slot3_tier`, `weapon_star`)

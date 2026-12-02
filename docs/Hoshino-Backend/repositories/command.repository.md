@@ -48,9 +48,9 @@ updated: 2026-12-01
 
 
 ### 5. Group Settings (`public.agent_group_settings`)
-- `getGroupSettings(agentId, groupJid): Promise<GroupSettings>`: Retrieves `botEnabled`, `welcomeEnabled`, `goodbyeEnabled`, `customPrefix`, and per-group anti-spam cooldown overrides (`cooldownEnabled`, `cooldownWindowMinutes`, `cooldownQuota`).
-- `getAllGroupSettings(agentId): Promise<GroupSettings[]>`: Retrieves settings for all known group chats (union of chats, settings, and group command overrides) along with `customizedCommandsCount` and per-group cooldown overrides.
-- `updateGroupSettings(agentId, groupJid, settings): Promise<GroupSettings>`: Upserts group settings (including optional `cooldownEnabled`, `cooldownWindowMinutes`, and `cooldownQuota`; passing `null` clears overrides back to agent defaults).
+- `getGroupSettings(agentId, groupJid): Promise<GroupSettings>`: Retrieves `botEnabled`, `welcomeEnabled`, `goodbyeEnabled`, `antiLinkEnabled`, `antiViewOnceEnabled`, `customPrefix`, and per-group anti-spam cooldown overrides (`cooldownEnabled`, `cooldownWindowMinutes`, `cooldownQuota`).
+- `getAllGroupSettings(agentId): Promise<GroupSettings[]>`: Retrieves settings for all known group chats (union of chats, settings, and group command overrides) along with `customizedCommandsCount`, passive moderation flags (`antiLinkEnabled`, `antiViewOnceEnabled`), and per-group cooldown overrides.
+- `updateGroupSettings(agentId, groupJid, settings): Promise<GroupSettings>`: Upserts group settings (including optional `antiLinkEnabled`, `antiViewOnceEnabled`, `cooldownEnabled`, `cooldownWindowMinutes`, and `cooldownQuota`; passing `null` clears overrides back to agent defaults).
 
 ### 6. Command Toggles Matrix & Group Policies
 - `isCommandEnabledGlobally(agentId, commandName: string | string[]): Promise<boolean>`: Checks global enabled status across command primary name and all aliases (returns `false` if any alias is disabled; default: true).

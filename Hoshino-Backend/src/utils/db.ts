@@ -169,6 +169,8 @@ export async function initAuthDatabase(): Promise<void> {
 				bot_enabled BOOLEAN DEFAULT true,
 				welcome_enabled BOOLEAN DEFAULT false,
 				goodbye_enabled BOOLEAN DEFAULT false,
+				anti_link_enabled BOOLEAN DEFAULT false,
+				anti_viewonce_enabled BOOLEAN DEFAULT false,
 				custom_prefix VARCHAR(10),
 				cooldown_enabled BOOLEAN DEFAULT true,
 				cooldown_window_minutes INT,
@@ -180,6 +182,8 @@ export async function initAuthDatabase(): Promise<void> {
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS cooldown_enabled BOOLEAN DEFAULT true;`
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS cooldown_window_minutes INT;`
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS cooldown_quota INT;`
+		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS anti_link_enabled BOOLEAN DEFAULT false;`
+		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS anti_viewonce_enabled BOOLEAN DEFAULT false;`
 
 		// 13. Create public.agent_command_toggles table
 		await sql`

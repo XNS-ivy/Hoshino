@@ -1,0 +1,35 @@
+---
+tags: [memory, backend, baileys, utils, viewonce]
+aliases: [ViewOnceHelper, viewOnceHelper.ts, unwrapViewOnceContainer, revealViewOnceMedia]
+updated: 2026-12-02
+---
+
+# 🔓 Baileys ViewOnce Helper (`viewOnceHelper.ts`)
+
+**Source Code**: [Hoshino-Backend/src/modules/baileys/utils/viewOnceHelper.ts](../../../../../Hoshino-Backend/src/modules/baileys/utils/viewOnceHelper.ts)
+
+> [!NOTE]
+> Shared ViewOnce unwrapping, media stream download, and forwarding utility consumed cleanly by both the manual [[Hoshino-Backend/commands/utility/viewonce|viewonce command]] (`strictViewOnceOnly: false`) and passive group [[Hoshino-Backend/modules/baileys/utils/groupModeration|Anti-ViewOnce moderation]] (`strictViewOnceOnly: true`).
+
+---
+
+## 🔗 Dependencies
+- **External**: `baileys` (`downloadMediaMessage`, `proto`, `WAMessage`, `WASocket`)
+- **Consumers**: [[Hoshino-Backend/commands/utility/viewonce|viewonce.ts]], [[Hoshino-Backend/modules/baileys/utils/groupModeration|groupModeration.ts]]
+
+---
+
+## 📦 Interfaces
+- **`UnwrappedViewOnceMedia`**: `{ hasExplicitViewOnceWrapperOrFlag: boolean; innerMessage: Record<string, unknown>; imageMsg?: Record<string, unknown>; videoMsg?: Record<string, unknown>; audioMsg?: Record<string, unknown> }`
+- **`RevealViewOnceOptions`**: `{ sock, chatJid, sourceKey, rawMessageObj, quotedMsg?, quotedCaption?, strictViewOnceOnly, headerPrefix?, fallbackCaption?, mentions? }`
+
+---
+
+## 🔧 Functions
+
+### `unwrapViewOnceContainer(rawMessageObj): UnwrappedViewOnceMedia | null`
+Unwraps outer `ephemeralMessage` first, then `viewOnceMessage`, `viewOnceMessageV2`, and `viewOnceMessageV2Extension`, returning extracted `imageMessage`, `videoMessage`, and `audioMessage` objects plus `hasExplicitViewOnceWrapperOrFlag`.
+
+### `revealViewOnceMedia(options: RevealViewOnceOptions): Promise<boolean>`
+- Guards against non-media payloads and rejects ordinary non-ViewOnce media when `strictViewOnceOnly: true`.
+- Reconstructs a synthetic `WAMessage` around the unwrapped `innerMessage`, downloads bytes via `downloadMediaMessage()` (with `sock.updateMediaMessage` reupload fallback), and re-sends unlocked `image`, `video`, or `audio` (`ptt` preserved) cleanly to `chatJid`.
