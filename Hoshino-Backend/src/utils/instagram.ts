@@ -106,6 +106,74 @@ function deduplicateMediaItems(
 	return out
 }
 
+interface YtdlpFormatEntry {
+	url?: string
+	ext?: string
+	vcodec?: string
+	acodec?: string
+}
+
+export interface YtdlpMediaNode {
+	url?: string
+	ext?: string
+	formats?: YtdlpFormatEntry[]
+	requested_formats?: YtdlpFormatEntry[]
+}
+
+/**
+ * Resolves a playable progressive MP4/image URL from a yt-dlp item when top-level `.url` is omitted for DASH streams.
+ */
+export function pickYtdlpEntryUrl(node: YtdlpMediaNode): {
+	url: string
+	kind: "image" | "video"
+} | null {
+	if (node.url) {
+		const kind =
+			node.ext === "mp4" || inferMediaKindFromUrl(node.url) === "video"
+				? "video"
+				: "image"
+		return { url: node.url, kind }
+	}
+
+	const formats = node.formats || []
+	// Prefer muxed/progressive MP4 candidates (exclude audio-only DASH tracks and video-only streams where both audio+video exist)
+	const progressiveMp4 = [...formats]
+		.reverse()
+		.find(
+			(f) =>
+				Boolean(f.url) &&
+				f.ext === "mp4" &&
+				f.vcodec !== "none" &&
+				(f.acodec === undefined || f.acodec !== "none"),
+		)
+	if (progressiveMp4?.url) {
+		return { url: progressiveMp4.url, kind: "video" }
+	}
+
+	const videoRequested = node.requested_formats?.find(
+		(f) => Boolean(f.url) && f.vcodec !== "none",
+	)
+	if (videoRequested?.url) {
+		return { url: videoRequested.url, kind: "video" }
+	}
+
+	const anyFallback = [...formats]
+		.reverse()
+		.find((f) => Boolean(f.url) && f.vcodec !== "none")
+	if (anyFallback?.url) {
+		return {
+			url: anyFallback.url,
+			kind:
+				anyFallback.ext === "mp4" ||
+				inferMediaKindFromUrl(anyFallback.url) === "video"
+					? "video"
+					: "image",
+		}
+	}
+
+	return null
+}
+
 /**
  * Extracts public Instagram (Posts, Reels, Carousels) or Threads media URLs cleanly.
  */
@@ -256,16 +324,20 @@ export async function extractInstagramOrThreadsMedia(
 				youtubedl(cleanUrl, {
 					dumpSingleJson: true,
 					noWarnings: true,
+					format: "b[ext=mp4]/b",
 				}) as Promise<Record<string, unknown>>,
 				25_000,
 				"yt-dlp Instagram extraction timed out after 25s",
 				"DownloaderError",
 			)) as {
 				url?: string
+				ext?: string
 				title?: string
 				uploader?: string
 				description?: string
-				entries?: Array<{ url?: string; ext?: string }>
+				formats?: YtdlpFormatEntry[]
+				requested_formats?: YtdlpFormatEntry[]
+				entries?: YtdlpMediaNode[]
 			}
 
 			if (ytdlInfo.description || ytdlInfo.title) {
@@ -276,22 +348,12 @@ export async function extractInstagramOrThreadsMedia(
 			}
 			if (Array.isArray(ytdlInfo.entries) && ytdlInfo.entries.length > 0) {
 				for (const entry of ytdlInfo.entries) {
-					if (entry.url) {
-						collected.push({
-							kind:
-								entry.ext === "mp4" ||
-								inferMediaKindFromUrl(entry.url) === "video"
-									? "video"
-									: "image",
-							url: entry.url,
-						})
-					}
+					const picked = pickYtdlpEntryUrl(entry)
+					if (picked) collected.push(picked)
 				}
-			} else if (ytdlInfo.url) {
-				collected.push({
-					kind: inferMediaKindFromUrl(ytdlInfo.url),
-					url: ytdlInfo.url,
-				})
+			} else {
+				const picked = pickYtdlpEntryUrl(ytdlInfo)
+				if (picked) collected.push(picked)
 			}
 		} catch (err) {
 			logger.warn(

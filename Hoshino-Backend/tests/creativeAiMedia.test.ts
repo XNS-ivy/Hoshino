@@ -3,6 +3,7 @@ import { buildGeminiUserParts } from "../src/utils/ai"
 import {
 	isThreadsUrl,
 	isValidInstagramOrThreadsUrl,
+	pickYtdlpEntryUrl,
 } from "../src/utils/instagram"
 import {
 	escapeXml,
@@ -39,6 +40,28 @@ describe("TASK-014 Downloader, Gemini Multimodal & Creative Stickers", () => {
 		expect(isThreadsUrl("https://www.threads.net/@foo/post/bar")).toBe(true)
 		expect(isThreadsUrl("https://www.threads.com/@foo/post/bar")).toBe(true)
 		expect(isThreadsUrl("https://www.instagram.com/reel/xyz")).toBe(false)
+
+		const dashPicked = pickYtdlpEntryUrl({
+			formats: [
+				{
+					url: "https://cdn.example.com/audio.m4a",
+					ext: "m4a",
+					vcodec: "none",
+					acodec: "mp4a.40.5",
+				},
+				{ url: "https://cdn.example.com/prog3.mp4", ext: "mp4" },
+				{
+					url: "https://cdn.example.com/dashv.mp4",
+					ext: "mp4",
+					vcodec: "avc1",
+					acodec: "none",
+				},
+			],
+		})
+		expect(dashPicked).toEqual({
+			url: "https://cdn.example.com/prog3.mp4",
+			kind: "video",
+		})
 	})
 
 	test("buildGeminiUserParts includes valid inlineData attachments before prompt text", () => {
