@@ -62,5 +62,13 @@ Typed Fetch API wrapper targeting the Hoshino Backend HTTP server (default port 
 - `clearAnalyticsEvents(scope: "older_than_30d" | "all" | "app", appId?: string): Promise<{ deletedEvents: number; deletedUsers: number }>` (`POST /api/analytics/clear`)
 - `getAnalyticsExportUrl(format: "json" | "csv", filters?): string` (`/api/analytics/export`)
 
+### Live Chat Console & WhatsApp Action Functions
+- `fetchAgentChats(agentId: string): Promise<ChatSummary[]>` (`GET /api/agents/:id/chats`)
+- `fetchChatMessages(agentId: string, jid: string): Promise<ChatMessage[]>` (`GET /api/agents/:id/chats/:jid/messages`)
+- `sendAgentMessage(agentId: string, payload: SendMessagePayload): Promise<{ messageId?: string }>` (`POST /api/agents/:id/messages`)
+- `performMessageAction(agentId: string, msgId: string, payload: MessageActionPayload): Promise<ChatMessage>` (`POST /api/agents/:id/messages/:msgId/action`)
+- `modifyAgentChat(agentId: string, jid: string, payload: ChatModifyPayload): Promise<ChatSummary>` (`PATCH /api/agents/:id/chats/:jid`)
+- `getMessageMediaUrl(agentId: string, msgId: string, jid?: string): string` (`/api/agents/:id/messages/:msgId/media?jid=...`)
+
 ## Error Handling
 - Validates both HTTP `res.ok` status and backend JSON `{ success, data, message }` envelopes, throwing descriptive `Error` instances consumed by page/modal notifications.

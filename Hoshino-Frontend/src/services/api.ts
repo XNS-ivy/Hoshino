@@ -11,6 +11,9 @@ import type {
 	AnalyticsRealtime,
 	AnalyticsUsersRetention,
 	ApiResponse,
+	ChatMessage,
+	ChatModifyPayload,
+	ChatSummary,
 	CrashIssue,
 	CrashIssueDetail,
 	CrashPlatform,
@@ -23,9 +26,11 @@ import type {
 	DatabaseVacuumResult,
 	FlushLogsResult,
 	LogStats,
+	MessageActionPayload,
 	MigrateAgentRequest,
 	MigrateAgentResult,
 	MigrationPreview,
+	SendMessagePayload,
 } from "../types"
 
 export const API_BASE_URL =
@@ -499,6 +504,96 @@ export function getAnalyticsExportUrl(
 	const qs = buildAnalyticsQuery(filters)
 	const sep = qs ? "&" : "?"
 	return `${API_BASE_URL}/api/analytics/export${qs}${sep}format=${format}`
+}
+
+// ── Live Chat Console & WhatsApp Action APIs ──
+
+export async function fetchAgentChats(agentId: string): Promise<ChatSummary[]> {
+	const res = await fetch(`${API_BASE_URL}/api/agents/${agentId}/chats`)
+	const json: ApiResponse<ChatSummary[]> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to fetch chats")
+	}
+	return json.data
+}
+
+export async function fetchChatMessages(
+	agentId: string,
+	jid: string,
+): Promise<ChatMessage[]> {
+	const res = await fetch(
+		`${API_BASE_URL}/api/agents/${agentId}/chats/${encodeURIComponent(jid)}/messages`,
+	)
+	const json: ApiResponse<ChatMessage[]> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to fetch messages")
+	}
+	return json.data
+}
+
+export async function sendAgentMessage(
+	agentId: string,
+	payload: SendMessagePayload,
+): Promise<{ messageId?: string }> {
+	const res = await fetch(`${API_BASE_URL}/api/agents/${agentId}/messages`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(payload),
+	})
+	const json: ApiResponse<{ messageId?: string }> = await res.json()
+	if (!res.ok || !json.success) {
+		throw new Error(json.message || "Failed to send message")
+	}
+	return json.data || {}
+}
+
+export async function performMessageAction(
+	agentId: string,
+	msgId: string,
+	payload: MessageActionPayload,
+): Promise<ChatMessage> {
+	const res = await fetch(
+		`${API_BASE_URL}/api/agents/${agentId}/messages/${encodeURIComponent(msgId)}/action`,
+		{
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(payload),
+		},
+	)
+	const json: ApiResponse<ChatMessage> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to perform message action")
+	}
+	return json.data
+}
+
+export async function modifyAgentChat(
+	agentId: string,
+	jid: string,
+	payload: ChatModifyPayload,
+): Promise<ChatSummary> {
+	const res = await fetch(
+		`${API_BASE_URL}/api/agents/${agentId}/chats/${encodeURIComponent(jid)}`,
+		{
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(payload),
+		},
+	)
+	const json: ApiResponse<ChatSummary> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to update chat state")
+	}
+	return json.data
+}
+
+export function getMessageMediaUrl(
+	agentId: string,
+	msgId: string,
+	jid?: string,
+): string {
+	const qs = jid ? `?jid=${encodeURIComponent(jid)}` : ""
+	return `${API_BASE_URL}/api/agents/${agentId}/messages/${encodeURIComponent(msgId)}/media${qs}`
 }
 
 

@@ -19,6 +19,8 @@ updated: 2026-12-01
 - **Global Instance**: `wsManager = WebSocketManager.getInstance()`
 - **Event Types**: `WSEvent`
   - `"message_new"`: Inbound or outbound message persisted.
+  - `"message_update"`: Existing message modified (reaction, edit, revoke/delete, pin/unpin).
+  - `"chat_update"`: Chat metadata state changed (archived, pinned, muted, unread count).
   - `"status_change"`: Agent connection state change (`connecting`, `connected`, `disconnected`).
   - `"qr_code"`: Updated raw QR string for WhatsApp Web authentication.
   - `"pairing_code"`: Updated 8-digit pairing code for phone-number authentication.

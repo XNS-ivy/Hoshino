@@ -6,18 +6,29 @@ interface ChatMessageListProps {
 	messages: ChatMessage[]
 	isLoading: boolean
 	onReplyTo: (msg: ChatMessage) => void
+	onReactTo?: (msg: ChatMessage, emoji: string) => void
+	onStartEdit?: (msg: ChatMessage) => void
+	onDeleteMessage?: (msg: ChatMessage) => void
+	onTogglePin?: (msg: ChatMessage, pin: boolean) => void
 }
 
 export const ChatMessageList: React.FC<ChatMessageListProps> = ({
 	messages,
 	isLoading,
 	onReplyTo,
+	onReactTo,
+	onStartEdit,
+	onDeleteMessage,
+	onTogglePin,
 }) => {
 	const messagesEndRef = useRef<HTMLDivElement>(null)
+	const count = messages.length
 
 	useEffect(() => {
-		messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
-	}, [])
+		if (count > 0) {
+			messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
+		}
+	}, [count])
 
 	if (isLoading) {
 		return (
@@ -38,7 +49,15 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
 	return (
 		<div style={{ flex: 1, overflowY: "auto", padding: "20px", display: "flex", flexDirection: "column", gap: "12px" }}>
 			{messages.map((msg) => (
-				<ChatMessageBubble key={msg.id} msg={msg} onReplyTo={onReplyTo} />
+				<ChatMessageBubble
+					key={msg.id}
+					msg={msg}
+					onReplyTo={onReplyTo}
+					onReactTo={onReactTo}
+					onStartEdit={onStartEdit}
+					onDeleteMessage={onDeleteMessage}
+					onTogglePin={onTogglePin}
+				/>
 			))}
 			<div ref={messagesEndRef} />
 		</div>

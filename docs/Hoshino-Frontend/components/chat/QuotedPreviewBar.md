@@ -1,17 +1,18 @@
 ---
 tags: [memory, frontend, components, chat]
-aliases: [QuotedPreviewBar, QuotedTarget]
-updated: 2026-12-01
+aliases: [QuotedPreviewBar, QuotedTarget, EditingTarget]
+updated: 2026-12-02
 ---
 
 # `QuotedPreviewBar`
 
-> **Source Code**: [QuotedPreviewBar.tsx](../../../../Hoshino-Frontend/src/components/chat/QuotedPreviewBar.tsx) (69 lines)
+> **Source Code**: [QuotedPreviewBar.tsx](../../../../Hoshino-Frontend/src/components/chat/QuotedPreviewBar.tsx)
 > **Directory MOC**: [[Hoshino-Frontend/components/chat/README|Chat Components MOC]]
 
 ## Role & Architectural Scope
-Displays a dismissible reply context bar directly above [[Hoshino-Frontend/components/chat/ChatInputFooter|ChatInputFooter]] when replying to a specific message.
+Displays a dismissible Reply or Edit context banner directly above [[Hoshino-Frontend/components/chat/ChatInputFooter|ChatInputFooter]].
 
 ## Exports
 - `export interface QuotedTarget { id: string; senderName: string; text: string }`
-- `export const QuotedPreviewBar: React.FC<QuotedPreviewBarProps>` (`{ quotedTarget: QuotedTarget | null; onCancelReply: () => void }`) — Returns `null` when `quotedTarget` is null; otherwise displays `"Replying to <senderName>"`, truncated text preview, and clear button.
+- `export interface EditingTarget { id: string; text: string }`
+- `export const QuotedPreviewBar` (`{ quotedTarget, editingTarget?, onCancelReply, onCancelEdit? }`) — Shows Reply banner (`cyan`) or `"Editing message"` banner (`amber`) depending on active target.

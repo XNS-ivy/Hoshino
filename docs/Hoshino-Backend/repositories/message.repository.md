@@ -9,48 +9,29 @@ updated: 2026-12-02
 **Source Code**: [Hoshino-Backend/src/repositories/message.repository.ts](../../../Hoshino-Backend/src/repositories/message.repository.ts)
 
 > [!NOTE]
-> This file manages logging of inbound and outbound messages (`public.messages`), grouped chat threads (`public.chats`), unread counter tracking, and contact resolution.
-
----
-
-## 📋 Class Overview: `MessageRepository` (Singleton)
-
-- **Workspace Path**: `Hoshino-Backend/src/repositories/message.repository.ts`
-- **Global Instance**: `messageRepository = MessageRepository.getInstance()`
-- **Primary Tables**: `public.messages`, `public.chats`
+> Manages inbound/outbound messages (`public.messages`), chat thread state (`public.chats` with pinned/archived/mute metadata), unread tracking, reactions/edits/revokes patching, and `chatModify` history queries.
 
 ---
 
 ## 📦 Exported Types & Interfaces
-
 - **`MessageType`**: `"text" | "image" | "video" | "audio" | "sticker" | "document" | "location" | "contact" | "reaction" | "poll" | "event" | "other"`
-- **`MessageRecord`**: `{ id, agentId, jid, fromMe, sender?, pushName?, messageType, content: Record<string, unknown>, status: "sending" | "sent" | "delivered" | "read" | "received" | "failed", timestamp }`
-- **`ChatRecord`**: `{ agentId, jid, name?, unreadCount, lastMessageAt, createdAt, updatedAt }`
+- **`MessageDeliveryStatus`**: `"sending" | "sent" | "delivered" | "read" | "received" | "failed"`
+- **`MessageRecord`**: `{ id, agentId, jid, fromMe, sender?, pushName?, messageType, content: Record<string, unknown>, status, timestamp }`
+- **`ChatRecord`**: `{ agentId, jid, name?, unreadCount, isArchived, isPinned, pinnedAt?, muteUntil?, lastMessageAt, createdAt, updatedAt }`
+- **`ChatStatePatch`**: `{ name?, unreadCount?, isArchived?, isPinned?, muteUntil? }`
 
 ---
 
 ## 🛠️ Complete Method Reference
-
-### 1. `saveMessage(msg: MessageRecord, groupSubject?: string): Promise<void>`
-- **Description**: Persists message record and automatically upserts corresponding chat record.
-- **Logic**:
-  - `INSERT INTO public.messages`: Stores id, agent_id, jid, from_me, sender, push_name, message_type, content (JSONB), status, timestamp.
-  - `INSERT INTO public.chats`: Determines name from `groupSubject || pushName || jid`, increments `unread_count` for incoming messages (`from_me = false`), and updates `last_message_at`.
-
-### 2. `getPushName(agentId: string, senderJid: string): Promise<string | null>`
-- Looks up the latest push name recorded for a given user JID/phone number.
-
-### 3. `getChatsByAgent(agentId: string): Promise<ChatRecord[]>`
-- Retrieves all active chat threads for an agent ordered by recent activity (`ORDER BY last_message_at DESC`).
-
-### 4. `getMessagesByChat(agentId: string, jid: string, limit = 50, offset = 0): Promise<MessageRecord[]>`
-- Fetches paginated chat messages returned in chronological ascending order for UI rendering.
-
-### 5. `markChatAsRead(agentId: string, jid: string): Promise<void>`
-- Resets `unread_count = 0` for a specific chat thread.
-
-### 6. `findContactsByAgent(agentId: string): Promise<{ jid: string, pushName: string | null, phoneNumber: string }[]>`
-- Returns unique individual WhatsApp contacts (`@s.whatsapp.net`) that have messaged the bot for UI contact selector components.
-
-### 7. `getMessageById(agentId: string, messageId: string): Promise<MessageRecord | null>`
-- Fetches a single message record by ID for quoted message context and media re-downloading.
+1. **`saveMessage(msg, groupSubject?)`**: Inserts/upserts message row and updates `public.chats` unread counter & `last_message_at`.
+2. **`getPushName(agentId, senderJid)`**: Looks up latest push name recorded for a sender JID/phone.
+3. **`getChatsByAgent(agentId)`**: Fetches chat threads ordered by `is_pinned DESC, pinned_at DESC NULLS LAST, last_message_at DESC`.
+4. **`getChatByJid(agentId, jid)`**: Fetches a single `ChatRecord` with normalized `muteUntil` number/null.
+5. **`updateChatState(agentId, jid, patch: ChatStatePatch)`**: Upserts `is_archived`, `is_pinned`, `pinned_at`, `mute_until`, `unread_count`, and `name`.
+6. **`getMessagesByChat(agentId, jid, limit = 50, offset = 0)`**: Fetches paginated chat history sorted chronologically ascending using `normalizeStoredContent()`.
+7. **`getRecentMessagesForChat(agentId, jid, limit = 5)`**: Fetches oldest-to-newest recent messages for building verified `LastMessageList` arrays.
+8. **`markChatAsRead(agentId, jid)`**: Resets `unread_count = 0`.
+9. **`findContactsByAgent(agentId)`**: Returns unique `@s.whatsapp.net` contacts.
+10. **`getMessageById(agentId, messageId)`**: Fetches single normalized `MessageRecord`.
+11. **`patchMessageContent(agentId, messageId, updater)`**: Atomically transforms and persists JSONB content/status for message edits, revokes, reactions, and pins.
+12. **`recordReactionOnMessage(agentId, targetMsgId, reactorJid, emoji)`**: Updates `content.reactions[reactorJid]` (or removes when empty string) via `patchMessageContent()`.

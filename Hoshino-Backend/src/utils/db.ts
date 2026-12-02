@@ -90,12 +90,20 @@ export async function initAuthDatabase(): Promise<void> {
 				jid VARCHAR(255) NOT NULL,
 				name VARCHAR(255),
 				unread_count INT DEFAULT 0,
+				is_archived BOOLEAN DEFAULT false,
+				is_pinned BOOLEAN DEFAULT false,
+				pinned_at TIMESTAMPTZ,
+				mute_until BIGINT,
 				last_message_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 				created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 				updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 				PRIMARY KEY (agent_id, jid)
 			);
 		`
+		await sql`ALTER TABLE public.chats ADD COLUMN IF NOT EXISTS is_archived BOOLEAN DEFAULT false;`
+		await sql`ALTER TABLE public.chats ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN DEFAULT false;`
+		await sql`ALTER TABLE public.chats ADD COLUMN IF NOT EXISTS pinned_at TIMESTAMPTZ;`
+		await sql`ALTER TABLE public.chats ADD COLUMN IF NOT EXISTS mute_until BIGINT;`
 
 		// 7. Create public.messages table
 		await sql`

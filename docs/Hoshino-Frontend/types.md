@@ -19,7 +19,9 @@ Centralizes all TypeScript domain types and API response contracts shared across
 - `Agent`: `{ agentId, name, phoneNumber?, status, pairingCode?, qrCode?, createdAt?, updatedAt? }`
 - `ApiResponse<T>`: `{ success: boolean; data?: T; message?: string }`
 - `MessageType`: `"text" | "image" | "video" | "audio" | "sticker" | "document" | "location" | "contact" | "reaction" | "poll" | "event" | "other"`
-- `ChatMessage`, `ChatSummary`, `WSEvent` (`"message_new" | "status_change" | "qr_update"`)
+- `ChatMessage`, `ChatSummary` (`isArchived?`, `isPinned?`, `pinnedAt?`, `muteUntil?`)
+- `ComposerMessageType`, `SendMessagePayload`, `MessageActionPayload`, `ChatModifyPayload`
+- `WSEvent`: `"message_new" | "message_update" | "chat_update" | "status_change" | "qr_update" | "qr_code" | "pairing_code"`
 
 ### Blue Archive Sensei & Agent Settings Domain (Lines 66–184)
 - `SenseiProfileItem`, `SenseiStudentItem`, `SenseiBondItem`

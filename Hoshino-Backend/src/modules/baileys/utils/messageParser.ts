@@ -267,10 +267,15 @@ export function parseOutgoingContent(content: AnyMessageContent): {
 	}
 
 	if ("audio" in content) {
+		const seconds =
+			typeof (content as { seconds?: unknown }).seconds === "number"
+				? (content as { seconds: number }).seconds
+				: undefined
 		return {
 			messageType: "audio",
 			contentData: {
 				ptt: Boolean(content.ptt),
+				...(seconds !== undefined ? { seconds } : {}),
 			},
 		}
 	}
@@ -322,6 +327,7 @@ export function parseOutgoingContent(content: AnyMessageContent): {
 			messageType: "reaction",
 			contentData: {
 				text: content.react.text || "",
+				targetMsgId: content.react.key?.id || undefined,
 			},
 		}
 	}
@@ -333,6 +339,7 @@ export function parseOutgoingContent(content: AnyMessageContent): {
 				text: content.poll.name,
 				name: content.poll.name,
 				options: content.poll.values,
+				selectableCount: content.poll.selectableCount ?? 1,
 			},
 		}
 	}
@@ -363,6 +370,16 @@ export function parseOutgoingContent(content: AnyMessageContent): {
 			contentData: {
 				text:
 					content.type === 1 ? "📌 Pinned a message" : "📌 Unpinned a message",
+			},
+		}
+	}
+
+	if ("delete" in content && content.delete) {
+		return {
+			messageType: "other",
+			contentData: {
+				deleted: true,
+				text: "🗑️ Deleted a message",
 			},
 		}
 	}

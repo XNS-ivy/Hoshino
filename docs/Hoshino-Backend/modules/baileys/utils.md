@@ -12,6 +12,7 @@ updated: 2026-12-02
 
 ## 📑 Dedicated Utility Notes
 - [[Hoshino-Backend/modules/baileys/utils/albumHelper|albumHelper.ts]] — `sendMediaAlbum()`, `sendMediaAlbumFromUrls()` for grouped native media carousels with sequential fallback.
+- [[Hoshino-Backend/modules/baileys/utils/chatConsoleHelper|chatConsoleHelper.ts]] — Web Console outgoing media/poll/sticker/PTT builders, `parseDataUrlOrBase64()`, strict `LastMessageList` builder, and mute helpers.
 - [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper.ts]] — Metadata cache, `extractTargetJidsFromContext()`, `resolveGroupTarget()`, `updateParticipantWithFallback()`, `parseToggleFlag()`, `executeJoinRequestDecision()`.
 - [[Hoshino-Backend/modules/baileys/utils/groupModeration|groupModeration.ts]] — `extractMessageText()`, `containsExternalLink()`, `handleGroupModeration()` (Anti-Link & Anti-ViewOnce).
 - [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages.ts]] — `extractInteractiveMeta()`, `cacheAndPersistInteractiveMessage()`, `resolveStoredProtoMessage()`, `handleIncomingPollVote()`, `handleMessagesUpdateEvents()`, `formatPollResultText()`, `formatEventResultText()`, `parsePollInput()`, `parseEventDateTime()`, `resolveInteractiveTarget()`, `executePinMessageAction()`.

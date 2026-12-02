@@ -1,8 +1,46 @@
 import { socketManager } from "@modules/baileys/socket"
-import { messageRepository } from "@repositories/message.repository"
+import {
+	buildLastMessageListForChat,
+	buildOutgoingMessageContent,
+	buildQuotedWAMessage,
+	normalizeRecipientJid,
+	resolveMuteSettings,
+	resolveTargetMessageKey,
+} from "@modules/baileys/utils/chatConsoleHelper"
+import { PIN_DURATION_MAP } from "@modules/baileys/utils/interactiveMessages"
+import {
+	type ChatStatePatch,
+	messageRepository,
+} from "@repositories/message.repository"
 import { wsManager } from "@services/wsManager"
-import type { AnyMessageContent } from "baileys"
+import { type MiscMessageGenerationOptions, proto } from "baileys"
 import { Elysia, t } from "elysia"
+
+function safeDecodeParam(value: string): string {
+	try {
+		return decodeURIComponent(value)
+	} catch {
+		return value
+	}
+}
+
+function getClientSafeErrorStatus(error: unknown): 400 | 500 {
+	const msg = error instanceof Error ? error.message : String(error)
+	if (
+		msg.includes("required") ||
+		msg.includes("Invalid") ||
+		msg.includes("Poll") ||
+		msg.includes("exceeds") ||
+		msg.includes("must be") ||
+		msg.includes("not connected") ||
+		msg.includes("tracked message") ||
+		msg.includes("your own") ||
+		msg.includes("must use")
+	) {
+		return 400
+	}
+	return 500
+}
 
 export const messageRoutes = new Elysia({ prefix: "/api/agents/:id" })
 	// WS /api/agents/:id/ws - Real-Time Event Stream
@@ -23,149 +61,48 @@ export const messageRoutes = new Elysia({ prefix: "/api/agents/:id" })
 		},
 	})
 
-	// POST /api/agents/:id/messages - Send Message (Text, Media, Location, Contact, Reply)
+	// POST /api/agents/:id/messages - Send Rich Messages (Text, Media, Sticker, Voice Note, Poll, Location, Contact)
 	.post(
 		"/messages",
 		async ({ params: { id }, body, set }) => {
 			try {
-				const {
-					recipient,
-					type,
-					text,
-					mediaUrl,
-					fileName,
-					mimetype,
-					location,
-					contact,
-					quotedMsgId,
-				} = body
+				const safeAgentId = socketManager.sanitizeAgentId(id)
+				const cleanJid = normalizeRecipientJid(body.recipient)
+				const content = await buildOutgoingMessageContent(body)
 
-				let content: AnyMessageContent
-
-				if (type === "text") {
-					if (!text) {
-						set.status = 400
-						return {
-							success: false,
-							message: "Text field is required for text message type",
-						}
-					}
-					content = { text }
-				} else if (type === "image") {
-					if (!mediaUrl) {
-						set.status = 400
-						return {
-							success: false,
-							message: "mediaUrl is required for image message type",
-						}
-					}
-					content = { image: { url: mediaUrl }, caption: text }
-				} else if (type === "video") {
-					if (!mediaUrl) {
-						set.status = 400
-						return {
-							success: false,
-							message: "mediaUrl is required for video message type",
-						}
-					}
-					content = { video: { url: mediaUrl }, caption: text }
-				} else if (type === "document") {
-					if (!mediaUrl) {
-						set.status = 400
-						return {
-							success: false,
-							message: "mediaUrl is required for document message type",
-						}
-					}
-					content = {
-						document: { url: mediaUrl },
-						fileName: fileName || "document",
-						mimetype: mimetype || "application/octet-stream",
-						caption: text,
-					}
-				} else if (type === "location") {
-					if (!location) {
-						set.status = 400
-						return {
-							success: false,
-							message: "location object is required for location message type",
-						}
-					}
-					content = {
-						location: {
-							degreesLatitude: location.degreesLatitude,
-							degreesLongitude: location.degreesLongitude,
-							name: location.name,
-							address: location.address,
-						},
-					}
-				} else if (type === "contact") {
-					if (!contact) {
-						set.status = 400
-						return {
-							success: false,
-							message: "contact object is required for contact message type",
-						}
-					}
-					const vcard =
-						contact.vcard ||
-						`BEGIN:VCARD\nVERSION:3.0\nFN:${contact.displayName}\nTEL;type=CELL;type=VOICE;waid=${contact.phoneNumber.replace(/[^0-9]/g, "")}:${contact.phoneNumber}\nEND:VCARD`
-
-					content = {
-						contacts: {
-							displayName: contact.displayName,
-							contacts: [{ vcard }],
-						},
-					}
-				} else {
-					set.status = 400
-					return {
-						success: false,
-						message: `Unsupported message type '${type}'`,
-					}
-				}
-
-				const options: Record<string, unknown> = {}
-				if (quotedMsgId) {
-					const quotedDbMsg = await messageRepository.getMessageById(
-						id,
-						quotedMsgId,
+				const options: MiscMessageGenerationOptions = {}
+				if (body.quotedMsgId) {
+					const quoted = await buildQuotedWAMessage(
+						safeAgentId,
+						body.quotedMsgId,
+						cleanJid,
 					)
-					if (quotedDbMsg) {
-						options.quoted = {
-							key: {
-								remoteJid: quotedDbMsg.jid,
-								id: quotedDbMsg.id,
-								fromMe: quotedDbMsg.fromMe,
-							},
-							message: {
-								conversation: String(quotedDbMsg.content?.text || ""),
-							},
-						}
+					if (quoted) {
+						options.quoted = quoted
 					}
 				}
 
 				const sentMsg = await socketManager.sendMessage(
 					id,
-					recipient,
+					cleanJid,
 					content,
-					options as unknown as import("baileys").MiscMessageGenerationOptions,
+					options,
 				)
 
 				return {
 					success: true,
 					data: {
 						messageId: sentMsg.key.id,
-						recipient,
-						type,
+						recipient: cleanJid,
+						type: body.type,
 						timestamp: sentMsg.messageTimestamp,
 					},
 				}
 			} catch (error) {
-				set.status = 500
+				set.status = getClientSafeErrorStatus(error)
 				return {
 					success: false,
-					message: `Failed to send message: ${error}`,
+					message: `Failed to send message: ${error instanceof Error ? error.message : String(error)}`,
 				}
 			}
 		},
@@ -180,13 +117,21 @@ export const messageRoutes = new Elysia({ prefix: "/api/agents/:id" })
 					t.Literal("image"),
 					t.Literal("video"),
 					t.Literal("document"),
+					t.Literal("sticker"),
+					t.Literal("audio"),
 					t.Literal("location"),
 					t.Literal("contact"),
+					t.Literal("poll"),
 				]),
 				text: t.Optional(t.String()),
 				mediaUrl: t.Optional(t.String()),
+				mediaBase64: t.Optional(t.String()),
 				fileName: t.Optional(t.String()),
 				mimetype: t.Optional(t.String()),
+				ptt: t.Optional(t.Boolean()),
+				gifPlayback: t.Optional(t.Boolean()),
+				packname: t.Optional(t.String()),
+				publisher: t.Optional(t.String()),
 				quotedMsgId: t.Optional(t.String()),
 				location: t.Optional(
 					t.Object({
@@ -202,6 +147,168 @@ export const messageRoutes = new Elysia({ prefix: "/api/agents/:id" })
 						phoneNumber: t.String(),
 						vcard: t.Optional(t.String()),
 					}),
+				),
+				poll: t.Optional(
+					t.Object({
+						name: t.String(),
+						options: t.Array(t.String()),
+						selectableCount: t.Optional(t.Number()),
+					}),
+				),
+			}),
+		},
+	)
+
+	// POST /api/agents/:id/messages/:msgId/action - Message-Level Actions (React, Edit, Delete, Pin/Unpin)
+	.post(
+		"/messages/:msgId/action",
+		async ({ params: { id, msgId }, body, set }) => {
+			try {
+				const safeAgentId = socketManager.sanitizeAgentId(id)
+				const sock = socketManager.getSock(safeAgentId)
+				if (!sock) {
+					set.status = 400
+					return {
+						success: false,
+						message: `Agent '${id}' is not connected`,
+					}
+				}
+
+				const normalizedJid = normalizeRecipientJid(body.jid)
+				const existing = await messageRepository.getMessageById(
+					safeAgentId,
+					msgId,
+				)
+				const targetKey = resolveTargetMessageKey(
+					normalizedJid,
+					msgId,
+					existing,
+				)
+
+				let updatedRecord = null
+
+				if (body.action === "react") {
+					const emojiText = body.emoji ?? ""
+					await sock.sendMessage(normalizedJid, {
+						react: {
+							text: emojiText,
+							key: targetKey,
+						},
+					})
+					const reactor = sock.user?.id || safeAgentId
+					updatedRecord = await messageRepository.recordReactionOnMessage(
+						safeAgentId,
+						msgId,
+						reactor,
+						emojiText,
+					)
+				} else if (body.action === "edit") {
+					if (!body.text?.trim()) {
+						throw new Error("text field is required to edit a message")
+					}
+					if (!targetKey.fromMe) {
+						throw new Error("You can only edit your own outgoing messages")
+					}
+					await sock.sendMessage(normalizedJid, {
+						text: body.text,
+						edit: targetKey,
+					})
+					updatedRecord = await messageRepository.patchMessageContent(
+						safeAgentId,
+						msgId,
+						(current) => ({
+							content: {
+								...current.content,
+								text: body.text,
+								edited: true,
+							},
+						}),
+					)
+				} else if (body.action === "delete") {
+					if (!targetKey.fromMe) {
+						throw new Error(
+							"Revoking for everyone is only allowed on your own outgoing messages",
+						)
+					}
+					await sock.sendMessage(normalizedJid, { delete: targetKey })
+					updatedRecord = await messageRepository.patchMessageContent(
+						safeAgentId,
+						msgId,
+						(current) => ({
+							content: {
+								...current.content,
+								deleted: true,
+								text: "This message was deleted",
+							},
+						}),
+					)
+				} else if (body.action === "pin" || body.action === "unpin") {
+					const durationEntry = PIN_DURATION_MAP[body.duration || "7d"] || {
+						seconds: 604800 as const,
+						label: "7 Days",
+					}
+					if (body.action === "pin") {
+						await sock.sendMessage(normalizedJid, {
+							pin: targetKey,
+							type: proto.PinInChat.Type.PIN_FOR_ALL,
+							time: durationEntry.seconds,
+						})
+					} else {
+						await sock.sendMessage(normalizedJid, {
+							pin: targetKey,
+							type: proto.PinInChat.Type.UNPIN_FOR_ALL,
+						})
+					}
+					updatedRecord = await messageRepository.patchMessageContent(
+						safeAgentId,
+						msgId,
+						(current) => ({
+							content: {
+								...current.content,
+								isPinned: body.action === "pin",
+							},
+						}),
+					)
+				}
+
+				if (updatedRecord) {
+					wsManager.broadcast({
+						type: "message_update",
+						agentId: safeAgentId,
+						payload: updatedRecord,
+					})
+				}
+
+				return {
+					success: true,
+					data: updatedRecord ?? { id: msgId, jid: normalizedJid },
+				}
+			} catch (error) {
+				set.status = getClientSafeErrorStatus(error)
+				return {
+					success: false,
+					message: `Failed to execute message action: ${error instanceof Error ? error.message : String(error)}`,
+				}
+			}
+		},
+		{
+			params: t.Object({
+				id: t.String(),
+				msgId: t.String(),
+			}),
+			body: t.Object({
+				action: t.Union([
+					t.Literal("react"),
+					t.Literal("edit"),
+					t.Literal("delete"),
+					t.Literal("pin"),
+					t.Literal("unpin"),
+				]),
+				jid: t.String({ minLength: 1 }),
+				emoji: t.Optional(t.String()),
+				text: t.Optional(t.String()),
+				duration: t.Optional(
+					t.Union([t.Literal("24h"), t.Literal("7d"), t.Literal("30d")]),
 				),
 			}),
 		},
@@ -233,24 +340,137 @@ export const messageRoutes = new Elysia({ prefix: "/api/agents/:id" })
 		},
 	)
 
+	// PATCH /api/agents/:id/chats/:jid - Manage chat thread state via Baileys chatModify (Archive, Pin, Mute, Mark Read/Unread)
+	.patch(
+		"/chats/:jid",
+		async ({ params: { id, jid }, body, set }) => {
+			try {
+				const safeAgentId = socketManager.sanitizeAgentId(id)
+				const sock = socketManager.getSock(safeAgentId)
+				if (!sock) {
+					set.status = 400
+					return {
+						success: false,
+						message: `Agent '${id}' is not connected`,
+					}
+				}
+
+				const decodedJid = normalizeRecipientJid(safeDecodeParam(jid))
+				const patch: ChatStatePatch = {}
+
+				let cachedLastMessages:
+					| Awaited<ReturnType<typeof buildLastMessageListForChat>>
+					| undefined
+				const requireLastMessages = async () => {
+					if (cachedLastMessages !== undefined) {
+						if (!cachedLastMessages) {
+							throw new Error(
+								"At least one tracked message is required to modify WhatsApp archive or read state",
+							)
+						}
+						return cachedLastMessages
+					}
+					const recent = await messageRepository.getRecentMessagesForChat(
+						safeAgentId,
+						decodedJid,
+						10,
+					)
+					cachedLastMessages = buildLastMessageListForChat(decodedJid, recent)
+					if (!cachedLastMessages) {
+						throw new Error(
+							"At least one tracked message is required to modify WhatsApp archive or read state",
+						)
+					}
+					return cachedLastMessages
+				}
+
+				if (body.archive !== undefined) {
+					const lastMessages = await requireLastMessages()
+					await sock.chatModify(
+						{ archive: body.archive, lastMessages },
+						decodedJid,
+					)
+					patch.isArchived = body.archive
+				}
+
+				if (body.pin !== undefined) {
+					await sock.chatModify({ pin: body.pin }, decodedJid)
+					patch.isPinned = body.pin
+				}
+
+				if (body.muteDurationMs !== undefined) {
+					const muteCfg = resolveMuteSettings(body.muteDurationMs)
+					await sock.chatModify({ mute: muteCfg.modMute }, decodedJid)
+					patch.muteUntil = muteCfg.muteUntil
+				}
+
+				if (body.markRead !== undefined) {
+					const lastMessages = await requireLastMessages()
+					await sock.chatModify(
+						{ markRead: body.markRead, lastMessages },
+						decodedJid,
+					)
+					patch.unreadCount = body.markRead ? 0 : 1
+				}
+
+				const updatedChat = await messageRepository.updateChatState(
+					safeAgentId,
+					decodedJid,
+					patch,
+				)
+				if (updatedChat) {
+					wsManager.broadcast({
+						type: "chat_update",
+						agentId: safeAgentId,
+						payload: updatedChat,
+					})
+				}
+
+				return {
+					success: true,
+					data: updatedChat,
+				}
+			} catch (error) {
+				set.status = getClientSafeErrorStatus(error)
+				return {
+					success: false,
+					message: `Failed to update chat state: ${error instanceof Error ? error.message : String(error)}`,
+				}
+			}
+		},
+		{
+			params: t.Object({
+				id: t.String(),
+				jid: t.String(),
+			}),
+			body: t.Object({
+				archive: t.Optional(t.Boolean()),
+				pin: t.Optional(t.Boolean()),
+				muteDurationMs: t.Optional(t.Union([t.Number(), t.Null()])),
+				markRead: t.Optional(t.Boolean()),
+			}),
+		},
+	)
+
 	// GET /api/agents/:id/chats/:jid/messages - Get chat messages history
 	.get(
 		"/chats/:jid/messages",
 		async ({ params: { id, jid }, query, set }) => {
 			try {
 				const safeAgentId = socketManager.sanitizeAgentId(id)
+				const decodedJid = safeDecodeParam(jid)
 				const limit = query?.limit ? Number.parseInt(query.limit, 10) : 50
 				const offset = query?.offset ? Number.parseInt(query.offset, 10) : 0
 
 				const messages = await messageRepository.getMessagesByChat(
 					safeAgentId,
-					jid,
+					decodedJid,
 					limit,
 					offset,
 				)
 
-				// Mark as read when viewing messages
-				await messageRepository.markChatAsRead(safeAgentId, jid)
+				// Mark as read locally when viewing messages
+				await messageRepository.markChatAsRead(safeAgentId, decodedJid)
 
 				return {
 					success: true,
@@ -272,12 +492,13 @@ export const messageRoutes = new Elysia({ prefix: "/api/agents/:id" })
 		},
 	)
 
-	// POST /api/agents/:id/chats/:jid/read - Mark chat as read
+	// POST /api/agents/:id/chats/:jid/read - Mark chat as read locally
 	.post(
 		"/chats/:jid/read",
 		async ({ params: { id, jid } }) => {
 			const safeAgentId = socketManager.sanitizeAgentId(id)
-			await messageRepository.markChatAsRead(safeAgentId, jid)
+			const decodedJid = safeDecodeParam(jid)
+			await messageRepository.markChatAsRead(safeAgentId, decodedJid)
 			return { success: true }
 		},
 		{
@@ -288,12 +509,13 @@ export const messageRoutes = new Elysia({ prefix: "/api/agents/:id" })
 		},
 	)
 
-	// GET /api/agents/:id/messages/:msgId/media - Serve decrypted sticker/image/video media
+	// GET /api/agents/:id/messages/:msgId/media - Serve decrypted sticker/image/video/audio/document media
 	.get(
 		"/messages/:msgId/media",
-		async ({ params: { id, msgId }, set }) => {
+		async ({ params: { id, msgId }, query, set }) => {
 			try {
-				const media = await socketManager.downloadMessageMedia(id, msgId)
+				const jid = query?.jid ? String(query.jid) : undefined
+				const media = await socketManager.downloadMessageMedia(id, msgId, jid)
 				if (!media) {
 					set.status = 404
 					return { success: false, message: "Media not available or expired" }
