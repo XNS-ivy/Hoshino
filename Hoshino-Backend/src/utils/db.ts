@@ -196,6 +196,10 @@ export async function initAuthDatabase(): Promise<void> {
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS cooldown_quota INT;`
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS anti_link_enabled BOOLEAN DEFAULT false;`
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS anti_viewonce_enabled BOOLEAN DEFAULT false;`
+		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS anti_toxic_enabled BOOLEAN DEFAULT false;`
+		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS toxic_words TEXT[] DEFAULT '{}';`
+		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS welcome_template TEXT;`
+		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS goodbye_template TEXT;`
 
 		// 13. Create public.agent_command_toggles table
 		await sql`
@@ -506,9 +510,51 @@ export async function initAuthDatabase(): Promise<void> {
 		`
 		await sql`CREATE INDEX IF NOT EXISTS idx_interactive_messages_lookup ON public.interactive_messages(agent_id, jid, kind, created_at DESC);`
 
+		// 23. Create public.agent_reminders table (Persistent scheduled WhatsApp reminders)
+		await sql`
+			CREATE TABLE IF NOT EXISTS public.agent_reminders (
+				id SERIAL PRIMARY KEY,
+				agent_id VARCHAR(255) NOT NULL,
+				chat_jid VARCHAR(255) NOT NULL,
+				creator_jid VARCHAR(255) NOT NULL,
+				message TEXT NOT NULL,
+				remind_at TIMESTAMPTZ NOT NULL,
+				status VARCHAR(20) NOT NULL DEFAULT 'pending',
+				created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+				sent_at TIMESTAMPTZ
+			);
+		`
+		await sql`CREATE INDEX IF NOT EXISTS idx_agent_reminders_due ON public.agent_reminders(status, remind_at);`
+		await sql`CREATE INDEX IF NOT EXISTS idx_agent_reminders_agent_chat ON public.agent_reminders(agent_id, chat_jid, status);`
+
+		// 24. Create public.agent_afk table (Persistent per-agent AFK status across user identities)
+		await sql`
+			CREATE TABLE IF NOT EXISTS public.agent_afk (
+				agent_id VARCHAR(255) NOT NULL,
+				user_jid VARCHAR(255) NOT NULL,
+				reason TEXT,
+				since TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+				PRIMARY KEY (agent_id, user_jid)
+			);
+		`
+
+		// 25. Create public.agent_group_notes table (Per-group persistent FAQ / notes store)
+		await sql`
+			CREATE TABLE IF NOT EXISTS public.agent_group_notes (
+				agent_id VARCHAR(255) NOT NULL,
+				jid VARCHAR(255) NOT NULL,
+				note_key VARCHAR(80) NOT NULL,
+				content TEXT NOT NULL,
+				updated_by VARCHAR(255),
+				created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+				updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+				PRIMARY KEY (agent_id, jid, note_key)
+			);
+		`
+
 		logger.system(
 			"/utils/db.ts",
-			"PostgreSQL auth schema, agents, chats, messages, interactive_messages, gacha, momotalk, database_settings, crashlytics, and analytics tables initialized successfully",
+			"PostgreSQL auth schema, agents, chats, messages, interactive_messages, reminders, afk, group_notes, gacha, momotalk, database_settings, crashlytics, and analytics tables initialized successfully",
 		)
 	} catch (error) {
 		logger.error("/utils/db.ts", `Failed to initialize auth schema: ${error}`)

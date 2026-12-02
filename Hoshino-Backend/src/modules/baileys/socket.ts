@@ -356,7 +356,9 @@ export class SocketManager {
 							...(typeof chatPatch.unreadCount === "number"
 								? {
 										unreadCount:
-											chatPatch.unreadCount < 0 ? 1 : chatPatch.unreadCount,
+											chatPatch.unreadCount < 0
+												? 1
+												: chatPatch.unreadCount,
 									}
 								: {}),
 						},

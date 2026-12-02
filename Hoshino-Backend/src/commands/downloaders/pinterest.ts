@@ -2,6 +2,7 @@ import type { CommandContext, ICommand } from "@customTypes/command"
 import { createProgressReporter } from "@modules/baileys/utils/progressMessage"
 import { logger } from "@utils/logger"
 import { transcodeForWhatsapp } from "@utils/media"
+import { fetchBoundedBuffer, withTimeout } from "@utils/networkGuard"
 import { pinterest } from "btch-downloader"
 
 interface PinterestItem {
@@ -47,7 +48,12 @@ const command: ICommand = {
 		)
 
 		try {
-			const res = (await pinterest(query)) as {
+			const res = (await withTimeout(
+				pinterest(query),
+				20_000,
+				"Pinterest lookup timed out after 20s",
+				"DownloaderError",
+			)) as {
 				status: boolean
 				result?: {
 					result?: {
@@ -71,18 +77,14 @@ const command: ICommand = {
 
 			// 3. Download Image Buffer
 			await progress.update("⬇️ *Downloading HD media from Pinterest...*")
-			const imgRes = await fetch(selected.image_url, {
+			const { buffer: imgBuf } = await fetchBoundedBuffer(selected.image_url, {
+				timeoutMs: 20_000,
+				maxBytes: 25 * 1024 * 1024,
 				headers: {
 					"User-Agent":
 						"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
 				},
 			})
-
-			if (!imgRes.ok) {
-				throw new Error(`Failed to download image (HTTP ${imgRes.status})`)
-			}
-
-			const imgBuf = Buffer.from(await imgRes.arrayBuffer())
 
 			let caption = `📌 *PINTEREST IMAGE*\n\n`
 			if (selected.title?.trim()) {

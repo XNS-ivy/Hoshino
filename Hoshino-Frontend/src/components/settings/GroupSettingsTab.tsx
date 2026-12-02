@@ -21,6 +21,7 @@ export interface GroupSettingsItem {
 	goodbyeEnabled: boolean
 	antiLinkEnabled?: boolean
 	antiViewOnceEnabled?: boolean
+	antiToxicEnabled?: boolean
 	customPrefix?: string | null
 	customizedCommandsCount?: number
 	cooldownEnabled?: boolean
@@ -546,6 +547,13 @@ export const GroupSettingsTab: React.FC<GroupSettingsTabProps> = ({
 													checked: Boolean(group.antiViewOnceEnabled),
 													activeColor: "#22d3ee",
 													title: "Automatically unwrap and reveal ViewOnce media in this group",
+												},
+												{
+													key: "antiToxicEnabled" as const,
+													label: "Anti-Toxic",
+													checked: Boolean(group.antiToxicEnabled),
+													activeColor: "#f87171",
+													title: "Automatically delete non-admin messages containing blocked toxic words",
 												},
 											].map((toggle) => (
 												<label

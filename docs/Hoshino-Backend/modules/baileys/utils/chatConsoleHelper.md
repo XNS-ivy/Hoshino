@@ -29,7 +29,7 @@ updated: 2026-12-02
 ## 🔧 Functions
 - **`normalizeRecipientJid(recipient: string): string`** — Normalizes phone digits or full JID strings into `@s.whatsapp.net` or group/newsletter JIDs.
 - **`parseDataUrlOrBase64(input: string)`** — Extracts optional MIME type and validates buffer size (`<= 25 MB`) from `data:<mime>;base64,...` URIs or raw base64 strings.
-- **`validateHttpMediaUrl(rawUrl: string): string`** — Enforces strictly `http:` or `https:` URLs before media retrieval.
+- **`validateHttpMediaUrl(rawUrl: string): string`** — Delegates to [[Hoshino-Backend/utils/networkGuard|assertSafeExternalUrl]] to enforce strictly `http:` / `https:` URLs targeting non-private hosts (`fetchBoundedBuffer` enforces 25 MB limit and 15s timeout).
 - **`isAnimatedMediaInput(buffer: Buffer, mimetype?: string, fileName?: string): boolean`** — Detects GIF, MP4, MOV, WebM inputs by MIME, extension, or header bytes.
 - **`buildOutgoingMessageContent(input: WebConsoleSendRequest): Promise<AnyMessageContent>`** — Translates Web Console payloads into Baileys `AnyMessageContent`:
   - `sticker`: Auto-converts images, GIFs, animated WebP (`sharp.metadata().pages > 1`), or short videos via `makeAnimatedSticker` / `makeSticker` with EXIF metadata.

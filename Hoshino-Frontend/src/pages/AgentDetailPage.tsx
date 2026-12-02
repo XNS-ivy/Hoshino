@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react"
-import { ArrowLeft, Bot, MessageSquare, Settings } from "lucide-react"
+import { ArrowLeft, Bot, MessageSquare, RefreshCw, Settings } from "lucide-react"
 import { useNavigate, useParams } from "react-router-dom"
 import { AgentSettingsModal } from "../components/AgentSettingsModal"
 import { ChatConsoleModal } from "../components/ChatConsoleModal"
 import { fetchAgents } from "../services/api"
+import { reportFrontendCrash } from "../services/crashReporter"
 import type { Agent } from "../types"
 
 export const AgentDetailPage: React.FC = () => {
@@ -11,28 +12,70 @@ export const AgentDetailPage: React.FC = () => {
 	const navigate = useNavigate()
 	const [agent, setAgent] = useState<Agent | null>(null)
 	const [loading, setLoading] = useState(true)
+	const [loadError, setLoadError] = useState<string | null>(null)
+	const [reloadTick, setReloadTick] = useState(0)
 	const [isChatOpen, setIsChatOpen] = useState(false)
 	const [isSettingsOpen, setIsSettingsOpen] = useState(false)
 
 	useEffect(() => {
+		let cancelled = false
 		async function load() {
 			try {
 				const list = await fetchAgents()
+				if (cancelled) return
 				const found = list.find((a) => a.agentId === agentId)
-				if (found) setAgent(found)
-			} catch {
-				/* ignore */
+				setAgent(found || null)
+				setLoadError(null)
+			} catch (err) {
+				if (cancelled) return
+				const msg = err instanceof Error ? err.message : String(err)
+				setLoadError(msg)
+				void reportFrontendCrash({
+					errorName: err instanceof Error ? err.name : "AgentLoadError",
+					message: `Failed loading agent details for ${agentId}: ${msg}`,
+					stack: err instanceof Error ? err.stack : undefined,
+					source: "AgentDetailPage",
+					metadata: { agentId },
+				})
 			} finally {
-				setLoading(false)
+				if (!cancelled) setLoading(false)
 			}
 		}
-		load()
-	}, [agentId])
+		void load()
+		return () => {
+			cancelled = true
+		}
+	}, [agentId, reloadTick])
 
 	if (loading) {
 		return (
 			<div style={{ padding: "60px", textAlign: "center", color: "var(--text-muted)" }}>
 				Loading agent details...
+			</div>
+		)
+	}
+
+	if (loadError) {
+		return (
+			<div style={{ padding: "60px", textAlign: "center", color: "var(--text-muted)" }}>
+				<h3 style={{ color: "var(--status-red)" }}>Failed to Load Agent</h3>
+				<p style={{ marginTop: "8px", fontSize: "0.9rem" }}>{loadError}</p>
+				<div style={{ display: "flex", justifyContent: "center", gap: "12px", marginTop: "16px" }}>
+					<button
+						type="button"
+						onClick={() => {
+							setLoading(true)
+							setLoadError(null)
+							setReloadTick((t) => t + 1)
+						}}
+						className="gradient-btn"
+					>
+						<RefreshCw size={16} /> Retry
+					</button>
+					<button type="button" onClick={() => navigate("/")} className="secondary-btn">
+						<ArrowLeft size={16} /> Back to Dashboard
+					</button>
+				</div>
 			</div>
 		)
 	}

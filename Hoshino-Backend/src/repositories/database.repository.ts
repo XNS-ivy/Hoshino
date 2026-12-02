@@ -1,6 +1,34 @@
 import { sql } from "@utils/db"
 import { type LogStats, logger } from "@utils/logger"
 
+const ALLOWED_VACUUM_TABLES = new Set([
+	"agents",
+	"chats",
+	"messages",
+	"interactive_messages",
+	"agent_owners",
+	"agent_blacklists",
+	"agent_autodeletes",
+	"agent_group_settings",
+	"agent_command_toggles",
+	"agent_group_commands",
+	"agent_reminders",
+	"agent_afk",
+	"agent_group_notes",
+	"sensei_profiles",
+	"sensei_students",
+	"sensei_inventory",
+	"sensei_raid_records",
+	"sensei_bonds",
+	"agent_bluearchive_settings",
+	"database_settings",
+	"crash_issues",
+	"crash_events",
+	"analytics_apps",
+	"analytics_events",
+	"analytics_users",
+])
+
 export interface DatabaseSettings {
 	id: string
 	autoPruneEnabled: boolean
@@ -418,9 +446,16 @@ export class DatabaseRepository {
 	): Promise<{ success: boolean; durationMs: number; message: string }> {
 		const start = Date.now()
 		try {
-			const target = tableName
-				? `public.${tableName.replace(/[^a-zA-Z0-9_]/g, "")}`
-				: "public.messages"
+			const cleanName = (tableName || "messages")
+				.trim()
+				.replace(/^public\./i, "")
+				.toLowerCase()
+			if (!ALLOWED_VACUUM_TABLES.has(cleanName)) {
+				throw new Error(
+					`Invalid or unsupported table name for VACUUM: ${cleanName}`,
+				)
+			}
+			const target = `public.${cleanName}`
 			logger.system(
 				"/repositories/database.repository.ts",
 				`Starting VACUUM FULL on ${target}...`,

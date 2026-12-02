@@ -5,6 +5,9 @@ import {
 	readSoundSticker,
 } from "@modules/baileys/utils/soundSticker"
 import { commandRepository } from "@repositories/command.repository"
+import type { AIMediaAttachment } from "@utils/ai"
+import { logger } from "@utils/logger"
+import { withTimeout } from "@utils/networkGuard"
 import {
 	downloadContentFromMessage,
 	downloadMediaMessage,
@@ -56,10 +59,24 @@ async function downloadEmbeddedStickerAudio(
 		return null
 	}
 	try {
-		const stream = await downloadContentFromMessage(audioMessage, "audio")
-		const buf = await streamToBuffer(stream)
+		const stream = await withTimeout(
+			downloadContentFromMessage(audioMessage, "audio"),
+			20_000,
+			"Sound sticker embedded audio download timed out after 20s",
+			"MediaConversionError",
+		)
+		const buf = await withTimeout(
+			streamToBuffer(stream),
+			20_000,
+			"Sound sticker audio stream assembly timed out after 20s",
+			"MediaConversionError",
+		)
 		return buf.length > 0 ? buf : null
-	} catch {
+	} catch (err) {
+		logger.warn(
+			"/modules/baileys/utils/stickerMediaHelper.ts",
+			`Embedded sound sticker audio unavailable: ${err}`,
+		)
 		return null
 	}
 }
@@ -107,21 +124,30 @@ export async function resolveQuotedSticker(
 	let buffer = quoted.getMediaBuffer ? await quoted.getMediaBuffer() : null
 	if ((!buffer || buffer.length === 0) && cachedFull?.message) {
 		try {
-			const downloaded = (await downloadMediaMessage(
-				cachedFull,
-				"buffer",
-				{},
-				{
-					logger: { level: "silent" } as unknown as NonNullable<
-						Parameters<typeof downloadMediaMessage>[3]
-					>["logger"],
-					reuploadRequest: ctx.sock.updateMediaMessage,
-				},
+			const downloaded = (await withTimeout(
+				downloadMediaMessage(
+					cachedFull,
+					"buffer",
+					{},
+					{
+						logger: { level: "silent" } as unknown as NonNullable<
+							Parameters<typeof downloadMediaMessage>[3]
+						>["logger"],
+						reuploadRequest: ctx.sock.updateMediaMessage,
+					},
+				),
+				25_000,
+				"Quoted sticker download timed out after 25s",
+				"MediaConversionError",
 			)) as Buffer
 			if (downloaded && downloaded.length > 0) {
 				buffer = downloaded
 			}
-		} catch {
+		} catch (err) {
+			logger.warn(
+				"/modules/baileys/utils/stickerMediaHelper.ts",
+				`Failed downloading cached sticker fallback: ${err}`,
+			)
 			buffer = null
 		}
 	}
@@ -491,4 +517,145 @@ export function formatUserBioSummary(params: {
 	}
 
 	return lines.join("\n")
+}
+
+const MAX_AI_MEDIA_BYTES = 10 * 1024 * 1024
+const TEXT_DOC_MIMES = new Set([
+	"application/json",
+	"application/xml",
+	"application/javascript",
+	"application/x-javascript",
+	"application/x-typescript",
+	"application/csv",
+	"application/sql",
+	"application/yaml",
+])
+
+/**
+ * Resolves direct or quoted image, sticker, audio/voice-note, PDF/text document, or short video
+ * into Gemini multimodal inline attachments or clean UTF-8 document text context.
+ */
+export async function resolveAiMediaAttachments(ctx: CommandContext): Promise<{
+	attachments: AIMediaAttachment[]
+	documentTextNote?: string
+	warning?: string
+	defaultPrompt?: string
+}> {
+	const resolved = await resolveSourceMedia(ctx, [
+		"image",
+		"sticker",
+		"audio",
+		"document",
+		"video",
+	])
+	if (!resolved) {
+		return { attachments: [] }
+	}
+
+	if (resolved.buffer.length > MAX_AI_MEDIA_BYTES) {
+		return {
+			attachments: [],
+			warning: `Media size (${(resolved.buffer.length / (1024 * 1024)).toFixed(1)} MB) exceeds the 10 MB limit for Gemini multimodal inspection.`,
+		}
+	}
+
+	const cleanMime =
+		resolved.mimetype.split(";")[0]?.trim().toLowerCase() ||
+		"application/octet-stream"
+
+	if (resolved.kind === "sticker" || cleanMime === "image/webp") {
+		try {
+			const pngBuffer = await sharp(resolved.buffer).png().toBuffer()
+			return {
+				attachments: [
+					{
+						mimeType: "image/png",
+						dataBase64: pngBuffer.toString("base64"),
+						label: resolved.kind === "sticker" ? "WhatsApp Sticker" : "Image",
+					},
+				],
+				defaultPrompt:
+					"Deskripsikan stiker/gambar ini dan tanggapi konteks atau teks yang ada di dalamnya.",
+			}
+		} catch (err) {
+			logger.warn(
+				"/modules/baileys/utils/stickerMediaHelper.ts",
+				`Failed normalizing WebP for Gemini Vision: ${err}`,
+			)
+		}
+	}
+
+	if (resolved.kind === "image" || cleanMime.startsWith("image/")) {
+		return {
+			attachments: [
+				{
+					mimeType: cleanMime.startsWith("image/") ? cleanMime : "image/jpeg",
+					dataBase64: resolved.buffer.toString("base64"),
+					label: "Image",
+				},
+			],
+			defaultPrompt:
+				"Analisis dan jelaskan gambar ini secara jelas (termasuk membaca teks di dalamnya jika ada).",
+		}
+	}
+
+	if (resolved.kind === "audio" || cleanMime.startsWith("audio/")) {
+		return {
+			attachments: [
+				{
+					mimeType: cleanMime.startsWith("audio/") ? cleanMime : "audio/ogg",
+					dataBase64: resolved.buffer.toString("base64"),
+					label: "Voice Note / Audio",
+				},
+			],
+			defaultPrompt:
+				"Transkripsikan isi pesan suara / audio ini secara akurat lalu rangkum atau jawab poin utamanya.",
+		}
+	}
+
+	if (resolved.kind === "video" || cleanMime.startsWith("video/")) {
+		return {
+			attachments: [
+				{
+					mimeType: cleanMime.startsWith("video/") ? cleanMime : "video/mp4",
+					dataBase64: resolved.buffer.toString("base64"),
+					label: "Video",
+				},
+			],
+			defaultPrompt: "Jelaskan kejadian, teks, dan audio di dalam video ini.",
+		}
+	}
+
+	if (resolved.kind === "document") {
+		if (cleanMime === "application/pdf") {
+			return {
+				attachments: [
+					{
+						mimeType: "application/pdf",
+						dataBase64: resolved.buffer.toString("base64"),
+						label: "PDF Document",
+					},
+				],
+				defaultPrompt:
+					"Rangkum isi dokumen PDF ini beserta poin-poin pentingnya.",
+			}
+		}
+
+		if (cleanMime.startsWith("text/") || TEXT_DOC_MIMES.has(cleanMime)) {
+			const textContent = resolved.buffer.toString("utf8").slice(0, 24_000)
+			return {
+				attachments: [],
+				documentTextNote: `📄 Isi File Dokumen (${cleanMime}):\n\`\`\`\n${textContent}\n\`\`\``,
+				defaultPrompt:
+					"Analisis dan rangkum isi file dokumen terlampir ini secara jelas.",
+			}
+		}
+
+		return {
+			attachments: [],
+			warning: `Format dokumen \`${cleanMime}\` belum didukung langsung untuk analisis AI (hanya PDF & file teks/kode).`,
+		}
+	}
+
+	return { attachments: [] }
 }

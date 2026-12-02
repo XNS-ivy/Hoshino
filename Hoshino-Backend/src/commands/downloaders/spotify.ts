@@ -1,6 +1,7 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
 import { createProgressReporter } from "@modules/baileys/utils/progressMessage"
 import { logger } from "@utils/logger"
+import { fetchBoundedBuffer, withTimeout } from "@utils/networkGuard"
 import { spotify } from "btch-downloader"
 
 const SPOTIFY_REGEX =
@@ -55,7 +56,12 @@ const command: ICommand = {
 		)
 
 		try {
-			const res = (await spotify(targetUrl)) as {
+			const res = (await withTimeout(
+				spotify(targetUrl),
+				25_000,
+				"Spotify lookup timed out after 25s",
+				"DownloaderError",
+			)) as {
 				status: boolean
 				result?: {
 					title: string
@@ -76,20 +82,14 @@ const command: ICommand = {
 			const safeName = sanitizeFileName(trackTitle) || "spotify_track"
 
 			// 3. Download MP3 Audio Buffer
-			const audioFetch = await fetch(directUrl, {
+			const { buffer: audioBuf } = await fetchBoundedBuffer(directUrl, {
+				timeoutMs: 25_000,
+				maxBytes: 50 * 1024 * 1024,
 				headers: {
 					"User-Agent":
 						"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
 				},
 			})
-
-			if (!audioFetch.ok) {
-				throw new Error(
-					`Failed to download audio stream (HTTP ${audioFetch.status})`,
-				)
-			}
-
-			const audioBuf = Buffer.from(await audioFetch.arrayBuffer())
 
 			let caption = `🎵 *${trackTitle}*\n\n`
 			if (res.result.duration) {

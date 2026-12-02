@@ -1,3 +1,5 @@
+import { fetchBoundedBuffer } from "./networkGuard"
+
 export interface TikTokAuthor {
 	name: string
 	username: string
@@ -79,6 +81,7 @@ export async function downloadTikTokMedia(
 			"User-Agent":
 				"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
 		},
+		signal: AbortSignal.timeout(15_000),
 	})
 
 	if (!res.ok) {
@@ -136,20 +139,15 @@ export async function downloadTikTokMedia(
 			throw new Error("Audio track not found for this TikTok post.")
 		}
 
-		const musicRes = await fetch(musicUrl, {
+		const { buffer } = await fetchBoundedBuffer(musicUrl, {
+			timeoutMs: 20_000,
+			maxBytes: 40 * 1024 * 1024,
 			headers: {
 				"User-Agent":
 					"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
 				Referer: "https://www.tiktok.com/",
 			},
 		})
-
-		if (!musicRes.ok) {
-			throw new Error("Failed to download TikTok audio stream.")
-		}
-
-		const arrayBuf = await musicRes.arrayBuffer()
-		const buffer = Buffer.from(arrayBuf)
 
 		return {
 			type: "audio",
@@ -196,20 +194,15 @@ export async function downloadTikTokMedia(
 		throw new Error("Video stream URL not found for this TikTok post.")
 	}
 
-	const videoRes = await fetch(videoUrl, {
+	const { buffer } = await fetchBoundedBuffer(videoUrl, {
+		timeoutMs: 25_000,
+		maxBytes: 80 * 1024 * 1024,
 		headers: {
 			"User-Agent":
 				"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
 			Referer: "https://www.tiktok.com/",
 		},
 	})
-
-	if (!videoRes.ok) {
-		throw new Error("Failed to download TikTok video stream.")
-	}
-
-	const arrayBuf = await videoRes.arrayBuffer()
-	const buffer = Buffer.from(arrayBuf)
 
 	return {
 		type: "video",

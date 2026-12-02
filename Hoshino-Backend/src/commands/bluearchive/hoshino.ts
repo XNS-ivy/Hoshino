@@ -1,5 +1,6 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
 import { createProgressReporter } from "@modules/baileys/utils/progressMessage"
+import { resolveAiMediaAttachments } from "@modules/baileys/utils/stickerMediaHelper"
 import { gachaRepository } from "@repositories/gacha.repository"
 import { messageRepository } from "@repositories/message.repository"
 import { commandLoader } from "@services/commandLoader"
@@ -268,17 +269,39 @@ const command: ICommand = {
 		"hoshino kick @user",
 		"hoshino reset",
 	],
-	textOnly: true,
-	executionTimeout: 60000,
+	allowedMediaTypes: ["text", "image", "audio", "sticker", "document", "video"],
+	executionTimeout: 75000,
 	execute: async (args: string[], ctx: CommandContext) => {
-		const prompt = args.join(" ").trim()
+		const rawPrompt = args.join(" ").trim()
 
-		// 1. Show Help if no message provided
+		// 1. Handle Memory Reset immediately
+		if (
+			rawPrompt.toLowerCase() === "reset" ||
+			rawPrompt.toLowerCase() === "clear"
+		) {
+			resetHoshinoMemory(ctx.senderJid, ctx.agentId)
+			await ctx.reply(
+				"Uhe~ Memori obrolan kita sudah direset ya Sensei. Mau mulai ngobrol atau minta bantuan apa lagi nih?",
+			)
+			return
+		}
+
+		// 2. Extract any direct or quoted multimodal attachments (image, VN, PDF/text, video, sticker)
+		const media = await resolveAiMediaAttachments(ctx)
+		if (media.warning) {
+			await ctx.reply(`⚠️ ${media.warning}`)
+			if (!rawPrompt) return
+		}
+
+		const prompt = rawPrompt || media.defaultPrompt || ""
+
+		// 3. Show Help if neither message nor supported media provided
 		if (!prompt) {
 			await ctx.reply(
 				`🌸 *Takanashi Hoshino AI (Autonomous Agent & SchaleDB Knowledge)*\n\n` +
 					`💡 *Cara Pakai:*\n` +
 					`• *${ctx.prefix}${ctx.commandName} <pesan>* — Ngobrol, tanya info murid Kivotos, atau minta Hoshino menjalankan fitur bot\n` +
+					`• Kirim/reply *Gambar, Voice Note, Stiker, atau PDF* dengan *${ctx.prefix}${ctx.commandName} [instruksi]*\n` +
 					`• *${ctx.prefix}${ctx.commandName} reset* — Reset memori percakapan Hoshino\n\n` +
 					`📌 *Contoh Interaksi & Otomasi:*\n` +
 					`• *${ctx.prefix}hoshino siapa itu Kisaki?*\n` +
@@ -289,29 +312,24 @@ const command: ICommand = {
 			return
 		}
 
-		// 2. Handle Memory Reset (strictly resets only Hoshino memory)
-		if (prompt.toLowerCase() === "reset" || prompt.toLowerCase() === "clear") {
-			resetHoshinoMemory(ctx.senderJid, ctx.agentId)
-			await ctx.reply(
-				"Uhe~ Memori obrolan kita sudah direset ya Sensei. Mau mulai ngobrol atau minta bantuan apa lagi nih?",
-			)
-			return
-		}
-
 		const progress = await createProgressReporter(
 			ctx,
 			"⏳ _Uhe~ Sebentar ya Sensei, Oji-san lagi mikir..._",
 		)
 
 		try {
-			// 3. Build live telemetry (Caller Role, Group Admin status, Bot Admin status, Sensei Roster, Mentions, Quoted Message, Media)
-			const contextInfo = await buildHoshinoTelemetry(ctx, prompt)
+			// 4. Build live telemetry (Caller Role, Group Admin status, Bot Admin status, Sensei Roster, Mentions, Quoted Message, Media)
+			const baseTelemetry = await buildHoshinoTelemetry(ctx, prompt)
+			const contextInfo = [baseTelemetry, media.documentTextNote]
+				.filter(Boolean)
+				.join("\n\n")
 
-			// 4. Call Hoshino Agentic AI Persona (automatically grounds with local SchaleDB students.json & raids.json)
+			// 5. Call Hoshino Agentic AI Persona (automatically grounds with local SchaleDB students.json & raids.json)
 			const agentRes = await chatWithHoshinoAgent(ctx.senderJid, prompt, {
 				agentId: ctx.agentId,
 				prefix: ctx.prefix,
 				contextInfo,
+				attachments: media.attachments,
 			})
 
 			// 5. Resolve command action (from AI tag OR deterministic fallback intent if AI forgot the tag)

@@ -140,7 +140,9 @@ export async function getRaidBosses(): Promise<SchaleRaidBoss[]> {
 	}
 
 	try {
-		const res = await fetch("https://schaledb.com/data/en/raids.json")
+		const res = await fetch("https://schaledb.com/data/en/raids.json", {
+			signal: AbortSignal.timeout(15_000),
+		})
 		if (!res.ok) throw new Error(`HTTP ${res.status}`)
 		const data = (await res.json()) as { Raid?: SchaleRaidBoss[] }
 		cachedRaids = data.Raid || []

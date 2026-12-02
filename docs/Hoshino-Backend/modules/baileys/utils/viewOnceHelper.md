@@ -31,5 +31,5 @@ updated: 2026-12-02
 Unwraps outer `ephemeralMessage` first, then `viewOnceMessage`, `viewOnceMessageV2`, and `viewOnceMessageV2Extension`, returning extracted `imageMessage`, `videoMessage`, and `audioMessage` objects plus `hasExplicitViewOnceWrapperOrFlag`.
 
 ### `revealViewOnceMedia(options: RevealViewOnceOptions): Promise<boolean>`
-- Guards against non-media payloads and rejects ordinary non-ViewOnce media when `strictViewOnceOnly: true`.
-- Reconstructs a synthetic `WAMessage` around the unwrapped `innerMessage`, downloads bytes via `downloadMediaMessage()` (with `sock.updateMediaMessage` reupload fallback), and re-sends unlocked `image`, `video`, or `audio` (`ptt` preserved) cleanly to `chatJid`.
+- Guards against non-media payloads, verifies an explicit media locator (`url || directPath`) is present, and rejects ordinary non-ViewOnce media when `strictViewOnceOnly: true`.
+- Reconstructs a synthetic `WAMessage` around the unwrapped `innerMessage`, downloads bytes via `downloadMediaMessage()` wrapped in `withTimeout(25_000)` (with `sock.updateMediaMessage` reupload fallback), and re-sends unlocked `image`, `video`, or `audio` (`ptt` preserved) cleanly to `chatJid`.

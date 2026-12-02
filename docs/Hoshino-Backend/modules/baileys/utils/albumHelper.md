@@ -35,4 +35,4 @@ updated: 2026-12-02
 - If native album relay throws, logs a warning and falls back cleanly to sequential individual media messages (`Media i/N`).
 
 ### `sendMediaAlbumFromUrls(sock, jid, sources, options?): Promise<number>`
-- Clamps batch length to `1..10`, fetches buffers concurrently (`AbortSignal.timeout(20_000)`), detects `video/*` `content-type` headers dynamically, and delegates downloaded buffers to `sendMediaAlbum()`.
+- Clamps batch length to `1..10`, validates external `http(s)` destinations against SSRF ranges (`assertSafeExternalUrl`), fetches bounded buffers (`fetchBoundedBuffer`, 30 MB max / `AbortSignal.timeout(20_000)`), detects `video/*` `content-type` headers dynamically, and delegates downloaded buffers to `sendMediaAlbum()`.

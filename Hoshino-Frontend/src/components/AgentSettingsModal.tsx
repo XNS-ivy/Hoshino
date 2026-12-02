@@ -80,8 +80,8 @@ export const AgentSettingsModal: React.FC<AgentSettingsModalProps> = ({
 			)
 			const json = await res.json()
 			if (json.success) setContacts(json.data)
-		} catch {
-			/* ignore contacts fetch error */
+		} catch (err) {
+			console.warn("Failed to load contacts list:", err)
 		}
 	}, [agent.agentId])
 
@@ -288,6 +288,7 @@ export const AgentSettingsModal: React.FC<AgentSettingsModalProps> = ({
 			goodbyeEnabled?: boolean
 			antiLinkEnabled?: boolean
 			antiViewOnceEnabled?: boolean
+			antiToxicEnabled?: boolean
 			customPrefix?: string | null
 			cooldownEnabled?: boolean
 			cooldownWindowMinutes?: number | null

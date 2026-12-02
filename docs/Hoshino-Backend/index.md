@@ -65,8 +65,11 @@ sequenceDiagram
 ### `shouldSkipHttpAnalytics(method: string, pathname: string): boolean`
 - Skips `OPTIONS`, `/`, `/favicon.ico`, `/api/analytics/*`, and `/api/crashlytics/summary` to prevent dashboard polling loops from polluting HTTP latency charts.
 
-### Elysia Hooks
+### Elysia Hooks & Hardening
+- **CORS & Security Headers**: Supports optional comma-separated `CORS_ORIGINS` allowlist and sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, and `Referrer-Policy: no-referrer` on responses.
 - **`.onRequest`**: Records high-resolution start time (`performance.now()`) in `requestStartTimes: WeakMap<Request, number>`.
+- **`.onAfterHandle`**: Captures HTTP `>= 500` `{ success: false, message }` route failures (excluding `/api/crashlytics`) and dispatches redacted semantic Crashlytics issues automatically.
 - **`.onAfterResponse`**: Computes latency and emits `api_request` via [[Hoshino-Backend/services/analytics|analytics.track()]] with `{ method, route, statusCode }` and inferred `agentId`.
+- **`setCrashHook`**: Extracts `agentId` from both `Agent [id]` and leading `[agent_id]` prefixes.
 - **`.onError`**: Captures non-404 Elysia HTTP/validation errors into [[Hoshino-Backend/services/crashlytics|crashlytics.reportCrash()]] (`platform: "http"`).
 - **Graceful Shutdown (`SIGINT` / `SIGTERM`)**: Flushes pending batched analytics events via `analytics.flush()` before exiting.

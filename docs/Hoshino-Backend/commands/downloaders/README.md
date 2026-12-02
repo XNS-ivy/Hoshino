@@ -12,6 +12,7 @@ updated: 2026-12-01
 
 ## 📑 Command Modules
 - [[Hoshino-Backend/commands/downloaders/facebook|facebook (`facebook.ts`)]] — Triggers: `facebook`, `fb`, `fbdl`, `fbdown`
+- [[Hoshino-Backend/commands/downloaders/instagram|instagram (`instagram.ts`)]] — Triggers: `instagram`, `ig`, `igdl`, `reels`, `threads` (`executionTimeout: 90000`)
 - [[Hoshino-Backend/commands/downloaders/pinterest|pinterest (`pinterest.ts`)]] — Triggers: `pinterest`, `pin`, `pindl`
 - [[Hoshino-Backend/commands/downloaders/spotify|spotify (`spotify.ts`)]] — Triggers: `spotify`, `sp`, `spdl`
 - [[Hoshino-Backend/commands/downloaders/tiktok|tiktok (`tiktok.ts`)]] — Triggers: `tiktok`, `tt`, `ttdl`, `ttmp3`, `ttaudio`, `ttvideo`

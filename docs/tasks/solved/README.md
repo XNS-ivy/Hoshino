@@ -23,3 +23,6 @@ updated: 2026-12-02
 - [[tasks/solved/TASK-010-sticker-media-lookup-ecosystem|TASK-010 — Complete Sticker, Video, Audio & Lookup Ecosystem]] (`2026-12-02`)
 - [[tasks/solved/TASK-011-socket-privacy-status-automation|TASK-011 — Socket, Call, Privacy, Presence & Status Automation]] (`2026-12-02`)
 - [[tasks/solved/TASK-012-web-console-chat-sync|TASK-012 — Web Console Chat Synchronization (`messages.ts` & Chat Components)]] (`2026-12-02`)
+- [[tasks/solved/TASK-013-security-telemetry-fallback-hardening|TASK-013 — Whole-Codebase Security, Fallback & Crashlytics Telemetry Hardening]] (`2026-12-02`)
+- [[tasks/solved/TASK-014-ai-multimodal-ig-creative-stickers|TASK-014 — Instagram/Threads Downloader, AI Multimodal & Creative Stickers]] (`2026-12-02`)
+- [[tasks/solved/TASK-015-group-productivity-moderation-broadcast|TASK-015 — Group Productivity, Moderation & Safe Broadcast]] (`2026-12-02`)
