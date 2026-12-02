@@ -15,6 +15,14 @@ export type MessageType =
 	| "event"
 	| "other"
 
+export type MessageDeliveryStatus =
+	| "sending"
+	| "sent"
+	| "delivered"
+	| "read"
+	| "received"
+	| "failed"
+
 export interface MessageRecord {
 	id: string
 	agentId: string
@@ -24,7 +32,7 @@ export interface MessageRecord {
 	pushName?: string | null
 	messageType: MessageType
 	content: Record<string, unknown>
-	status: "sending" | "sent" | "delivered" | "read" | "received" | "failed"
+	status: MessageDeliveryStatus
 	timestamp: Date
 }
 
@@ -33,9 +41,48 @@ export interface ChatRecord {
 	jid: string
 	name?: string | null
 	unreadCount: number
+	isArchived: boolean
+	isPinned: boolean
+	pinnedAt?: Date | null
+	muteUntil?: number | null
 	lastMessageAt: Date
 	createdAt: Date
 	updatedAt: Date
+}
+
+export interface ChatStatePatch {
+	name?: string
+	unreadCount?: number
+	isArchived?: boolean
+	isPinned?: boolean
+	muteUntil?: number | null
+}
+
+function normalizeStoredContent(raw: unknown): Record<string, unknown> {
+	if (typeof raw === "string") {
+		try {
+			const parsed = JSON.parse(raw)
+			if (parsed && typeof parsed === "object") {
+				return parsed as Record<string, unknown>
+			}
+		} catch {
+			return { text: raw }
+		}
+		return { text: raw }
+	}
+	if (raw && typeof raw === "object") {
+		return raw as Record<string, unknown>
+	}
+	return {}
+}
+
+function normalizeMessageRow(
+	row: Omit<MessageRecord, "content"> & { content: unknown },
+): MessageRecord {
+	return {
+		...row,
+		content: normalizeStoredContent(row.content),
+	}
 }
 
 export class MessageRepository {
@@ -121,16 +168,113 @@ export class MessageRepository {
 	}
 
 	/**
-	 * Fetches all active chats for a given agent.
+	 * Fetches all active chats for a given agent, keeping pinned threads first.
 	 */
 	public async getChatsByAgent(agentId: string): Promise<ChatRecord[]> {
 		const rows = await sql`
-			SELECT agent_id as "agentId", jid, name, unread_count as "unreadCount", last_message_at as "lastMessageAt", created_at as "createdAt", updated_at as "updatedAt"
+			SELECT
+				agent_id as "agentId",
+				jid,
+				name,
+				unread_count as "unreadCount",
+				COALESCE(is_archived, false) as "isArchived",
+				COALESCE(is_pinned, false) as "isPinned",
+				pinned_at as "pinnedAt",
+				mute_until as "muteUntil",
+				last_message_at as "lastMessageAt",
+				created_at as "createdAt",
+				updated_at as "updatedAt"
 			FROM public.chats
 			WHERE agent_id = ${agentId}
-			ORDER BY last_message_at DESC
+			ORDER BY COALESCE(is_pinned, false) DESC, pinned_at DESC NULLS LAST, last_message_at DESC
 		`
-		return rows as unknown as ChatRecord[]
+		return (rows as unknown as ChatRecord[]).map((row) => ({
+			...row,
+			muteUntil:
+				row.muteUntil !== null && row.muteUntil !== undefined
+					? Number(row.muteUntil)
+					: null,
+		}))
+	}
+
+	/**
+	 * Fetches a single chat metadata record by JID.
+	 */
+	public async getChatByJid(
+		agentId: string,
+		jid: string,
+	): Promise<ChatRecord | null> {
+		const rows = await sql`
+			SELECT
+				agent_id as "agentId",
+				jid,
+				name,
+				unread_count as "unreadCount",
+				COALESCE(is_archived, false) as "isArchived",
+				COALESCE(is_pinned, false) as "isPinned",
+				pinned_at as "pinnedAt",
+				mute_until as "muteUntil",
+				last_message_at as "lastMessageAt",
+				created_at as "createdAt",
+				updated_at as "updatedAt"
+			FROM public.chats
+			WHERE agent_id = ${agentId} AND jid = ${jid}
+			LIMIT 1
+		`
+		if (rows.length === 0) return null
+		const row = rows[0] as unknown as ChatRecord
+		return {
+			...row,
+			muteUntil:
+				row.muteUntil !== null && row.muteUntil !== undefined
+					? Number(row.muteUntil)
+					: null,
+		}
+	}
+
+	/**
+	 * Upserts chat state properties (archive, pin, mute, unreadCount, name) cleanly.
+	 */
+	public async updateChatState(
+		agentId: string,
+		jid: string,
+		patch: ChatStatePatch,
+	): Promise<ChatRecord | null> {
+		const existing = await this.getChatByJid(agentId, jid)
+		const nextName = patch.name ?? existing?.name ?? jid
+		const nextUnread = patch.unreadCount ?? existing?.unreadCount ?? 0
+		const nextArchived = patch.isArchived ?? existing?.isArchived ?? false
+		const nextPinned = patch.isPinned ?? existing?.isPinned ?? false
+		let nextPinnedAt: Date | null = existing?.pinnedAt ?? null
+		if (patch.isPinned === true && !existing?.isPinned) {
+			nextPinnedAt = new Date()
+		} else if (patch.isPinned === false) {
+			nextPinnedAt = null
+		}
+		const nextMuteUntil =
+			patch.muteUntil !== undefined
+				? patch.muteUntil
+				: (existing?.muteUntil ?? null)
+
+		await sql`
+			INSERT INTO public.chats (
+				agent_id, jid, name, unread_count, is_archived, is_pinned, pinned_at, mute_until, last_message_at, updated_at
+			)
+			VALUES (
+				${agentId}, ${jid}, ${nextName}, ${nextUnread}, ${nextArchived}, ${nextPinned}, ${nextPinnedAt}, ${nextMuteUntil}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+			)
+			ON CONFLICT (agent_id, jid)
+			DO UPDATE SET
+				name = EXCLUDED.name,
+				unread_count = EXCLUDED.unread_count,
+				is_archived = EXCLUDED.is_archived,
+				is_pinned = EXCLUDED.is_pinned,
+				pinned_at = EXCLUDED.pinned_at,
+				mute_until = EXCLUDED.mute_until,
+				updated_at = CURRENT_TIMESTAMP;
+		`
+
+		return await this.getChatByJid(agentId, jid)
 	}
 
 	/**
@@ -153,22 +297,30 @@ export class MessageRepository {
 			rows as unknown as (Omit<MessageRecord, "content"> & {
 				content: unknown
 			})[]
-		).map((row) => {
-			let contentObj: Record<string, unknown> = {}
-			if (typeof row.content === "string") {
-				try {
-					contentObj = JSON.parse(row.content)
-				} catch {
-					contentObj = { text: row.content }
-				}
-			} else if (row.content && typeof row.content === "object") {
-				contentObj = row.content as Record<string, unknown>
-			}
-			return {
-				...row,
-				content: contentObj,
-			}
-		})
+		).map(normalizeMessageRow)
+		return records.reverse()
+	}
+
+	/**
+	 * Fetches recent messages ordered oldest-to-newest for Baileys chatModify LastMessageList reconciliation.
+	 */
+	public async getRecentMessagesForChat(
+		agentId: string,
+		jid: string,
+		limit = 5,
+	): Promise<MessageRecord[]> {
+		const rows = await sql`
+			SELECT id, agent_id as "agentId", jid, from_me as "fromMe", sender, push_name as "pushName", message_type as "messageType", content, status, timestamp
+			FROM public.messages
+			WHERE agent_id = ${agentId} AND jid = ${jid}
+			ORDER BY timestamp DESC
+			LIMIT ${limit}
+		`
+		const records = (
+			rows as unknown as (Omit<MessageRecord, "content"> & {
+				content: unknown
+			})[]
+		).map(normalizeMessageRow)
 		return records.reverse()
 	}
 
@@ -224,20 +376,80 @@ export class MessageRepository {
 			LIMIT 1
 		`
 		if (rows.length === 0) return null
-		const row = rows[0] as unknown as Omit<MessageRecord, "content"> & {
-			content: unknown
+		return normalizeMessageRow(
+			rows[0] as unknown as Omit<MessageRecord, "content"> & {
+				content: unknown
+			},
+		)
+	}
+
+	/**
+	 * Merges updated content/status into an existing message record and returns the updated row.
+	 */
+	public async patchMessageContent(
+		agentId: string,
+		messageId: string,
+		updater: (current: MessageRecord) => {
+			messageType?: MessageType
+			content: Record<string, unknown>
+			status?: MessageDeliveryStatus
+		},
+	): Promise<MessageRecord | null> {
+		const existing = await this.getMessageById(agentId, messageId)
+		if (!existing) return null
+
+		const updated = updater(existing)
+		const nextType = updated.messageType ?? existing.messageType
+		const nextStatus = updated.status ?? existing.status
+
+		await sql`
+			UPDATE public.messages
+			SET
+				message_type = ${nextType},
+				content = ${JSON.stringify(updated.content)},
+				status = ${nextStatus}
+			WHERE agent_id = ${agentId} AND id = ${messageId}
+		`
+
+		return {
+			...existing,
+			messageType: nextType,
+			content: updated.content,
+			status: nextStatus,
 		}
-		let contentObj: Record<string, unknown> = {}
-		if (typeof row.content === "string") {
-			try {
-				contentObj = JSON.parse(row.content)
-			} catch {
-				contentObj = { text: row.content }
+	}
+
+	/**
+	 * Adds, updates, or clears a participant emoji reaction inside the target message's JSON content.
+	 */
+	public async recordReactionOnMessage(
+		agentId: string,
+		targetMsgId: string,
+		reactorJid: string,
+		emoji: string,
+	): Promise<MessageRecord | null> {
+		const cleanReactor = reactorJid.split(":")[0] || reactorJid
+		return await this.patchMessageContent(agentId, targetMsgId, (current) => {
+			const prevReactions =
+				current.content.reactions &&
+				typeof current.content.reactions === "object" &&
+				!Array.isArray(current.content.reactions)
+					? { ...(current.content.reactions as Record<string, string>) }
+					: {}
+
+			if (!emoji) {
+				delete prevReactions[cleanReactor]
+			} else {
+				prevReactions[cleanReactor] = emoji
 			}
-		} else if (row.content && typeof row.content === "object") {
-			contentObj = row.content as Record<string, unknown>
-		}
-		return { ...row, content: contentObj }
+
+			return {
+				content: {
+					...current.content,
+					reactions: prevReactions,
+				},
+			}
+		})
 	}
 }
 

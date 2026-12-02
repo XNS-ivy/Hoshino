@@ -23,6 +23,7 @@ updated: 2026-12-02
 
 - `export const groupCache`: `NodeCache` (`stdTTL: 5 * 60`, `useClones: false`) shared with handlers for `cachedGroupMetadata`.
 - `export const messageStore`: `Map<string, WAMessage>` storing raw incoming message payloads (`${jid}:${msgId}`) for quote lookups and media downloads.
+- `export function findStoredMessage(msgId: string, jid?: string): WAMessage | undefined`: Resolves cached `WAMessage` entries by composite `${jid}:${msgId}` key, direct ID, or `:${msgId}` suffix fallback.
 - `export class SocketManager` (singleton exported as `export const socketManager = SocketManager.getInstance()`)
 
 ---
@@ -50,7 +51,10 @@ Replaces characters outside `[a-zA-Z0-9_-]` with `_` so DB keys and route IDs re
      - `"creds.update"` -> `await saveCreds()`
      - `"connection.update"` -> `handleConnectionUpdate(...)` (passing `onReconnect`, `onVersionMismatch: invalidateWaVersionCache`, `onVersionVerified: persistVerifiedWaVersion`)
      - `"messages.upsert"` -> `handleMessagesUpsert(...)`
-     - `"messages.update"` -> `handleMessagesUpdateEvents(...)` (persists poll votes, event RSVPs, and edits)
+     - `"messages.update"` -> `handleMessagesUpdateEvents(...)` (persists poll votes, event RSVPs, revokes, and edits)
+     - `"messages.reaction"` -> attaches/removes reaction emoji inside target message JSON via `messageRepository.recordReactionOnMessage()` and broadcasts `"message_update"`
+     - `"messages.delete"` -> marks revoked/deleted message keys via `messageRepository.patchMessageContent()` and broadcasts `"message_update"`
+     - `"chats.update"` -> syncs `archived`, `pinned`, normalized `muteEndTime`, and `unreadCount` via `messageRepository.updateChatState()` and broadcasts `"chat_update"`
      - `"groups.update"` -> `handleGroupsUpdate(...)`
      - `"group-participants.update"` -> `handleGroupParticipantsUpdate(...)`
      - `"call"` -> `handleIncomingCalls(...)` (Anti-Call auto-reject + optional auto-blacklist & WA block)
@@ -75,8 +79,8 @@ Queries `agentRepository.findAllAgents()` on server startup and boots every agen
 ### `async deleteAgent(agentName: string): Promise<void>`
 Stops socket, waits `300ms`, wipes `auth.credentials`/`auth.keys` via `clearSession()`, removes PostgreSQL agent records via `agentRepository.deleteAgentRecord(agentName)`, and removes `sessionStates` entry.
 
-### `async downloadMessageMedia(agentName: string, msgId: string): Promise<{ buffer: Buffer; mimetype: string } | null>`
-Looks up `rawMsg` in `messageStore`, downloads/decrypts buffer via `downloadMediaMessage` (with `reuploadRequest` fallback), infers `mimetype` (`stickerMessage`, `imageMessage`, `videoMessage`, `audioMessage`, `documentMessage`, defaulting to `"image/webp"`), and returns `null` if missing or decryption throws.
+### `async downloadMessageMedia(agentName: string, msgId: string, jid?: string): Promise<{ buffer: Buffer; mimetype: string } | null>`
+Looks up `rawMsg` via `findStoredMessage(msgId, jid)`, downloads/decrypts buffer via `downloadMediaMessage` (with `reuploadRequest` fallback), infers `mimetype` (`stickerMessage`, `imageMessage`, `videoMessage`, `audioMessage`, `documentMessage`, defaulting to `"image/webp"`), and returns `null` if missing or decryption throws.
 
 ### `async getProfilePictureUrl(agentName: string, jid: string): Promise<string | null>`
 Calls `sock.profilePictureUrl(jid, "preview")`, catching privacy/not-found exceptions cleanly and returning `null`.

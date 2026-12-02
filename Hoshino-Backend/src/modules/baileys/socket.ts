@@ -32,6 +32,7 @@ import {
 } from "./handlers/group.handler"
 import { handleMessagesUpsert } from "./handlers/message.handler"
 import type { AgentSession } from "./types"
+import { normalizeIncomingMuteEndTime } from "./utils/chatConsoleHelper"
 import { resolveGroupSubject } from "./utils/groupHelper"
 import {
 	cacheAndPersistInteractiveMessage,
@@ -53,6 +54,27 @@ const msgRetryCounterCache = new NodeCache() as CacheStore
 export const groupCache = new NodeCache({ stdTTL: 5 * 60, useClones: false })
 
 export const messageStore = new Map<string, WAMessage>()
+
+/**
+ * Resolves a cached WAMessage by exact composite key or suffix match against `:${msgId}`.
+ */
+export function findStoredMessage(
+	msgId: string,
+	jid?: string,
+): WAMessage | undefined {
+	if (jid) {
+		const exact = messageStore.get(`${jid}:${msgId}`)
+		if (exact) return exact
+	}
+	const direct = messageStore.get(msgId)
+	if (direct) return direct
+	for (const [key, value] of messageStore.entries()) {
+		if (key.endsWith(`:${msgId}`)) {
+			return value
+		}
+	}
+	return undefined
+}
 
 export class SocketManager {
 	private static instance: SocketManager
@@ -256,6 +278,97 @@ export class SocketManager {
 						groupCache,
 					},
 				)
+			}
+
+			if (events["messages.reaction"]) {
+				for (const item of events["messages.reaction"]) {
+					const targetMsgId = item.key.id
+					if (!targetMsgId) continue
+					const reactor =
+						item.reaction.key?.participant ||
+						(item.reaction.key?.fromMe ? sock.user?.id : undefined) ||
+						item.key.participant ||
+						item.key.remoteJid ||
+						"unknown"
+					const updated = await messageRepository.recordReactionOnMessage(
+						safeAgentId,
+						targetMsgId,
+						reactor,
+						item.reaction.text || "",
+					)
+					if (updated) {
+						wsManager.broadcast({
+							type: "message_update",
+							agentId: safeAgentId,
+							payload: updated,
+						})
+					}
+				}
+			}
+
+			if (events["messages.delete"] && "keys" in events["messages.delete"]) {
+				for (const delKey of events["messages.delete"].keys) {
+					if (!delKey.id) continue
+					const updated = await messageRepository.patchMessageContent(
+						safeAgentId,
+						delKey.id,
+						(current) => ({
+							content: {
+								...current.content,
+								deleted: true,
+								text: "This message was deleted",
+							},
+						}),
+					)
+					if (updated) {
+						wsManager.broadcast({
+							type: "message_update",
+							agentId: safeAgentId,
+							payload: updated,
+						})
+					}
+				}
+			}
+
+			if (events["chats.update"]) {
+				for (const chatPatch of events["chats.update"]) {
+					if (!chatPatch.id) continue
+					const updatedChat = await messageRepository.updateChatState(
+						safeAgentId,
+						chatPatch.id,
+						{
+							...(chatPatch.archived !== undefined &&
+							chatPatch.archived !== null
+								? { isArchived: Boolean(chatPatch.archived) }
+								: {}),
+							...(chatPatch.pinned !== undefined
+								? { isPinned: Boolean(chatPatch.pinned) }
+								: {}),
+							...(chatPatch.muteEndTime !== undefined
+								? {
+										muteUntil: normalizeIncomingMuteEndTime(
+											chatPatch.muteEndTime !== null
+												? Number(chatPatch.muteEndTime)
+												: null,
+										),
+									}
+								: {}),
+							...(typeof chatPatch.unreadCount === "number"
+								? {
+										unreadCount:
+											chatPatch.unreadCount < 0 ? 1 : chatPatch.unreadCount,
+									}
+								: {}),
+						},
+					)
+					if (updatedChat) {
+						wsManager.broadcast({
+							type: "chat_update",
+							agentId: safeAgentId,
+							payload: updatedChat,
+						})
+					}
+				}
 			}
 
 			if (events.call) {
@@ -467,14 +580,15 @@ export class SocketManager {
 	}
 
 	/**
-	 * Downloads and decrypts media buffer (sticker, photo, video, audio) for a given message ID.
+	 * Downloads and decrypts media buffer (sticker, photo, video, audio, document) for a given message ID.
 	 */
 	async downloadMessageMedia(
 		agentName: string,
 		msgId: string,
+		jid?: string,
 	): Promise<{ buffer: Buffer; mimetype: string } | null> {
 		const safeAgentId = this.sanitizeAgentId(agentName)
-		const rawMsg = messageStore.get(msgId)
+		const rawMsg = findStoredMessage(msgId, jid)
 		if (!rawMsg) return null
 
 		try {

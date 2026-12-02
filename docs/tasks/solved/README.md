@@ -22,3 +22,4 @@ updated: 2026-12-02
 - [[tasks/solved/TASK-009-native-interactive-messages|TASK-009 — Native & Interactive WhatsApp Messaging]] (`2026-12-02`)
 - [[tasks/solved/TASK-010-sticker-media-lookup-ecosystem|TASK-010 — Complete Sticker, Video, Audio & Lookup Ecosystem]] (`2026-12-02`)
 - [[tasks/solved/TASK-011-socket-privacy-status-automation|TASK-011 — Socket, Call, Privacy, Presence & Status Automation]] (`2026-12-02`)
+- [[tasks/solved/TASK-012-web-console-chat-sync|TASK-012 — Web Console Chat Synchronization (`messages.ts` & Chat Components)]] (`2026-12-02`)

@@ -1,5 +1,11 @@
 export interface WSEvent {
-	type: "message_new" | "status_change" | "qr_code" | "pairing_code"
+	type:
+		| "message_new"
+		| "message_update"
+		| "chat_update"
+		| "status_change"
+		| "qr_code"
+		| "pairing_code"
 	agentId: string
 	payload: unknown
 }

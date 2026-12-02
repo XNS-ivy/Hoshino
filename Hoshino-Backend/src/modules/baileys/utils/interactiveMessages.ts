@@ -5,7 +5,9 @@ import {
 	type InteractiveRecord,
 	interactiveRepository,
 } from "@repositories/interactive.repository"
+import { messageRepository } from "@repositories/message.repository"
 import { analytics } from "@services/analytics"
+import { wsManager } from "@services/wsManager"
 import { logger } from "@utils/logger"
 import {
 	decryptPollVote,
@@ -19,6 +21,7 @@ import {
 	updateMessageWithPollUpdate,
 	type WAMessage,
 	type WAMessageKey,
+	WAMessageStubType,
 	type WAMessageUpdate,
 	type WASocket,
 } from "baileys"
@@ -459,12 +462,59 @@ export async function handleMessagesUpdateEvents(
 			}
 		}
 
-		// Sync edited text payloads in memory store
+		// Sync revoked (deleted for everyone) messages in PostgreSQL & broadcast live update
+		if (update.messageStubType === WAMessageStubType.REVOKE) {
+			const updatedRecord = await messageRepository.patchMessageContent(
+				agentId,
+				msgId,
+				(current) => ({
+					content: {
+						...current.content,
+						deleted: true,
+						text: "This message was deleted",
+					},
+				}),
+			)
+			if (updatedRecord) {
+				wsManager.broadcast({
+					type: "message_update",
+					agentId,
+					payload: updatedRecord,
+				})
+			}
+			continue
+		}
+
+		// Sync edited text/caption payloads in memory store, PostgreSQL & WebSocket
 		const editedInner = update.message?.editedMessage?.message
 		if (editedInner) {
 			const cached = messageStore.get(`${chatJid}:${msgId}`)
 			if (cached) {
 				cached.message = editedInner
+			}
+			const nextText =
+				editedInner.conversation ||
+				editedInner.extendedTextMessage?.text ||
+				editedInner.imageMessage?.caption ||
+				editedInner.videoMessage?.caption ||
+				""
+			const updatedRecord = await messageRepository.patchMessageContent(
+				agentId,
+				msgId,
+				(current) => ({
+					content: {
+						...current.content,
+						...(nextText ? { text: nextText, caption: nextText } : {}),
+						edited: true,
+					},
+				}),
+			)
+			if (updatedRecord) {
+				wsManager.broadcast({
+					type: "message_update",
+					agentId,
+					payload: updatedRecord,
+				})
 			}
 		}
 	}
@@ -722,7 +772,7 @@ export function parseEventDateTime(
 	return Number.isNaN(fallback.getTime()) ? null : fallback
 }
 
-const PIN_DURATION_MAP: Record<
+export const PIN_DURATION_MAP: Record<
 	string,
 	{ seconds: 86400 | 604800 | 2592000; label: string }
 > = {

@@ -54,13 +54,81 @@ export interface ChatSummary {
 	jid: string
 	name?: string | null
 	unreadCount: number
+	isArchived?: boolean
+	isPinned?: boolean
+	pinnedAt?: string | null
+	muteUntil?: number | null
 	lastMessageAt: string
 	createdAt?: string
 	updatedAt?: string
 }
 
+export type ComposerMessageType =
+	| "text"
+	| "image"
+	| "video"
+	| "document"
+	| "sticker"
+	| "audio"
+	| "location"
+	| "contact"
+	| "poll"
+
+export interface SendMessagePayload {
+	recipient: string
+	type: ComposerMessageType
+	text?: string
+	mediaUrl?: string
+	mediaBase64?: string
+	fileName?: string
+	mimetype?: string
+	ptt?: boolean
+	gifPlayback?: boolean
+	packname?: string
+	publisher?: string
+	quotedMsgId?: string
+	location?: {
+		degreesLatitude: number
+		degreesLongitude: number
+		name?: string
+		address?: string
+	}
+	contact?: {
+		displayName: string
+		phoneNumber: string
+		vcard?: string
+	}
+	poll?: {
+		name: string
+		options: string[]
+		selectableCount?: number
+	}
+}
+
+export interface MessageActionPayload {
+	action: "react" | "edit" | "delete" | "pin" | "unpin"
+	jid: string
+	emoji?: string
+	text?: string
+	duration?: "24h" | "7d" | "30d"
+}
+
+export interface ChatModifyPayload {
+	archive?: boolean
+	pin?: boolean
+	muteDurationMs?: number | null
+	markRead?: boolean
+}
+
 export interface WSEvent {
-	type: "message_new" | "status_change" | "qr_update"
+	type:
+		| "message_new"
+		| "message_update"
+		| "chat_update"
+		| "status_change"
+		| "qr_update"
+		| "qr_code"
+		| "pairing_code"
 	agentId: string
 	payload: unknown
 }

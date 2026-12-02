@@ -70,6 +70,32 @@ export async function handleMessagesUpsert(
 			continue
 		}
 
+		// Protocol updates (REVOKE, MESSAGE_EDIT, etc.) dispatch to messages.update; skip noisy fallback rows
+		if (msg.message.protocolMessage) {
+			continue
+		}
+
+		// Attach reactions onto the target message instead of polluting chat timeline with orphan rows
+		if (msg.message.reactionMessage?.key?.id) {
+			const reactionTargetId = msg.message.reactionMessage.key.id
+			const emoji = msg.message.reactionMessage.text || ""
+			const reactor = msg.key.participant || sock.user?.id || jid
+			const updated = await messageRepository.recordReactionOnMessage(
+				safeAgentId,
+				reactionTargetId,
+				reactor,
+				emoji,
+			)
+			if (updated) {
+				wsManager.broadcast({
+					type: "message_update",
+					agentId: safeAgentId,
+					payload: updated,
+				})
+			}
+			continue
+		}
+
 		// Cache full WAMessage for quote lookups, media downloads, and Poll/Event decryption
 		messageStore.set(`${jid}:${msg.key.id}`, msg)
 		await cacheAndPersistInteractiveMessage(safeAgentId, sock, msg)

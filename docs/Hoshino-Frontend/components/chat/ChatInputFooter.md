@@ -1,22 +1,21 @@
 ---
 tags: [memory, frontend, components, chat]
 aliases: [ChatInputFooter]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # `ChatInputFooter`
 
-> **Source Code**: [ChatInputFooter.tsx](../../../../Hoshino-Frontend/src/components/chat/ChatInputFooter.tsx) (176 lines)
+> **Source Code**: [ChatInputFooter.tsx](../../../../Hoshino-Frontend/src/components/chat/ChatInputFooter.tsx)
 > **Directory MOC**: [[Hoshino-Frontend/components/chat/README|Chat Components MOC]]
 
 ## Role & Architectural Scope
-Provides the multi-type outgoing WhatsApp message composer embedded in [[Hoshino-Frontend/components/ChatConsoleModal|ChatConsoleModal]].
+Provides the 9-mode outgoing WhatsApp message composer and inline message editing bar embedded in [[Hoshino-Frontend/components/ChatConsoleModal|ChatConsoleModal]].
 
 ## Props & Behavior
-- `ChatInputFooterProps`: `{ isSending: boolean; quotedTarget: QuotedTarget | null; onCancelReply: () => void; onSendMessage: (payload: Record<string, unknown>) => Promise<void> }`
-- Supports four selectable payload modes (`sendType`):
-  - `"text"`: Sends `{ type: "text", text, quotedMsgId? }`.
-  - `"image"`: Sends `{ type: "image", mediaUrl, text?, quotedMsgId? }`.
-  - `"location"`: Sends `{ type: "location", location: { degreesLatitude, degreesLongitude }, quotedMsgId? }` (defaults `-6.2`, `106.81`).
-  - `"contact"`: Sends `{ type: "contact", contact: { displayName, phoneNumber }, quotedMsgId? }`.
-- Embeds [[Hoshino-Frontend/components/chat/QuotedPreviewBar|QuotedPreviewBar]] and clears input + reply target after successful `onSendMessage`.
+- `ChatInputFooterProps`: `{ isSending, quotedTarget, editingTarget?, onCancelReply, onCancelEdit?, onSendMessage, onEditMessage? }`
+- Initializes editing state cleanly via React `key` prop (`editingTarget.id`) without `useEffect` `setState` cascades.
+- **Supported Composer Modes (`ComposerMessageType`)**:
+  - `text`, `image`, `video` (with `gifPlayback` toggle), `document`, `sticker` (optional `packname`/`publisher` EXIF), `audio` (with `ptt` Voice Note Ogg/Opus default + built-in `MediaRecorder` microphone capture), `poll` (dynamic 2–12 options + multi-select toggle), `location`, and `contact`.
+- Supports both **Local File** (`FileReader.readAsDataURL`, 24 MB guard) and **External URL** (`http(s)://`) attachments.
+- Embeds [[Hoshino-Frontend/components/chat/QuotedPreviewBar|QuotedPreviewBar]] for reply and edit context headers.
