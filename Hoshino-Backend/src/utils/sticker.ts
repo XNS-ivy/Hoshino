@@ -16,6 +16,30 @@ export interface StickerOptions {
 	publisher?: string
 }
 
+export interface SoundStickerMedia {
+	sticker: Buffer
+	audio: Buffer
+	durationSec: number
+	durationMs: number
+	isAnimated: boolean
+}
+
+export type SoundStickerErrorCode =
+	| "NO_VIDEO_TRACK"
+	| "NO_AUDIO_TRACK"
+	| "AUDIO_EXTRACT_FAILED"
+	| "AUDIO_TOO_LARGE"
+
+export class SoundStickerConversionError extends Error {
+	public readonly code: SoundStickerErrorCode
+
+	constructor(code: SoundStickerErrorCode, message: string) {
+		super(message)
+		this.name = "SoundStickerConversionError"
+		this.code = code
+	}
+}
+
 export const STICKER_ARG_MAP: Record<string, Partial<StickerOptions>> = {
 	// Static & Animated flags
 	crop: { crop: true },
@@ -36,6 +60,62 @@ export const STICKER_ARG_MAP: Record<string, Partial<StickerOptions>> = {
 	"3s": { duration: 3 },
 	"5s": { duration: 5 },
 	"8s": { duration: 8 },
+	"10s": { duration: 10 },
+	"15s": { duration: 15 },
+	"20s": { duration: 20 },
+}
+
+const MAX_SOUND_AUDIO_BYTES = 900 * 1024
+const MAX_SOUND_DURATION_SEC = 30
+
+interface MediaProbeResult {
+	hasVideo: boolean
+	hasAudio: boolean
+	durationSec: number | null
+}
+
+/**
+ * Inspects media streams and duration via ffprobe without decoding frames.
+ */
+export async function probeMediaStreams(
+	filePath: string,
+): Promise<MediaProbeResult> {
+	const proc = Bun.spawn({
+		cmd: [
+			"ffprobe",
+			"-v",
+			"error",
+			"-show_entries",
+			"format=duration:stream=codec_type",
+			"-of",
+			"json",
+			filePath,
+		],
+		stdout: "pipe",
+		stderr: "ignore",
+	})
+
+	const stdout = await new Response(proc.stdout).text()
+	const exitCode = await proc.exited
+	if (exitCode !== 0) {
+		return { hasVideo: false, hasAudio: false, durationSec: null }
+	}
+
+	try {
+		const parsed = JSON.parse(stdout) as {
+			streams?: Array<{ codec_type?: string }>
+			format?: { duration?: string }
+		}
+		const streams = parsed.streams ?? []
+		const hasVideo = streams.some((s) => s.codec_type === "video")
+		const hasAudio = streams.some((s) => s.codec_type === "audio")
+		const rawDuration = Number(parsed.format?.duration)
+		const durationSec =
+			Number.isFinite(rawDuration) && rawDuration > 0 ? rawDuration : null
+		return { hasVideo, hasAudio, durationSec }
+	} catch {
+		return { hasVideo: false, hasAudio: false, durationSec: null }
+	}
 }
 
 /**
@@ -132,6 +212,208 @@ export async function makeSticker(
 	return await writeExif(webpBuffer, packname, publisher)
 }
 
+async function buildAnimatedWebpWithFallback(
+	input: string,
+	output: string,
+	rawBuffer: Buffer,
+	opt: StickerOptions,
+	defaultDuration: number,
+): Promise<{ sticker: Buffer; durationSec: number; isAnimated: boolean }> {
+	const packname = opt.packname ?? "Hoshino Bot"
+	const publisher = opt.publisher ?? "XNS-ivy"
+	let duration = Math.min(
+		MAX_SOUND_DURATION_SEC,
+		Math.max(0.5, opt.duration ?? defaultDuration),
+	)
+	let fps = opt.fps ?? 15
+	let quality = opt.quality ?? 70
+	const crop = opt.crop ?? false
+	let size = 512
+
+	const buildVf = (f: number, isCrop: boolean, s: number) => {
+		if (isCrop) {
+			return `crop=min(iw\\,ih):min(iw\\,ih),scale=${s}:${s},fps=${f}`
+		}
+		return `scale=${s}:${s}:force_original_aspect_ratio=decrease,fps=${f},pad=${s}:${s}:(ow-iw)/2:(oh-ih)/2:color=black@0`
+	}
+
+	const runFfmpeg = async (vf: string, q: number, d: number) => {
+		const proc = Bun.spawn({
+			cmd: [
+				"ffmpeg",
+				"-loglevel",
+				"quiet",
+				"-i",
+				input,
+				"-an",
+				"-vf",
+				vf,
+				"-loop",
+				"0",
+				"-q:v",
+				String(q),
+				"-t",
+				String(d),
+				"-pix_fmt",
+				"yuva420p",
+				"-y",
+				output,
+			],
+			stdout: "ignore",
+			stderr: "ignore",
+		})
+		await proc.exited
+	}
+
+	const tiers: Array<{
+		apply: () => void
+		condition: (fileSizeKb: number) => boolean
+	}> = [
+		{
+			apply: () => {},
+			condition: () => true,
+		},
+		{
+			apply: () => {
+				quality = 50
+				if (!opt.fps) fps = 12
+			},
+			condition: (kb) => kb > 850 && !opt.quality,
+		},
+		{
+			apply: () => {
+				size = 400
+				quality = 45
+				if (!opt.fps) fps = 12
+			},
+			condition: (kb) => kb > 850,
+		},
+		{
+			apply: () => {
+				size = 320
+				quality = 35
+				if (!opt.fps) fps = 10
+			},
+			condition: (kb) => kb > 850,
+		},
+		{
+			apply: () => {
+				size = 256
+				quality = 25
+				if (!opt.fps) fps = 8
+			},
+			condition: (kb) => kb > 850,
+		},
+	]
+
+	let stat = { size: 0 }
+	for (const tier of tiers) {
+		if (!tier.condition(stat.size / 1024)) continue
+		tier.apply()
+		await runFfmpeg(buildVf(fps, crop, size), quality, duration)
+		stat = await fs.stat(output).catch(() => ({ size: 0 }))
+	}
+
+	// Tier 6 (Last Resort): Gently trim duration if 256x256 @ 8fps still exceeds 850KB
+	while (stat.size / 1024 > 850 && duration > 2.0 && !opt.duration) {
+		duration = Math.max(2.0, Number((duration * 0.85).toFixed(2)))
+		await runFfmpeg(buildVf(fps, crop, size), quality, duration)
+		stat = await fs.stat(output).catch(() => ({ size: 0 }))
+	}
+
+	if (stat.size === 0) {
+		const staticWebp = await makeSticker(rawBuffer, opt)
+		return { sticker: staticWebp, durationSec: duration, isAnimated: false }
+	}
+
+	const webpBuffer = await fs.readFile(output)
+	const exifWebp = await writeExif(webpBuffer, packname, publisher)
+	return { sticker: exifWebp, durationSec: duration, isAnimated: true }
+}
+
+async function extractOpusAudioFile(
+	input: string,
+	audioOutput: string,
+	durationSec: number,
+): Promise<Buffer> {
+	const fadeOutStart = Math.max(0, durationSec - 0.12).toFixed(3)
+	const audioFilter =
+		durationSec > 0.25
+			? `aresample=async=1:first_pts=0,afade=t=in:d=0.02,afade=t=out:st=${fadeOutStart}:d=0.12`
+			: "aresample=async=1:first_pts=0"
+
+	const runAudioEncode = async (bitrate: string) => {
+		const proc = Bun.spawn({
+			cmd: [
+				"ffmpeg",
+				"-loglevel",
+				"error",
+				"-i",
+				input,
+				"-map",
+				"0:a:0",
+				"-vn",
+				"-sn",
+				"-dn",
+				"-ac",
+				"1",
+				"-ar",
+				"48000",
+				"-af",
+				audioFilter,
+				"-c:a",
+				"libopus",
+				"-b:a",
+				bitrate,
+				"-application",
+				"audio",
+				"-map_metadata",
+				"-1",
+				"-t",
+				String(durationSec),
+				"-f",
+				"ogg",
+				"-y",
+				audioOutput,
+			],
+			stdout: "ignore",
+			stderr: "pipe",
+		})
+		const stderr = await new Response(proc.stderr).text()
+		const exitCode = await proc.exited
+		if (exitCode !== 0) {
+			throw new SoundStickerConversionError(
+				"AUDIO_EXTRACT_FAILED",
+				`Failed to extract Ogg/Opus audio: ${stderr.trim() || `exit ${exitCode}`}`,
+			)
+		}
+	}
+
+	await runAudioEncode("64k")
+	let stat = await fs.stat(audioOutput).catch(() => ({ size: 0 }))
+
+	if (stat.size > MAX_SOUND_AUDIO_BYTES) {
+		await runAudioEncode("32k")
+		stat = await fs.stat(audioOutput).catch(() => ({ size: 0 }))
+	}
+
+	if (stat.size === 0) {
+		throw new SoundStickerConversionError(
+			"AUDIO_EXTRACT_FAILED",
+			"Extracted Ogg/Opus audio output is empty.",
+		)
+	}
+
+	if (stat.size > MAX_SOUND_AUDIO_BYTES) {
+		throw new SoundStickerConversionError(
+			"AUDIO_TOO_LARGE",
+			"Extracted audio exceeds WhatsApp sound sticker size limit. Try a shorter duration.",
+		)
+	}
+
+	return await fs.readFile(audioOutput)
+}
+
 /**
  * Converts video/GIF buffer into an animated 512x512 WebP WhatsApp sticker with options (crop, fps, duration, EXIF).
  */
@@ -147,103 +429,75 @@ export async function makeAnimatedSticker(
 	await fs.writeFile(input, buffer)
 
 	try {
-		const packname = opt.packname ?? "Hoshino Bot"
-		const publisher = opt.publisher ?? "XNS-ivy"
-		let duration = opt.duration ?? 6.0
-		let fps = opt.fps ?? 15
-		let quality = opt.quality ?? 70
-		const crop = opt.crop ?? false
-		let size = 512
-
-		const buildVf = (f: number, isCrop: boolean, s: number) => {
-			if (isCrop) {
-				return `crop=min(iw\\,ih):min(iw\\,ih),scale=${s}:${s},fps=${f}`
-			}
-			return `scale=${s}:${s}:force_original_aspect_ratio=decrease,fps=${f},pad=${s}:${s}:(ow-iw)/2:(oh-ih)/2:color=black@0`
-		}
-
-		const runFfmpeg = async (vf: string, q: number, d: number) => {
-			const proc = Bun.spawn({
-				cmd: [
-					"ffmpeg",
-					"-loglevel",
-					"quiet",
-					"-i",
-					input,
-					"-an",
-					"-vf",
-					vf,
-					"-loop",
-					"0",
-					"-q:v",
-					String(q),
-					"-t",
-					String(d),
-					"-pix_fmt",
-					"yuva420p",
-					"-y",
-					output,
-				],
-				stdout: "ignore",
-				stderr: "ignore",
-			})
-			await proc.exited
-		}
-
-		// Tier 1: Initial high-quality render
-		await runFfmpeg(buildVf(fps, crop, size), quality, duration)
-		let stat = await fs.stat(output).catch(() => ({ size: 0 }))
-
-		// Tier 2: Lower quality & slight FPS drop (512x512, q50, 12 fps)
-		if (stat.size / 1024 > 850 && !opt.quality) {
-			quality = 50
-			if (!opt.fps) fps = 12
-			await runFfmpeg(buildVf(fps, crop, size), quality, duration)
-			stat = await fs.stat(output).catch(() => ({ size: 0 }))
-		}
-
-		// Tier 3: Downscale resolution to 400x400 (saves ~40-50% size while preserving duration)
-		if (stat.size / 1024 > 850) {
-			size = 400
-			quality = 45
-			if (!opt.fps) fps = 12
-			await runFfmpeg(buildVf(fps, crop, size), quality, duration)
-			stat = await fs.stat(output).catch(() => ({ size: 0 }))
-		}
-
-		// Tier 4: Downscale resolution to 320x320 & 10 FPS (saves ~70% size while preserving duration)
-		if (stat.size / 1024 > 850) {
-			size = 320
-			quality = 35
-			if (!opt.fps) fps = 10
-			await runFfmpeg(buildVf(fps, crop, size), quality, duration)
-			stat = await fs.stat(output).catch(() => ({ size: 0 }))
-		}
-
-		// Tier 5: Downscale resolution to 256x256 & 8 FPS (saves ~80% size while preserving duration)
-		if (stat.size / 1024 > 850) {
-			size = 256
-			quality = 25
-			if (!opt.fps) fps = 8
-			await runFfmpeg(buildVf(fps, crop, size), quality, duration)
-			stat = await fs.stat(output).catch(() => ({ size: 0 }))
-		}
-
-		// Tier 6 (Last Resort): If even at 256x256 @ 8fps it exceeds 850KB, gently trim duration
-		while (stat.size / 1024 > 850 && duration > 2.0 && !opt.duration) {
-			duration = Math.max(2.0, Number((duration * 0.85).toFixed(2)))
-			await runFfmpeg(buildVf(fps, crop, size), quality, duration)
-			stat = await fs.stat(output).catch(() => ({ size: 0 }))
-		}
-
-		if (stat.size === 0) {
-			return await makeSticker(buffer, opt)
-		}
-
-		const webpBuffer = await fs.readFile(output)
-		return await writeExif(webpBuffer, packname, publisher)
+		const { sticker } = await buildAnimatedWebpWithFallback(
+			input,
+			output,
+			buffer,
+			opt,
+			6.0,
+		)
+		return sticker
 	} finally {
 		await fs.unlink(input).catch(() => {})
 		await fs.unlink(output).catch(() => {})
+	}
+}
+
+/**
+ * Converts a video with audio into a WhatsApp Sound Sticker bundle (animated 512x512 WebP + mono 48kHz Ogg/Opus audio).
+ */
+export async function makeSoundSticker(
+	buffer: Buffer,
+	opt: StickerOptions = {},
+): Promise<SoundStickerMedia> {
+	const id = randomUUID()
+	const tmpDir = os.tmpdir()
+	const input = path.join(tmpDir, `${id}.mp4`)
+	const webpOutput = path.join(tmpDir, `${id}.webp`)
+	const audioOutput = path.join(tmpDir, `${id}.ogg`)
+
+	await fs.writeFile(input, buffer)
+
+	try {
+		const probe = await probeMediaStreams(input)
+		if (!probe.hasVideo) {
+			throw new SoundStickerConversionError(
+				"NO_VIDEO_TRACK",
+				"Input media does not contain a video stream.",
+			)
+		}
+		if (!probe.hasAudio) {
+			throw new SoundStickerConversionError(
+				"NO_AUDIO_TRACK",
+				"Video does not contain an audio track.",
+			)
+		}
+
+		const { sticker, durationSec, isAnimated } =
+			await buildAnimatedWebpWithFallback(input, webpOutput, buffer, opt, 8.0)
+
+		const effectiveDurationSec = probe.durationSec
+			? Math.min(durationSec, probe.durationSec)
+			: durationSec
+
+		const audio = await extractOpusAudioFile(
+			input,
+			audioOutput,
+			effectiveDurationSec,
+		)
+		const audioProbe = await probeMediaStreams(audioOutput)
+		const finalDurationSec = audioProbe.durationSec ?? effectiveDurationSec
+
+		return {
+			sticker,
+			audio,
+			durationSec: finalDurationSec,
+			durationMs: Math.max(200, Math.round(finalDurationSec * 1000)),
+			isAnimated,
+		}
+	} finally {
+		await fs.unlink(input).catch(() => {})
+		await fs.unlink(webpOutput).catch(() => {})
+		await fs.unlink(audioOutput).catch(() => {})
 	}
 }

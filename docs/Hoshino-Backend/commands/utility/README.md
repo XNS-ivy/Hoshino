@@ -16,6 +16,7 @@ updated: 2026-12-01
 - [[Hoshino-Backend/commands/utility/math|math (`math.ts`)]] — Triggers: `math`, `calc`, `mathjs`
 - [[Hoshino-Backend/commands/utility/ping|ping (`ping.ts`)]] — Triggers: `ping`, `p`
 - [[Hoshino-Backend/commands/utility/qrcode|qrcode (`qrcode.ts`)]] — Triggers: `qrcode`, `qr`
+- [[Hoshino-Backend/commands/utility/soundsticker|soundsticker (`soundsticker.ts`)]] — Triggers: `soundsticker`, `ssticker`, `ss`, `stikersuara`, `stickeraudio` (`allowedMediaTypes: ["video", "document", "text"]`)
 - [[Hoshino-Backend/commands/utility/sticker|sticker (`sticker.ts`)]] — Triggers: `sticker`, `s`, `stiker`, `stc` (`allowedMediaTypes: ["image", "video", "document", "text"]`)
 - [[Hoshino-Backend/commands/utility/toimg|toimg (`toimg.ts`)]] — Triggers: `toimg`, `tovideo`, `tomp4`, `togif`
 - [[Hoshino-Backend/commands/utility/viewonce|viewonce (`viewonce.ts`)]] — Triggers: `rvo`, `readviewonce`, `viewonce`, `vo`, `unblur`
