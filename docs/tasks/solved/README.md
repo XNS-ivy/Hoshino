@@ -26,3 +26,4 @@ updated: 2026-12-02
 - [[tasks/solved/TASK-013-security-telemetry-fallback-hardening|TASK-013 — Whole-Codebase Security, Fallback & Crashlytics Telemetry Hardening]] (`2026-12-02`)
 - [[tasks/solved/TASK-014-ai-multimodal-ig-creative-stickers|TASK-014 — Instagram/Threads Downloader, AI Multimodal & Creative Stickers]] (`2026-12-02`)
 - [[tasks/solved/TASK-015-group-productivity-moderation-broadcast|TASK-015 — Group Productivity, Moderation & Safe Broadcast]] (`2026-12-02`)
+- [[tasks/solved/TASK-016-student-expressions-ai-momotalk-stickers|TASK-016 — Student Expression Sprites Integration (`.hoshino` AI, `.momotalk`, `.hoshinoemote` & `.qc`)]] (`2026-12-02`)

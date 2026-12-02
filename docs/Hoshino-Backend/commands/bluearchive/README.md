@@ -10,7 +10,7 @@ updated: 2026-12-01
 > **Parent Index**: [[Hoshino-Backend/commands/README|Backend Commands MOC]] · [[Hoshino-Backend/README|Backend Root MOC]]
 
 > [!NOTE]
-> Map of Content for all 14 Blue Archive RPG, gacha, progression, raid, and AI persona commands under `Hoshino-Backend/src/commands/bluearchive/`. Every command implements `ICommand` from [[Hoshino-Backend/types/command|Command Types]].
+> Map of Content for all 15 Blue Archive RPG, gacha, progression, raid, and AI persona commands under `Hoshino-Backend/src/commands/bluearchive/`. Every command implements `ICommand` from [[Hoshino-Backend/types/command|Command Types]].
 
 ---
 
@@ -22,7 +22,8 @@ updated: 2026-12-01
 | `duel.ts` | `duel` | `pvp`, `tactical`, `bet`, `taruhan` | 3-phase Tactical PvP betting & leaderboard | [[Hoshino-Backend/commands/bluearchive/duel|duel]] | [duel.ts](../../../../Hoshino-Backend/src/commands/bluearchive/duel.ts) |
 | `eleph.ts` | `eleph` | `claimeleph`, `claim` | View or convert duplicate Eleph into Pyroxenes | [[Hoshino-Backend/commands/bluearchive/eleph|eleph]] | [eleph.ts](../../../../Hoshino-Backend/src/commands/bluearchive/eleph.ts) |
 | `gacha.ts` | `gacha` | `pull` | Execute 1x or 10x student recruitment | [[Hoshino-Backend/commands/bluearchive/gacha|gacha]] | [gacha.ts](../../../../Hoshino-Backend/src/commands/bluearchive/gacha.ts) |
-| `hoshino.ts` | `hoshino` | `ojisan`, `oji-san`, `takanashi` | Conversational Hoshino AI persona & command delegate | [[Hoshino-Backend/commands/bluearchive/hoshino|hoshino]] | [hoshino.ts](../../../../Hoshino-Backend/src/commands/bluearchive/hoshino.ts) |
+| `hoshino.ts` | `hoshino` | `ojisan`, `oji-san`, `takanashi` | Conversational Hoshino AI persona, expression reactions & command delegate | [[Hoshino-Backend/commands/bluearchive/hoshino|hoshino]] | [hoshino.ts](../../../../Hoshino-Backend/src/commands/bluearchive/hoshino.ts) |
+| `hoshinoemote.ts` | `hoshinoemote` | `hoshinoreact`, `hemote`, `emote` | Curated Takanashi Hoshino facial expression reaction stickers | [[Hoshino-Backend/commands/bluearchive/hoshinoemote|hoshinoemote]] | [hoshinoemote.ts](../../../../Hoshino-Backend/src/commands/bluearchive/hoshinoemote.ts) |
 | `inventory.ts` | `inventory` | `bag`, `materials` | Categorized Reports, Blu-rays, Notes, Ooparts & Gear | [[Hoshino-Backend/commands/bluearchive/inventory|inventory]] | [inventory.ts](../../../../Hoshino-Backend/src/commands/bluearchive/inventory.ts) |
 | `momotalk.ts` | `momotalk` | `momo`, `talk`, `bond`, `affection` | Interactive MomoTalk dialogue, Bond & Memorial Lobby | [[Hoshino-Backend/commands/bluearchive/momotalk|momotalk]] | [momotalk.ts](../../../../Hoshino-Backend/src/commands/bluearchive/momotalk.ts) |
 | `mystudent.ts` | `mystudent` | `students`, `pyroxene` | Sensei roster inspection, star filter & student card | [[Hoshino-Backend/commands/bluearchive/mystudent|mystudent]] | [mystudent.ts](../../../../Hoshino-Backend/src/commands/bluearchive/mystudent.ts) |

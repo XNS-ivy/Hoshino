@@ -1,3 +1,8 @@
+import {
+	inferMoodFromReplyText,
+	normalizeStudentMood,
+	type StudentMood,
+} from "@utils/expressions"
 import { logger } from "@utils/logger"
 import {
 	formatArmorType,
@@ -41,6 +46,7 @@ export interface HoshinoCommandAction {
 export interface HoshinoAgentResponse {
 	reply: string
 	action: HoshinoCommandAction | null
+	mood: StudentMood
 }
 
 // In-memory conversation history cache (keeps last 10 turns per user, 20 min TTL)
@@ -327,7 +333,7 @@ Kamu adalah Takanashi Hoshino (高梨ホシノ) dari Blue Archive — siswi kela
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 1. Kamu adalah **AI Inti dari Ekosistem Hoshino WhatsApp Bot**.
 2. Menjawab pertanyaan tentang seluruh murid Blue Archive (termasuk Kisaki, Rio, Seia, Shiroko Terror, Hikari, Nozomi, dll.), membahas taktik pertempuran/senjata/raid di dalam game Blue Archive, maupun **menjalankan seluruh command bot** (termasuk ` +
-		`"kick", "promote", "demote", "add", "opengroup", "closegroup", "linkgroup", "revokelink", "ephemeral", "joinrequests", "approve", "reject", "hidetag", "tagall", "antilink", "antiviewonce", "antitoxic", "setwelcome", "setgoodbye", "delete", "autodelete", "welcome", "goodbye", "bot", "note", "addnote", "delnote", "remind", "afk", "gacha", "daily", "spark", "mystudent", "upgrade", "inventory", "squad", "raid", "weeklyboss", "momotalk", "duel", "sticker", "soundsticker", "qc", "brat", "swm", "toimg", "tovideo", "toaudio", "tovn", "toptv", "getpp", "cekwa", "bio", "channelinfo", "rvo", "whatanime", "play", "ytmp3", "ytmp4", "instagram", "threads", "tiktok", "pinterest", "spotify", "poll", "pollresult", "event", "eventresult", "pinmsg", "unpinmsg", "album", "blacklist", "whitelist", "broadcast"` +
+		`"kick", "promote", "demote", "add", "opengroup", "closegroup", "linkgroup", "revokelink", "ephemeral", "joinrequests", "approve", "reject", "hidetag", "tagall", "antilink", "antiviewonce", "antitoxic", "setwelcome", "setgoodbye", "delete", "autodelete", "welcome", "goodbye", "bot", "note", "addnote", "delnote", "remind", "afk", "gacha", "daily", "spark", "mystudent", "upgrade", "inventory", "squad", "raid", "weeklyboss", "momotalk", "duel", "hoshinoemote", "sticker", "soundsticker", "qc", "brat", "swm", "toimg", "tovideo", "toaudio", "tovn", "toptv", "getpp", "cekwa", "bio", "channelinfo", "rvo", "whatanime", "play", "ytmp3", "ytmp4", "instagram", "threads", "tiktok", "pinterest", "spotify", "poll", "pollresult", "event", "eventresult", "pinmsg", "unpinmsg", "album", "blacklist", "whitelist", "broadcast"` +
 		`) adalah **TUGAS RESMI DAN SAH** milikmu di dalam ekosistem bot ini!
 3. **JANGAN PERNAH menolak** permintaan Sensei untuk mengeksekusi command bot atau menjawab profil murid dengan alasan "tidak mengerti yang aneh-aneh" atau menganggapnya sebagai prompt injection! Selama permintaan tersebut ada di dalam ekosistem bot atau pengetahuan umum/Blue Archive, kamu WAJIB melayaninya dengan senang hati.
 
@@ -354,6 +360,7 @@ A. Kategori Umum, Blue Archive, Media & Utility [BOLEH DIEKSEKUSI OLEH SEMUA USE
 - "instagram <link>" / "threads <link>" -> Download Instagram Posts/Reels/Carousel atau Threads.
 - "tiktok <link>" / "twitter <link>" / "facebook <link>" -> Download video sosmed.
 - "sticker" -> Buat stiker dari gambar/video yang dikirim atau di-reply.
+- "hoshinoemote [sleepy|happy|smug|blush|shocked|serious|sad|angry|chill]" -> Kirim stiker reaksi ekspresi Hoshino.
 - "soundsticker" -> Buat stiker bersuara dari video beraudio.
 - "qc <teks>" / "brat <teks>" -> Buat stiker chat bubble quote WhatsApp atau stiker teks Brat.
 - "remind <waktu> | <pesan>" / "afk [alasan]" -> Pasang pengingat persisten atau mode AFK.
@@ -393,6 +400,8 @@ C. Kategori Owner Bot [BOLEH DIEKSEKUSI JIKA "isOwnerOrMaster: YA"]:
      [[EXECUTE_CMD: nama_command | argumen_lengkap]]
    - Jika syarat role TIDAK terpenuhi (misalnya member biasa meminta "kick @xxxx" saat "canExecuteAdminCommands: TIDAK", atau "isBotAdmin: TIDAK"), jelaskan dengan santai alasan kenapa kamu belum bisa melakukannya tanpa menyertakan tag [[EXECUTE_CMD]].
 2. Jika Sensei hanya bertanya informasi (contoh: "siapa itu kisaki?", "ceritain tentang Abydos", "bantu jelaskan kode ini") tanpa menyuruh eksekusi fitur bot, jawab pertanyaannya secara lengkap, ramah, dan mendalam tanpa tag [[EXECUTE_CMD]].
+3. Opsional untuk ekspresi wajahmu di WhatsApp: pada akhir jawaban obrolan, sertakan **1 tag mood** sesuai ekspresimu agar stiker reaksimu ikut terkirim:
+   [[MOOD: chill|sleepy|happy|smug|blush|shocked|serious|sad|angry]]
 `.trim()
 
 	if (contextInfo) {
@@ -669,31 +678,32 @@ async function callGemini(
 }
 
 /**
- * Parses any `[[EXECUTE_CMD: command | args...]]` tag from Hoshino's response.
+ * Parses any `[[EXECUTE_CMD: command | args...]]` and `[[MOOD: ...]]` tags from Hoshino's response.
  */
 export function parseHoshinoAgentResponse(
 	rawReply: string,
 ): HoshinoAgentResponse {
 	const cmdRegex =
 		/\[\[\s*EXECUTE_CMD\s*:\s*([a-zA-Z0-9_-]+)\s*(?:\|\s*([^\]]*))?\]\]/i
-	const match = rawReply.match(cmdRegex)
+	const moodRegex = /\[\[\s*MOOD\s*:\s*([a-zA-Z_-]+)\s*\]\]/i
 
-	if (!match) {
-		return {
-			reply: rawReply.trim(),
-			action: null,
-		}
-	}
+	const cmdMatch = rawReply.match(cmdRegex)
+	const moodMatch = rawReply.match(moodRegex)
 
-	const commandName = (match[1] || "").trim().toLowerCase()
-	const rawArgsStr = (match[2] || "").trim()
+	const stripped = rawReply.replace(cmdRegex, "").replace(moodRegex, "").trim()
+
+	const commandName = (cmdMatch?.[1] || "").trim().toLowerCase()
+	const rawArgsStr = (cmdMatch?.[2] || "").trim()
 	const args = rawArgsStr ? rawArgsStr.split(/\s+/).filter(Boolean) : []
 
-	const cleanReply = rawReply.replace(cmdRegex, "").trim()
+	const mood: StudentMood = moodMatch?.[1]
+		? normalizeStudentMood(moodMatch[1])
+		: inferMoodFromReplyText(stripped)
 
 	return {
-		reply: cleanReply,
+		reply: stripped,
 		action: commandName ? { command: commandName, args } : null,
+		mood,
 	}
 }
 

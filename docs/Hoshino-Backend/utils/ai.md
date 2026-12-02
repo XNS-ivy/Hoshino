@@ -24,7 +24,7 @@ updated: 2026-12-02
 - **`AIMediaAttachment`**: `{ mimeType: string; dataBase64: string; label?: string }`
 - **`AIChatOptions`**: `{ agentId?: string; prefix?: string; contextInfo?: string; attachments?: AIMediaAttachment[] }`
 - **`HoshinoCommandAction`**: `{ command: string; args: string[] }`
-- **`HoshinoAgentResponse`**: `{ reply: string; action: HoshinoCommandAction | null }`
+- **`HoshinoAgentResponse`**: `{ reply: string; action: HoshinoCommandAction | null; mood: StudentMood }`
 
 ---
 

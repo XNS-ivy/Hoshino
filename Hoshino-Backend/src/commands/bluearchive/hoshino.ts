@@ -10,8 +10,25 @@ import {
 	type HoshinoCommandAction,
 	resetHoshinoMemory,
 } from "@utils/ai"
+import { getHoshinoReactionSticker } from "@utils/expressions"
 import { logger } from "@utils/logger"
 import { resolveCanonicalSensei } from "./upgrade"
+
+const STICKER_OUTPUT_COMMANDS = new Set([
+	"sticker",
+	"s",
+	"stiker",
+	"soundsticker",
+	"ssticker",
+	"ss",
+	"qc",
+	"quote",
+	"brat",
+	"hoshinoemote",
+	"hoshinoreact",
+	"hemote",
+	"emote",
+])
 
 const RECURSIVE_AI_TRIGGERS = new Set([
 	"hoshino",
@@ -365,6 +382,24 @@ const command: ICommand = {
 						),
 					},
 				)
+			}
+
+			// 8. Dispatch matching expression reaction sticker unless delegated command already outputs a sticker
+			const delegatedCmd = resolvedAction?.command?.toLowerCase() || ""
+			if (replyToSend && !STICKER_OUTPUT_COMMANDS.has(delegatedCmd)) {
+				const reaction = await getHoshinoReactionSticker(agentRes.mood).catch(
+					() => null,
+				)
+				if (reaction?.sticker) {
+					await ctx.sock
+						.sendMessage(ctx.jid, { sticker: reaction.sticker })
+						.catch((stickerErr) => {
+							logger.warn(
+								"/commands/bluearchive/hoshino.ts",
+								`[${ctx.agentId}] Failed sending Hoshino reaction sticker: ${stickerErr}`,
+							)
+						})
+				}
 			}
 		} catch (error) {
 			const errMsg = error instanceof Error ? error.message : String(error)
