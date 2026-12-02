@@ -459,7 +459,43 @@ const GEMINI_MODELS: GeminiModelSpec[] = [
 		name: "gemini-3.8-flash",
 		maxOutputTokens: 16384,
 	},
+	{
+		name: "gemini-3.5-flash-lite",
+		maxOutputTokens: 16384,
+	},
+	{
+		name: "gemini-3.1-flash-lite",
+		maxOutputTokens: 16384,
+	},
+	{
+		name: "gemini-flash-latest",
+		maxOutputTokens: 16384,
+	},
+	{
+		name: "gemini-3-flash-preview",
+		maxOutputTokens: 16384,
+	},
 ]
+
+const MODEL_TRANSIENT_COOLDOWN_MS = 3 * 60 * 1000
+const MODEL_UNAVAILABLE_COOLDOWN_MS = 15 * 60 * 1000
+const modelCooldownUntil = new Map<string, number>()
+
+function markModelCooldown(modelName: string, status?: number): void {
+	const duration =
+		status === 404
+			? MODEL_UNAVAILABLE_COOLDOWN_MS
+			: MODEL_TRANSIENT_COOLDOWN_MS
+	modelCooldownUntil.set(modelName, Date.now() + duration)
+}
+
+function getCandidateModels(): GeminiModelSpec[] {
+	const now = Date.now()
+	const healthy = GEMINI_MODELS.filter(
+		(m) => (modelCooldownUntil.get(m.name) ?? 0) <= now,
+	)
+	return healthy.length > 0 ? healthy : GEMINI_MODELS
+}
 
 const GEMINI_SAFETY_SETTINGS = [
 	{
@@ -572,11 +608,11 @@ async function callGemini(
 		},
 	]
 
-	const requestTimeoutMs = attachments?.length ? 40_000 : 22_000
+	const requestTimeoutMs = attachments?.length ? 20_000 : 10_000
 
 	let lastError: Error | null = null
 
-	for (const modelSpec of GEMINI_MODELS) {
+	for (const modelSpec of getCandidateModels()) {
 		const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelSpec.name}:generateContent?key=${apiKey}`
 
 		try {
@@ -610,6 +646,7 @@ async function callGemini(
 				const { text, finishReason } = extractGeminiCandidateText(data)
 
 				if (text) {
+					modelCooldownUntil.delete(modelSpec.name)
 					// If the response was cut off due to MAX_TOKENS, request a seamless continuation once
 					if (finishReason === "MAX_TOKENS" && text.length > 0) {
 						try {
@@ -656,6 +693,9 @@ async function callGemini(
 				}
 			} else {
 				const errText = await res.text()
+				if (res.status === 404 || res.status === 429 || res.status >= 500) {
+					markModelCooldown(modelSpec.name, res.status)
+				}
 				logger.warn(
 					"/utils/ai.ts",
 					`Model ${modelSpec.name} returned ${res.status}: ${errText}`,
@@ -665,6 +705,7 @@ async function callGemini(
 				)
 			}
 		} catch (fetchErr) {
+			markModelCooldown(modelSpec.name)
 			logger.warn(
 				"/utils/ai.ts",
 				`Model ${modelSpec.name} fetch failed: ${fetchErr}`,
