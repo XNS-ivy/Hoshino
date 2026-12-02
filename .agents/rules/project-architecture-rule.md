@@ -13,14 +13,15 @@ Hoshino is a full-stack multi-tenant **WhatsApp Agent Platform & Real-Time Web C
 Hoshino/
 ├── Hoshino-Backend/          # Bun + ElysiaJS + Baileys + PostgreSQL API & Bot Engine (Port 3040)
 ├── Hoshino-Frontend/         # React 19 + Vite 8 + React Router Web Console (Port 3041)
-├── docs/                     # 1:1 Mirrored Obsidian Internal Memory Vault & Task Tracker
-├── .agents/                  # Workspace AI rules & skills (e.g. path-resolver)
+├── android/                  # Kotlin + Jetpack Compose self-hosted Android container
+├── docs/                     # 1:1 Mirrored Obsidian Internal Memory Vault, architecture/ & tasks/
+├── .agents/                  # Workspace AI rules & skills (e.g. ask, figcraft-design, path-resolver)
 ├── .github/workflows/        # CI (ci.yml), VPS CD deploy (deploy.yml), private branch sync (sync-private.yml)
 └── deprecated/               # Archived legacy backend — NEVER modify or treat as active code
 ```
 
-- **Active Codebases**: Production source resides strictly in `Hoshino-Backend/src/` and `Hoshino-Frontend/src/`.
-- **Memory-First Lookup**: Before scanning raw source files, inspect `docs/README.md`, subsystem MOCs, and `docs/tasks.md`. Keep `docs/` synchronized 1:1 with source files.
+- **Active Codebases**: Production source resides strictly in `Hoshino-Backend/src/`, `Hoshino-Frontend/src/`, and `android/`.
+- **Memory-First Lookup (No External `brain/`)**: Before scanning raw source files, inspect `docs/README.md`, `docs/architecture/README.md`, subsystem MOCs, and `docs/tasks/README.md` (`pending/`, `in-progress/`, `solved/`). Keep `docs/` synchronized 1:1 with source files; NEVER store plans, walkthroughs, or reports in Antigravity's external `brain/` folder.
 
 ---
 
@@ -105,4 +106,4 @@ Hoshino/
 Always run the matching checks before reporting a coding or documentation task complete:
 1. **Backend (`cd Hoshino-Backend`)**: `bun run typecheck` and `bun run lint` (or `bunx biome lint .`).
 2. **Frontend (`cd Hoshino-Frontend`)**: `bun run typecheck`, `bun run lint`, and `bun run build`.
-3. **Obsidian Docs (`docs/`)**: Update corresponding notes/MOCs + `docs/tasks.md`, then run `bun run .agents/skills/path-resolver/scripts/resolve-path.ts --audit`.
+3. **Obsidian Docs (`docs/`)**: Update corresponding notes/MOCs + `docs/tasks/` (`README.md` and task stage note), then run `bun run .agents/skills/path-resolver/scripts/resolve-path.ts --audit`.

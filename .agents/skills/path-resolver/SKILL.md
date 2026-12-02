@@ -13,10 +13,10 @@ Eliminates path confusion across Windows absolute paths (`C:\...` / `C:/...`), w
 
 ## Path Rules in Hoshino
 
-1. **Workspace Root**: Repository root containing `Hoshino-Backend/`, `Hoshino-Frontend/`, `docs/`, and `.agents/`.
-2. **Obsidian Vault Root**: `docs/` directory (`docs/.obsidian/`).
+1. **Workspace Root**: Repository root containing `Hoshino-Backend/`, `Hoshino-Frontend/`, `android/`, `docs/`, and `.agents/`.
+2. **Obsidian Vault Root (Sole Persistent Memory)**: `docs/` directory (`docs/.obsidian/`, `docs/architecture/`, `docs/tasks/`, and mirrored subsystem folders). Project plans, blueprints, and verification notes belong inside `docs/` — never in Antigravity's external `brain/` folder.
    - **Note-to-Note links inside `docs/`** use **Obsidian Wikilinks** (`[[Subfolder/Note|Label]]` or `[[Subfolder/Note#Heading|Label]]`), **without** `./` and **without** the `docs/` prefix.
-   - **Doc-to-Source-Code links** use **relative local Markdown links** from the `.md` file's directory to the `.ts`/`.tsx` file (e.g., `[socket.ts](../../../Hoshino-Backend/src/modules/baileys/socket.ts)`). **Never** hardcode `C:/`, `C:\`, or `file:///` inside repository documentation!
+   - **Doc-to-Source-Code links** use **relative local Markdown links** from the `.md` file's directory to the `.ts`/`.tsx` file (e.g., `[socket.ts](../../../Hoshino-Backend/src/modules/baileys/socket.ts)`). **Never** hardcode `C:/`, `C:\`, `file:///`, or external `brain/` paths inside repository documentation!
 3. **Agent Tool Calls**: `read_file`, `write_file`, and `edit_file` require OS absolute paths; compute them via the resolver script below rather than guessing `../` depth or mixing `C://` slashes.
 
 ## Steps

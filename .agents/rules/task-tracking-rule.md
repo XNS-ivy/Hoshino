@@ -1,100 +1,89 @@
 ---
 trigger: always_on
-description: "Task Tracking & Pre-Implementation Thinking Rule for maintaining ongoing, pending, and solved tasks with initial technical plans in docs/tasks.md"
+description: "Task Tracking & Pre-Implementation Thinking Rule for managing per-task notes across docs/tasks/ (pending/, in-progress/, solved/) and pruning verified tasks"
 ---
 
 # Task Tracking & Thinking Rule (Obsidian Style)
 
 ## 1. Core Principle
-To maintain persistent visibility and structured engineering across sessions, the AI Agent MUST:
-1. Track all ongoing, pending, and solved tasks inside **`docs/tasks.md`**.
-2. Perform a **Pre-Implementation Thinking (Initial Architecture Plan)** step and document the technical blueprint inside `docs/tasks.md` **before** writing or modifying production source code for new features or complex tasks.
+To maintain persistent visibility and structured engineering across sessions **without relying on Antigravity's external `brain/` directory** and **without bloating a single monolithic markdown file**, the AI Agent MUST:
+1. Manage all ongoing, pending, and awaiting-verification tasks inside **`docs/tasks/`** using **one dedicated `.md` file per task** (`TASK-NNN-<kebab-slug>.md`) organized by status subfolder:
+   - `docs/tasks/pending/` — Queued tasks with Pre-Implementation Thinking & Architecture Plans awaiting confirmation/start.
+   - `docs/tasks/in-progress/` — Tasks actively being implemented in the current session.
+   - `docs/tasks/solved/` — Completed tasks (code + `docs/` + checks done), awaiting user runtime verification.
+   - `docs/tasks/README.md` — Lightweight central ledger indexing all active and awaiting-verification tasks across the three stage folders.
+2. Perform a **Pre-Implementation Thinking (Initial Architecture Plan)** step inside the task's dedicated file (`pending/` or `in-progress/`) **before** writing or modifying production source code for new features or complex tasks.
+3. **Never write `implementation_plan.md`, `walkthrough.md`, or task reports into `<appDataDir>/brain/<conversation-id>/`**: store task plans in `docs/tasks/`, promote permanent cross-cutting blueprints and verification logs to `docs/architecture/`, and summarize implementation results directly in chat with clickable links to `docs/` and source files.
 
 ---
 
 ## 2. Language & Formatting Requirement
-- **Strict English**: In compliance with `language-rule.md` and `internal-docs-memory.md`, all task titles, descriptions, thinking blueprints, technical notes, and status updates in `docs/tasks.md` MUST be written in English.
+- **Strict English**: In compliance with `language-rule.md` and `internal-docs-memory.md`, all task filenames/slugs, titles, descriptions, thinking blueprints, technical notes, and status updates inside `docs/tasks/` MUST be written in English.
 - **Obsidian Conventions**:
-  - Maintain valid YAML frontmatter (`tags`, `aliases`, `updated`).
-  - Use Obsidian Wikilinks (`[[Path/To/Note|Label]]`) when referencing affected modules or files in `docs/`.
+  - Maintain valid YAML frontmatter (`id`, `status`, `tags`, `aliases`, `created`, `updated`).
+  - Use vault-root Obsidian Wikilinks (`[[Path/To/Note|Label]]`) when referencing `docs/` notes and folder MOCs.
   - Use Obsidian Callouts (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`) and Mermaid diagrams where appropriate.
 
 ---
 
-## 3. Task Lifecycle & Status Definitions
+## 3. Task Lifecycle & Stage Transitions
 
-Every task recorded in `docs/tasks.md` must have a clear status indicator:
-- **⏳ Pending (`[ ]`)**: Task has been requested, registered, and analyzed in the **Thinking & Initial Plan** section, awaiting user confirmation or execution start.
-- **🔄 In Progress (`[/]`)**: Task is actively being implemented in the current session.
-- **✅ Solved (`[x]`)**: Task has been fully implemented and synchronized with the internal memory documentation (`docs/`), awaiting final user runtime verification.
-- **🗑️ Pruned / Cleaned Up**: Once the user confirms a solved task is tested and running without issues, it is removed from `docs/tasks.md`.
+Every task progresses cleanly through four lifecycle stages:
+1. **⏳ Pending (`docs/tasks/pending/TASK-NNN-<slug>.md`, `status: pending`)**:
+   - Registered and analyzed with a Pre-Implementation Thinking plan, awaiting user approval or execution start.
+2. **🔄 In Progress (`docs/tasks/in-progress/TASK-NNN-<slug>.md`, `status: in_progress`)**:
+   - Move the task file from `pending/` to `in-progress/` (or create directly in `in-progress/` when starting immediately) and update `docs/tasks/README.md`, `pending/README.md`, and `in-progress/README.md`.
+3. **✅ Solved (`docs/tasks/solved/TASK-NNN-<slug>.md`, `status: solved`)**:
+   - Once implementation, verification checks, and 1:1 `docs/` synchronization complete, move the file to `docs/tasks/solved/`, record verification details, and update `docs/tasks/README.md`, `in-progress/README.md`, and `solved/README.md`.
+4. **🗑️ Pruned / Deleted (Post-Verification Cleanup)**:
+   - Once the user confirms a `solved/` task (or all `solved/` tasks) has been tested and is running cleanly in production/runtime, **delete the task file from `docs/tasks/solved/`** and remove its entry from `docs/tasks/solved/README.md` and `docs/tasks/README.md`.
+   - Permanent architecture/API/component documentation stays preserved in `docs/Hoshino-Backend/`, `docs/Hoshino-Frontend/`, `docs/android/`, and `docs/architecture/`.
 
 ---
 
 ## 4. AI Agent Workflow Rules
 
-1. **Check Tasks on Session Start / New Request**:
-   - Consult `docs/tasks.md` when starting a task or resuming work to understand pending items, active architectural plans, and recent changes.
-
-2. **Register New Tasks First (`Pending` / `In Progress`)**:
-   - When the user assigns a new feature, bugfix, refactoring, or multi-step task, **first** add it to the **Ongoing & Pending Tasks** table and checklist in `docs/tasks.md` before executing code changes.
-
-3. **Write Initial Thinking & Technical Plan (`🧠 Thinking & Initial Plan`)**:
-   - For every new feature or complex task, create or update a dedicated sub-section under **`## 🧠 Thinking & Initial Architecture Plans`** in `docs/tasks.md`.
-   - Each thinking plan must outline:
-     - **Objective & Scope**: What the feature achieves for the user/client.
-     - **Data Sources / External APIs**: Which APIs, scrapers, or local JSON caches are used (e.g., SchaleDB, Wiki APIs).
-     - **Database Schema Changes**: New tables or columns required in PostgreSQL (`src/utils/db.ts`).
-     - **Module & Command Design**: New or updated repositories, utilities, and command triggers.
-     - **Edge Cases & Balancing**: Cooldowns, economy anti-abuse, fallback mechanisms.
-
-4. **Mark as Solved Upon Completion (`Solved`)**:
-   - Once a task is completed by the agent, update its status to `✅ Solved` (`[x]`), move it to the **Solved Tasks** section, include the completion date (`YYYY-MM-DD`), and link the affected `docs/` memory notes until the user verifies it in production.
-
-5. **Prune / Delete Tasks Confirmed Running Without Problems**:
-   - Once the user confirms that a solved task (or all solved tasks) has been tested and is running without problems, **delete/prune** the confirmed task entries and their corresponding **Thinking & Initial Architecture Plans** from `docs/tasks.md`.
-   - This keeps `docs/tasks.md` lightweight and focused strictly on active or awaiting-verification work, while permanent technical documentation remains preserved in the respective module notes under `docs/`.
+1. **Check `docs/tasks/` on Session Start / New Request**:
+   - Read `docs/tasks/README.md` (and any relevant files inside `pending/`, `in-progress/`, `solved/`) to see queued blueprints and unverified work.
+2. **Create Task File Before Coding**:
+   - For every new feature, bugfix, or multi-step task, determine the next `TASK-NNN` ID from `docs/tasks/README.md` and write its dedicated note in `docs/tasks/pending/` (or `in-progress/`) with:
+     - **Objective & Scope**
+     - **Related Modules** (`[[...]]`)
+     - **Architecture & Implementation Plan** (Data sources/APIs, Database schema changes, Module/Command design)
+     - **Edge Cases & Guardrails**
+3. **Keep Stage Indexes Synchronized**:
+   - Whenever moving or pruning a task file, update `docs/tasks/README.md` and the affected stage subfolder `README.md` (`pending/README.md`, `in-progress/README.md`, `solved/README.md`), then run `bun run .agents/skills/path-resolver/scripts/resolve-path.ts --audit` so zero broken wikilinks remain.
 
 ---
 
-## 5. Standard Structure for `docs/tasks.md`
+## 5. Standard Per-Task File Template (`docs/tasks/<stage>/TASK-NNN-<slug>.md`)
 
 ```markdown
 ---
-tags: [memory, tasks, tracker, roadmap, hoshino]
-aliases: [Task Tracker, Ongoing Tasks, Project Tasks]
+id: TASK-NNN
+status: pending # pending | in_progress | solved
+tags: [task, pending, backend]
+aliases: [TASK-NNN, Concise Task Title]
+created: YYYY-MM-DD
 updated: YYYY-MM-DD
 ---
 
-# 📋 Hoshino Workspace - Task Tracker
+# ⏳ `TASK-NNN`: Feature or Fix Title
 
-> [!NOTE]
-> Central ledger tracking **Pending**, **In Progress**, and **Solved** tasks across the Hoshino workspace, including initial thinking blueprints.
+> **Status**: ⏳ Pending
+> **Stage Hub**: [[tasks/pending/README|Pending Tasks]] · **Tracker**: [[tasks/README|Task Tracker Hub]]
 
-## ⏳ Ongoing & Pending Tasks
+## 🎯 Objective & Scope
+- ...
 
-| ID | Task Description | Status | Related Modules | Updated |
-| :--- | :--- | :--- | :--- | :--- |
-| `TASK-002` | Example pending task description | ⏳ Pending | [[Hoshino-Backend/README\|Backend]] | YYYY-MM-DD |
+## 🧩 Related Modules
+- [[Hoshino-Backend/README|Backend MOC]]
 
-### Active Checklist
-- [ ] **`TASK-002`**: Example pending task description (`Pending`)
+## 🧠 Architecture & Implementation Plan
+- **Data Sources / APIs**: ...
+- **Database Schema Changes**: ...
+- **Module & Command Design**: ...
 
----
-
-## 🧠 Thinking & Initial Architecture Plans
-
-### `TASK-002`: Feature Name
-- **Objective**: ...
-- **Data Source / Scraper**: ...
-- **Database Schema**: ...
-- **Commands & Flow**: ...
-
----
-
-## ✅ Solved Tasks
-
-| ID | Task Description | Status | Related Modules | Solved Date |
-| :--- | :--- | :--- | :--- | :--- |
-| `TASK-001` | Example solved task description | ✅ Solved | [[README\|Memory Hub]] | YYYY-MM-DD |
+## 🛡️ Edge Cases & Guardrails
+- ...
 ```

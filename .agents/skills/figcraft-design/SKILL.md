@@ -53,4 +53,4 @@ Before drawing any screen for **Hoshino**, inspect [Hoshino-Frontend/src/index.c
 ### 4. Verify & Save
 1. Call `inspect_document` (or `get_node` on large documents) to confirm zero unintended overlaps, overflow, or truncated labels.
 2. Call `screenshot` (`{ maxSize: 1600 }`) to visually review spacing, contrast, and alignment.
-3. Persist changes inside the workspace with `save_file` (never leak unsaved edits or leave stray peer cursors active).
+3. Persist design documents and exported assets inside the workspace (e.g., `designs/` or `docs/` when documenting architecture; never store project artifacts in Antigravity's external `brain/` folder) and never leave stray peer cursors active.

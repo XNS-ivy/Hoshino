@@ -6,10 +6,17 @@ description: "Internal Memory Documentation Rule (Obsidian Style) with English l
 # Internal Memory Documentation Rule (Obsidian Style)
 
 ## 1. Role & Core Concept (Internal Memory)
-The `docs/` directory serves as the **Internal Memory (Persistent Mental Map)** for the AI Agent.
+The `docs/` directory serves as the **sole persistent Internal Memory (Persistent Mental Map)** for the AI Agent.
 Its primary objectives are:
 - **Prevent full codebase re-reading**: Avoid scanning dozens or hundreds of raw source code files (`.ts`, `.tsx`, etc.) for every incoming task.
 - **Act as the primary source of truth**: Use `docs/` as the first reference when looking up functions, workflows, signatures, or module dependencies.
+- **Zero External `brain/` Artifacts (Strict Workspace-Only Memory)**:
+  - **NEVER** create or write `implementation_plan.md`, `walkthrough.md`, reports, notes, or persistent scratch artifacts inside Antigravity's external app-data directory (`<appDataDir>/brain/<conversation-id>/` or `~/.gemini/antigravity/brain/`), and **NEVER** use `ArtifactMetadata` to store project artifacts in `brain/`.
+  - **ALL** project plans, architecture blueprints, walkthrough/verification records, and documentation MUST live inside **`docs/`** within this repository:
+    - Active & solved task plans/status: `docs/tasks/` (`docs/tasks/README.md` hub + `pending/`, `in-progress/`, `solved/` per-task notes)
+    - Cross-cutting architecture & verification blueprints: `docs/architecture/` (`docs/architecture/README.md`)
+    - 1:1 mirrored code memory notes: `docs/Hoshino-Backend/`, `docs/Hoshino-Frontend/`, `docs/android/`
+  - Any ephemeral temporary test/scratch scripts needed mid-task must use OS temp (`os.tmpdir()`) or `Hoshino-Backend/scratch/` (gitignored) and be cleaned up immediately after use — never left in external `brain/`.
 
 ---
 
