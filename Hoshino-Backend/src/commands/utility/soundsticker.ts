@@ -1,4 +1,5 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { createProgressReporter } from "@modules/baileys/utils/progressMessage"
 import { sendSoundSticker } from "@modules/baileys/utils/soundSticker"
 import { logger } from "@utils/logger"
 import {
@@ -69,6 +70,11 @@ const command: ICommand = {
 				return
 			}
 
+			const progress = await createProgressReporter(
+				ctx,
+				"⏳ *Converting video to WhatsApp Sound Sticker...*",
+			)
+
 			const mediaBuffer = (await downloadMediaMessage(
 				targetMsg,
 				"buffer",
@@ -82,10 +88,13 @@ const command: ICommand = {
 			)) as Buffer
 
 			if (!mediaBuffer || mediaBuffer.length === 0) {
-				await ctx.reply("❌ Failed to download video buffer from message.")
+				await progress.fail("❌ Failed to download video buffer from message.")
 				return
 			}
 
+			await progress.update(
+				"🔊 *Encoding animated WebP + 48kHz Ogg/Opus audio...*",
+			)
 			const stickerOpt = parseStickerOptions(args)
 			const soundSticker = await makeSoundSticker(mediaBuffer, stickerOpt)
 
@@ -96,6 +105,7 @@ const command: ICommand = {
 				isAnimated: soundSticker.isAnimated,
 				quoted: ctx.rawMsg,
 			})
+			await progress.complete("✅ *Sound Sticker sent!*")
 		} catch (error) {
 			if (error instanceof SoundStickerConversionError) {
 				if (error.code === "NO_AUDIO_TRACK") {

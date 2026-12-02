@@ -1,4 +1,6 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { sendMediaAlbumFromUrls } from "@modules/baileys/utils/albumHelper"
+import { createProgressReporter } from "@modules/baileys/utils/progressMessage"
 import { logger } from "@utils/logger"
 import { downloadTwitterMedia, isValidTwitterUrl } from "@utils/twitter"
 
@@ -29,8 +31,9 @@ const command: ICommand = {
 			return
 		}
 
-		// 2. Send Processing Notice
-		await ctx.reply(
+		// 2. Send Editable Processing Notice
+		const progress = await createProgressReporter(
+			ctx,
 			"⏳ *Processing Twitter / X media...*\n_Please wait a moment._",
 		)
 
@@ -48,7 +51,6 @@ const command: ICommand = {
 
 			// 4. Send based on type
 			if (result.type === "image" && result.buffer) {
-				// Single Photo
 				await ctx.sock.sendMessage(
 					ctx.jid,
 					{
@@ -57,35 +59,24 @@ const command: ICommand = {
 					},
 					{ quoted: ctx.rawMsg },
 				)
+				await progress.complete("✅ *Twitter / X photo sent.*")
 			} else if (result.type === "images" && result.images?.length) {
-				// Multi-photo album
-				await ctx.reply(
-					`📸 *Twitter Photos:* ${result.images.length} photo(s) found.\n\n${caption}`,
+				await progress.update(
+					`📸 *Downloading ${result.images.length} Twitter photo(s) as album...*`,
 				)
 
-				const maxImages = Math.min(result.images.length, 10)
-				for (let i = 0; i < maxImages; i++) {
-					const imgUrl = result.images[i]
-					if (!imgUrl) continue
-
-					try {
-						const imgRes = await fetch(imgUrl)
-						if (imgRes.ok) {
-							const imgBuf = Buffer.from(await imgRes.arrayBuffer())
-							await ctx.sock.sendMessage(ctx.jid, {
-								image: imgBuf,
-								caption: `Photo ${i + 1}/${result.images.length}`,
-							})
-						}
-					} catch (imgErr) {
-						logger.warn(
-							"/commands/downloaders/twitter.ts",
-							`Failed sending photo ${i + 1}: ${imgErr}`,
-						)
-					}
-				}
+				const sentCount = await sendMediaAlbumFromUrls(
+					ctx.sock,
+					ctx.jid,
+					result.images.map((url) => ({ kind: "image", url })),
+					{ quoted: ctx.rawMsg, headerCaption: caption, maxItems: 10 },
+				)
+				await progress.complete(
+					sentCount > 0
+						? `✅ *Sent ${sentCount} Twitter / X photo(s) as album.*`
+						: "⚠️ Unable to download Twitter / X album photos.",
+				)
 			} else if (result.type === "gif" && result.buffer) {
-				// Looping GIF
 				await ctx.sock.sendMessage(
 					ctx.jid,
 					{
@@ -96,12 +87,11 @@ const command: ICommand = {
 					},
 					{ quoted: ctx.rawMsg },
 				)
+				await progress.complete("✅ *Twitter / X GIF sent.*")
 			} else if (result.type === "video" && result.buffer) {
-				// Video (H.264 MP4)
 				const isLarge = (result.sizeBytes || 0) > 60 * 1024 * 1024
 
 				if (isLarge) {
-					// Fallback to document mode for large video
 					await ctx.sock.sendMessage(
 						ctx.jid,
 						{
@@ -124,6 +114,7 @@ const command: ICommand = {
 						{ quoted: ctx.rawMsg },
 					)
 				}
+				await progress.complete("✅ *Twitter / X video sent.*")
 			}
 		} catch (error) {
 			const errMsg = error instanceof Error ? error.message : String(error)
@@ -133,9 +124,11 @@ const command: ICommand = {
 			)
 
 			if (errMsg.includes("Private") || errMsg.includes("protected")) {
-				await ctx.reply("❌ This post is from a private/restricted account.")
+				await progress.fail(
+					"❌ This post is from a private/restricted account.",
+				)
 			} else {
-				await ctx.reply(
+				await progress.fail(
 					`❌ Failed to download Twitter / X media: ${errMsg.slice(0, 150)}`,
 				)
 			}

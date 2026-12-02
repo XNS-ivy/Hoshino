@@ -36,7 +36,7 @@ graph TD
         BE --> B_SRV["[[Hoshino-Backend/services/README|Services]]"]
         BE --> B_REPO["[[Hoshino-Backend/repositories/README|Repositories]]"]
         BE --> B_ROUTE["[[Hoshino-Backend/routes/README|API Routes]]"]
-        BE --> B_CMD["[[Hoshino-Backend/commands/README|Commands (61)]]"]
+        BE --> B_CMD["[[Hoshino-Backend/commands/README|Commands (68)]]"]
         BE --> B_UTIL["[[Hoshino-Backend/utils/README|Utilities]]"]
     end
 
@@ -70,7 +70,7 @@ graph TD
 | `Hoshino-Backend/src/services/` | [[Hoshino-Backend/services/README\|services/README]] | [services/](../Hoshino-Backend/src/services/) | `CommandLoader`, `ContextBuilder`, `WSManager`, DB Maintenance, Crashlytics & Analytics |
 | `Hoshino-Backend/src/repositories/` | [[Hoshino-Backend/repositories/README\|repositories/README]] | [repositories/](../Hoshino-Backend/src/repositories/) | PostgreSQL persistence (agents, commands, messages, gacha/BA, momo, DB health, migration) |
 | `Hoshino-Backend/src/routes/` | [[Hoshino-Backend/routes/README\|routes/README]] | [routes/](../Hoshino-Backend/src/routes/) | Elysia REST & WebSocket routers (`/agents`, `/messages`, `/database`, `/crashlytics`, `/analytics`) |
-| `Hoshino-Backend/src/commands/` | [[Hoshino-Backend/commands/README\|commands/README]] | [commands/](../Hoshino-Backend/src/commands/) | All 61 single-responsibility commands (`bluearchive`, `group`, `utility`, `downloaders`, `owner`, `waifuImages`) |
+| `Hoshino-Backend/src/commands/` | [[Hoshino-Backend/commands/README\|commands/README]] | [commands/](../Hoshino-Backend/src/commands/) | All 68 single-responsibility commands (`bluearchive`, `group`, `utility`, `downloaders`, `owner`, `waifuImages`) |
 | `Hoshino-Backend/src/utils/` | [[Hoshino-Backend/utils/README\|utils/README]] | [utils/](../Hoshino-Backend/src/utils/) | SQL pool, Crashlytics-hooked logger, Gemini AI, SchaleDB, MomoTalk, media & scrapers |
 | `Hoshino-Frontend/src/` | [[Hoshino-Frontend/README\|Hoshino-Frontend/README]] | [Hoshino-Frontend/src/](../Hoshino-Frontend/src/) | Entrypoint (`main.tsx`), Router (`App.tsx`), `types.ts`, 4 pages, 3 services & 41 components |
 | `android/` | [[android/README\|android/README]] | [android/](../android/) | Kotlin + Jetpack Compose self-hosted Hoshino Android container shell, `ForegroundService`, process supervisor & WebView bridge |

@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, downloaders, twitter]
 aliases: [twitter command, tw command, twdl, xdl]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 🐦 `twitter` (`twitter.ts`)
@@ -18,7 +18,7 @@ updated: 2026-12-01
 - **Usage**: `tw <twitter/x link>`, `x <twitter/x link>`, `twdl <twitter/x link>`
 
 ## ⚙️ Execution Logic
-1. Validates URL via `isValidTwitterUrl()`, calls `downloadTwitterMedia(targetUrl)`.
-2. Dispatches single `image`, up to 10 album photos, looping `gif` (`gifPlayback: true`), or `video` (`document` fallback if `> 60 MB`).
-3. Detects private/protected account failures and replies cleanly.
-- **Dependencies**: [[Hoshino-Backend/utils/twitter|twitter.ts]], [[Hoshino-Backend/utils/logger|logger.ts]]
+1. Creates an editable progress bubble via [[Hoshino-Backend/modules/baileys/utils/progressMessage|createProgressReporter()]], validates URL via `isValidTwitterUrl()`, and calls `downloadTwitterMedia(targetUrl)`.
+2. Dispatches single `image`, grouped native album carousel (`sendMediaAlbumFromUrls()`, up to 10 photos), looping `gif` (`gifPlayback: true`), or `video` (`document` fallback if `> 60 MB`), updating status via `progress.complete()`.
+3. Detects private/protected account failures and updates progress via `progress.fail()`.
+- **Dependencies**: [[Hoshino-Backend/utils/twitter|twitter.ts]], [[Hoshino-Backend/modules/baileys/utils/albumHelper|albumHelper.ts]], [[Hoshino-Backend/modules/baileys/utils/progressMessage|progressMessage.ts]], [[Hoshino-Backend/utils/logger|logger.ts]]

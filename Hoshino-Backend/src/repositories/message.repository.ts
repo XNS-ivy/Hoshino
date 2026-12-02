@@ -11,6 +11,8 @@ export type MessageType =
 	| "location"
 	| "contact"
 	| "reaction"
+	| "poll"
+	| "event"
 	| "other"
 
 export interface MessageRecord {

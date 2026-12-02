@@ -1,4 +1,6 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { sendMediaAlbumFromUrls } from "@modules/baileys/utils/albumHelper"
+import { createProgressReporter } from "@modules/baileys/utils/progressMessage"
 import { downloadFacebookMedia, isValidFacebookUrl } from "@utils/facebook"
 import { logger } from "@utils/logger"
 
@@ -33,8 +35,9 @@ const command: ICommand = {
 			return
 		}
 
-		// 2. Send Processing Notice
-		await ctx.reply(
+		// 2. Send Editable Processing Notice
+		const progress = await createProgressReporter(
+			ctx,
 			"⏳ *Processing Facebook media...*\n_Please wait a moment._",
 		)
 
@@ -56,7 +59,6 @@ const command: ICommand = {
 
 			// 4. Send based on type
 			if (result.type === "image" && result.buffer) {
-				// Single Photo
 				await ctx.sock.sendMessage(
 					ctx.jid,
 					{
@@ -65,39 +67,27 @@ const command: ICommand = {
 					},
 					{ quoted: ctx.rawMsg },
 				)
+				await progress.complete("✅ *Facebook photo sent.*")
 			} else if (result.type === "images" && result.images?.length) {
-				// Multi-photo album
-				await ctx.reply(
-					`📸 *Facebook Photos:* ${result.images.length} photo(s) found.\n\n${caption}`,
+				await progress.update(
+					`📸 *Downloading ${result.images.length} Facebook photo(s) as album...*`,
 				)
 
-				const maxImages = Math.min(result.images.length, 10)
-				for (let i = 0; i < maxImages; i++) {
-					const imgUrl = result.images[i]
-					if (!imgUrl) continue
-
-					try {
-						const imgRes = await fetch(imgUrl)
-						if (imgRes.ok) {
-							const imgBuf = Buffer.from(await imgRes.arrayBuffer())
-							await ctx.sock.sendMessage(ctx.jid, {
-								image: imgBuf,
-								caption: `Photo ${i + 1}/${result.images.length}`,
-							})
-						}
-					} catch (imgErr) {
-						logger.warn(
-							"/commands/downloaders/facebook.ts",
-							`Failed sending Facebook photo ${i + 1}: ${imgErr}`,
-						)
-					}
-				}
+				const sentCount = await sendMediaAlbumFromUrls(
+					ctx.sock,
+					ctx.jid,
+					result.images.map((url) => ({ kind: "image", url })),
+					{ quoted: ctx.rawMsg, headerCaption: caption, maxItems: 10 },
+				)
+				await progress.complete(
+					sentCount > 0
+						? `✅ *Sent ${sentCount} Facebook photo(s) as album.*`
+						: "⚠️ Unable to download Facebook album photos.",
+				)
 			} else if (result.type === "video" && result.buffer) {
-				// Video (MP4)
 				const isLarge = (result.sizeBytes || 0) > 60 * 1024 * 1024
 
 				if (isLarge) {
-					// Fallback to document mode for large video
 					await ctx.sock.sendMessage(
 						ctx.jid,
 						{
@@ -120,6 +110,7 @@ const command: ICommand = {
 						{ quoted: ctx.rawMsg },
 					)
 				}
+				await progress.complete("✅ *Facebook video sent.*")
 			}
 		} catch (error) {
 			const errMsg = error instanceof Error ? error.message : String(error)
@@ -129,16 +120,16 @@ const command: ICommand = {
 			)
 
 			if (errMsg.includes("Private") || errMsg.includes("login")) {
-				await ctx.reply(
+				await progress.fail(
 					"❌ This Facebook media is private or restricted to group members.",
 				)
 			} else if (
 				errMsg.includes("not found") ||
 				errMsg.includes("does not exist")
 			) {
-				await ctx.reply("❌ Facebook media not found or has been removed.")
+				await progress.fail("❌ Facebook media not found or has been removed.")
 			} else {
-				await ctx.reply(
+				await progress.fail(
 					`❌ Failed to download Facebook media: ${errMsg.slice(0, 150)}`,
 				)
 			}

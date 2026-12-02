@@ -1,5 +1,9 @@
 import type { MessageType } from "@repositories/message.repository"
-import type { AnyMessageContent, proto } from "baileys"
+import {
+	type AnyMessageContent,
+	normalizeMessageContent,
+	type proto,
+} from "baileys"
 
 /**
  * Parses an incoming Baileys proto.IMessage object into a normalized MessageType and contentData payload using guard clauses.
@@ -8,95 +12,164 @@ export function parseIncomingMessage(message: proto.IMessage): {
 	messageType: MessageType
 	contentData: Record<string, unknown>
 } {
-	if (message.conversation) {
+	const outerEdited =
+		message.editedMessage?.message ||
+		message.protocolMessage?.editedMessage ||
+		message.ephemeralMessage?.message?.editedMessage?.message ||
+		message.ephemeralMessage?.message?.protocolMessage?.editedMessage
+	const inner = normalizeMessageContent(message) || message
+
+	const editedInner =
+		outerEdited ||
+		inner.editedMessage?.message ||
+		inner.protocolMessage?.editedMessage
+	if (editedInner) {
+		const innerParsed = parseIncomingMessage(editedInner)
 		return {
-			messageType: "text",
-			contentData: { text: message.conversation },
+			messageType: innerParsed.messageType,
+			contentData: {
+				...innerParsed.contentData,
+				edited: true,
+			},
 		}
 	}
 
-	if (message.extendedTextMessage?.text) {
+	if (inner.conversation) {
 		return {
 			messageType: "text",
-			contentData: { text: message.extendedTextMessage.text },
+			contentData: { text: inner.conversation },
 		}
 	}
 
-	if (message.imageMessage) {
+	if (inner.extendedTextMessage?.text) {
+		return {
+			messageType: "text",
+			contentData: { text: inner.extendedTextMessage.text },
+		}
+	}
+
+	if (inner.imageMessage) {
 		return {
 			messageType: "image",
 			contentData: {
-				caption: message.imageMessage.caption,
-				mimetype: message.imageMessage.mimetype,
+				caption: inner.imageMessage.caption,
+				mimetype: inner.imageMessage.mimetype,
 			},
 		}
 	}
 
-	if (message.videoMessage) {
+	if (inner.videoMessage) {
 		return {
 			messageType: "video",
 			contentData: {
-				caption: message.videoMessage.caption,
-				mimetype: message.videoMessage.mimetype,
+				caption: inner.videoMessage.caption,
+				mimetype: inner.videoMessage.mimetype,
 			},
 		}
 	}
 
-	if (message.audioMessage) {
+	if (inner.audioMessage) {
 		return {
 			messageType: "audio",
 			contentData: {
-				mimetype: message.audioMessage.mimetype,
+				mimetype: inner.audioMessage.mimetype,
 			},
 		}
 	}
 
-	if (message.documentMessage) {
+	if (inner.documentMessage) {
 		return {
 			messageType: "document",
 			contentData: {
-				fileName: message.documentMessage.fileName,
-				mimetype: message.documentMessage.mimetype,
+				fileName: inner.documentMessage.fileName,
+				mimetype: inner.documentMessage.mimetype,
 			},
 		}
 	}
 
-	if (message.locationMessage) {
+	if (inner.locationMessage) {
 		return {
 			messageType: "location",
 			contentData: {
-				degreesLatitude: message.locationMessage.degreesLatitude,
-				degreesLongitude: message.locationMessage.degreesLongitude,
-				name: message.locationMessage.name,
-				address: message.locationMessage.address,
+				degreesLatitude: inner.locationMessage.degreesLatitude,
+				degreesLongitude: inner.locationMessage.degreesLongitude,
+				name: inner.locationMessage.name,
+				address: inner.locationMessage.address,
 			},
 		}
 	}
 
-	if (message.stickerMessage) {
+	if (inner.stickerMessage) {
 		return {
 			messageType: "sticker",
 			contentData: {
-				mimetype: message.stickerMessage.mimetype || "image/webp",
+				mimetype: inner.stickerMessage.mimetype || "image/webp",
 			},
 		}
 	}
 
-	if (message.contactMessage) {
+	if (inner.contactMessage) {
 		return {
 			messageType: "contact",
 			contentData: {
-				displayName: message.contactMessage.displayName,
-				vcard: message.contactMessage.vcard,
+				displayName: inner.contactMessage.displayName,
+				vcard: inner.contactMessage.vcard,
 			},
 		}
 	}
 
-	if (message.reactionMessage) {
+	if (inner.reactionMessage) {
 		return {
 			messageType: "reaction",
 			contentData: {
-				text: message.reactionMessage.text,
+				text: inner.reactionMessage.text,
+			},
+		}
+	}
+
+	const pollCreation =
+		inner.pollCreationMessage ||
+		inner.pollCreationMessageV2 ||
+		inner.pollCreationMessageV3
+	if (pollCreation) {
+		return {
+			messageType: "poll",
+			contentData: {
+				text: pollCreation.name || "Poll",
+				name: pollCreation.name,
+				options: (pollCreation.options || []).map((o) => o.optionName || ""),
+			},
+		}
+	}
+
+	if (inner.eventMessage) {
+		return {
+			messageType: "event",
+			contentData: {
+				text: inner.eventMessage.name || "Event",
+				name: inner.eventMessage.name,
+				description: inner.eventMessage.description,
+			},
+		}
+	}
+
+	if (inner.albumMessage) {
+		return {
+			messageType: "other",
+			contentData: {
+				text: `🖼️ Media Album (${inner.albumMessage.expectedImageCount || 0} photos, ${inner.albumMessage.expectedVideoCount || 0} videos)`,
+			},
+		}
+	}
+
+	if (inner.pinInChatMessage) {
+		return {
+			messageType: "other",
+			contentData: {
+				text:
+					inner.pinInChatMessage.type === 1
+						? "📌 Pinned a message"
+						: "📌 Unpinned a message",
 			},
 		}
 	}
@@ -125,12 +198,20 @@ export function extractQuotedContext(
 		return undefined
 	}
 
-	const qM = contextInfo.quotedMessage
+	const qM =
+		normalizeMessageContent(contextInfo.quotedMessage) ||
+		contextInfo.quotedMessage
+	const quotedPoll =
+		qM.pollCreationMessage ||
+		qM.pollCreationMessageV2 ||
+		qM.pollCreationMessageV3
 	const quotedText =
 		qM.conversation ||
 		qM.extendedTextMessage?.text ||
 		qM.imageMessage?.caption ||
 		qM.videoMessage?.caption ||
+		(quotedPoll ? `📊 Poll: ${quotedPoll.name || "Poll"}` : "") ||
+		(qM.eventMessage ? `📅 Event: ${qM.eventMessage.name || "Event"}` : "") ||
 		(qM.stickerMessage ? "🧩 Sticker" : "") ||
 		(qM.audioMessage ? "🎵 Audio" : "") ||
 		(qM.documentMessage ? "📄 Document" : "") ||
@@ -154,7 +235,10 @@ export function parseOutgoingContent(content: AnyMessageContent): {
 	if ("text" in content && typeof content.text === "string") {
 		return {
 			messageType: "text",
-			contentData: { text: content.text },
+			contentData: {
+				text: content.text,
+				...(content.edit ? { edited: true } : {}),
+			},
 		}
 	}
 
@@ -163,6 +247,32 @@ export function parseOutgoingContent(content: AnyMessageContent): {
 			messageType: "image",
 			contentData:
 				typeof content.caption === "string" ? { caption: content.caption } : {},
+		}
+	}
+
+	if ("video" in content) {
+		return {
+			messageType: "video",
+			contentData:
+				typeof content.caption === "string" ? { caption: content.caption } : {},
+		}
+	}
+
+	if ("audio" in content) {
+		return {
+			messageType: "audio",
+			contentData: {
+				ptt: Boolean(content.ptt),
+			},
+		}
+	}
+
+	if ("sticker" in content) {
+		return {
+			messageType: "sticker",
+			contentData: {
+				mimetype: "image/webp",
+			},
 		}
 	}
 
@@ -195,6 +305,56 @@ export function parseOutgoingContent(content: AnyMessageContent): {
 			messageType: "contact",
 			contentData: {
 				displayName: content.contacts.displayName,
+			},
+		}
+	}
+
+	if ("react" in content && content.react) {
+		return {
+			messageType: "reaction",
+			contentData: {
+				text: content.react.text || "",
+			},
+		}
+	}
+
+	if ("poll" in content && content.poll) {
+		return {
+			messageType: "poll",
+			contentData: {
+				text: content.poll.name,
+				name: content.poll.name,
+				options: content.poll.values,
+			},
+		}
+	}
+
+	if ("event" in content && content.event) {
+		return {
+			messageType: "event",
+			contentData: {
+				text: content.event.name,
+				name: content.event.name,
+				description: content.event.description,
+			},
+		}
+	}
+
+	if ("album" in content && content.album) {
+		return {
+			messageType: "other",
+			contentData: {
+				text: `🖼️ Media Album (${content.album.expectedImageCount || 0} photos, ${content.album.expectedVideoCount || 0} videos)`,
+			},
+		}
+	}
+
+	if ("pin" in content && content.pin) {
+		return {
+			messageType: "other",
+			contentData: {
+				text:
+					content.type === 1 ? "📌 Pinned a message" : "📌 Unpinned a message",
 			},
 		}
 	}

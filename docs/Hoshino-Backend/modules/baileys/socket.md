@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, socket, baileys]
 aliases: [SocketManager, socketManager, groupCache, messageStore]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 🌐 Baileys Socket Manager (`socket.ts`)
@@ -14,7 +14,7 @@ updated: 2026-12-01
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/repositories/agent.repository|agentRepository]], [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/services/wsManager|wsManager]], [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/modules/baileys/auth|auth]], [[Hoshino-Backend/modules/baileys/handlers/connection.handler|connection.handler]], [[Hoshino-Backend/modules/baileys/handlers/group.handler|group.handler]], [[Hoshino-Backend/modules/baileys/handlers/message.handler|message.handler]], [[Hoshino-Backend/modules/baileys/types|types]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser]], [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker]], [[Hoshino-Backend/modules/baileys/utils/waVersion|waVersion]]
+- **Internal**: [[Hoshino-Backend/repositories/agent.repository|agentRepository]], [[Hoshino-Backend/repositories/interactive.repository|interactiveRepository]], [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/services/wsManager|wsManager]], [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/modules/baileys/auth|auth]], [[Hoshino-Backend/modules/baileys/handlers/connection.handler|connection.handler]], [[Hoshino-Backend/modules/baileys/handlers/group.handler|group.handler]], [[Hoshino-Backend/modules/baileys/handlers/message.handler|message.handler]], [[Hoshino-Backend/modules/baileys/types|types]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper]], [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser]], [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker]], [[Hoshino-Backend/modules/baileys/utils/waVersion|waVersion]]
 - **External**: `node:dns/promises`, `@cacheable/node-cache`, `baileys` (`makeWASocket`, `Browsers`, `downloadMediaMessage`, `isJidBroadcast`, `makeCacheableSignalKeyStore`), `pino`
 
 ---
@@ -44,17 +44,18 @@ Replaces characters outside `[a-zA-Z0-9_-]` with `_` so DB keys and route IDs re
   1. Ensures `initDatabase()` has completed, computes `safeAgentId`, clears `isStopping`, and returns existing session immediately if already active in `this.sessions`.
   2. Loads `usePostgresAuthState(safeAgentId)` and resolves WA Web version via `resolveWaWebVersion()`.
   3. Initializes `AgentSession` with `status: "connecting"`, updates DB via `agentRepository.upsertAgentStatus()`, and broadcasts `"status_change"` WebSocket event.
-  4. Spawns `makeWASocket` with `Browsers.ubuntu("Chrome")`, `makeCacheableSignalKeyStore`, custom IPv4-friendly `dns.lookup` resolver (`resolveDNSHost`), `msgRetryCounterCache` (`maxMsgRetryCount: 5`), `connectTimeoutMs: 20_000`, `defaultQueryTimeoutMs: 60_000`, `keepAliveIntervalMs: 30_000`, `shouldIgnoreJid: isJidBroadcast`, `getMessage` from `messageStore`, and `cachedGroupMetadata` from `groupCache`.
+  4. Spawns `makeWASocket` with `Browsers.ubuntu("Chrome")`, `makeCacheableSignalKeyStore`, custom IPv4-friendly `dns.lookup` resolver (`resolveDNSHost`), `msgRetryCounterCache` (`maxMsgRetryCount: 5`), `connectTimeoutMs: 20_000`, `defaultQueryTimeoutMs: 60_000`, `keepAliveIntervalMs: 30_000`, `shouldIgnoreJid: isJidBroadcast`, `getMessage` backed by `resolveStoredProtoMessage()` (RAM `messageStore` + PostgreSQL `interactive_messages` fallback), and `cachedGroupMetadata` from `groupCache`.
   5. If `!creds.registered && agentPhoneNumber`, schedules `requestPairingCode(...)` after `2000ms`.
   6. Subscribes `sock.ev.process` to handle:
      - `"creds.update"` -> `await saveCreds()`
      - `"connection.update"` -> `handleConnectionUpdate(...)` (passing `onReconnect`, `onVersionMismatch: invalidateWaVersionCache`, `onVersionVerified: persistVerifiedWaVersion`)
      - `"messages.upsert"` -> `handleMessagesUpsert(...)`
+     - `"messages.update"` -> `handleMessagesUpdateEvents(...)` (persists poll votes, event RSVPs, and edits)
      - `"groups.update"` -> `handleGroupsUpdate(...)`
      - `"group-participants.update"` -> `handleGroupParticipantsUpdate(...)`
 
 ### `async sendMessage(agentName: string, recipientJid: string, content: AnyMessageContent, options?: MiscMessageGenerationOptions): Promise<WAMessage>`
-- **Logic**: Validates active socket (throws `Error("Agent '...' is not connected")` if missing), appends `@s.whatsapp.net` to raw digit recipients, awaits `sock.sendMessage()`, parses outgoing metadata via `parseOutgoingContent()`, resolves group subject if applicable, persists `MessageRecord` (`status: "sent"`) in `messageRepository.saveMessage()`, and broadcasts `"message_new"`.
+- **Logic**: Validates active socket (throws `Error("Agent '...' is not connected")` if missing), appends `@s.whatsapp.net` to raw digit recipients, awaits `sock.sendMessage()`, caches full sent `WAMessage` in `messageStore` and persists Poll/Event `messageSecret` via `cacheAndPersistInteractiveMessage()`, parses outgoing metadata via `parseOutgoingContent()`, resolves group subject if applicable, persists `MessageRecord` (`status: "sent"`) in `messageRepository.saveMessage()`, and broadcasts `"message_new"`.
 
 ### Accessors
 - `getSock(agentName: string): WASocket | undefined`

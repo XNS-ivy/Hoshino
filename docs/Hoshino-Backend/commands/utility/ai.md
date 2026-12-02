@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, utility, ai, gemini]
 aliases: [ai command, ask command, gemini command, gpt command]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 🤖 `ai` (`ai.ts`)
@@ -20,6 +20,6 @@ updated: 2026-12-01
 ## ⚙️ Execution Logic & Error Handling
 1. **`reset` / `clear`**: Calls `resetGeneralAIMemory(ctx.senderJid, ctx.agentId)` without disturbing `hoshino` memory.
 2. **Context Gathering (`resolveChatContext`)**: Collects sender display name & number, group/DM location, replied message snippet (`<=600` chars), and mentioned user nicknames from `messageRepository.getPushName()`.
-3. **Model Call**: Calls [[Hoshino-Backend/utils/ai|chatWithGeneralAI()]] with `{ agentId: ctx.agentId, prefix: ctx.prefix, contextInfo }`.
-4. **Error Handling**: Specifically flags missing `GEMINI_API_KEY` config errors vs transient API failures (`logger.error`).
-- **Dependencies**: [[Hoshino-Backend/utils/ai|ai.ts]], [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/utils/logger|logger.ts]]
+3. **Model Call & In-Place Edit**: Sends an editable status bubble via [[Hoshino-Backend/modules/baileys/utils/progressMessage|createProgressReporter()]], calls [[Hoshino-Backend/utils/ai|chatWithGeneralAI()]] with `{ agentId: ctx.agentId, prefix: ctx.prefix, contextInfo }`, and replaces the progress bubble with the generated reply via `progress.complete(reply)`.
+4. **Error Handling**: Specifically flags missing `GEMINI_API_KEY` config errors vs transient API failures (`logger.error`, `progress.fail()`).
+- **Dependencies**: [[Hoshino-Backend/modules/baileys/utils/progressMessage|progressMessage.ts]], [[Hoshino-Backend/utils/ai|ai.ts]], [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/utils/logger|logger.ts]]

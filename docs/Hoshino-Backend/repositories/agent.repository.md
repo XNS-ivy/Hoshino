@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, repositories, database, agent]
 aliases: [AgentRepository, agent.repository.ts]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 🗄️ Agent Repository (`src/repositories/agent.repository.ts`)
@@ -75,17 +75,4 @@ export interface AgentDbRecord {
 
 ### 6. `deleteAgentRecord(agentIdOrName: string): Promise<void>`
 - **Cascade Purge Execution**:
-  Permanently purges all data belonging to this agent across 13 PostgreSQL tables:
-  1. `public.chats`
-  2. `public.messages`
-  3. `public.agent_owners`
-  4. `public.agent_blacklists`
-  5. `public.agent_autodeletes`
-  6. `public.agent_group_settings`
-  7. `public.agent_command_toggles`
-  8. `public.agent_group_commands`
-  9. `public.sensei_profiles`
-  10. `public.sensei_students`
-  11. `public.sensei_bonds`
-  12. `auth.credentials` & `auth.keys`
-  13. `public.agents`
+  Permanently purges all data belonging to this agent across 14 PostgreSQL tables (including `public.interactive_messages` alongside `chats`, `messages`, RBAC/settings, Blue Archive profiles/raids, `auth.*`, and `public.agents`).

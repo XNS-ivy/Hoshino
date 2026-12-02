@@ -1,4 +1,5 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { createProgressReporter } from "@modules/baileys/utils/progressMessage"
 import { messageRepository } from "@repositories/message.repository"
 import { chatWithGeneralAI, resetGeneralAIMemory } from "@utils/ai"
 import { logger } from "@utils/logger"
@@ -93,6 +94,11 @@ const command: ICommand = {
 			return
 		}
 
+		const progress = await createProgressReporter(
+			ctx,
+			"⏳ *Thinking...*\n_Please wait a moment._",
+		)
+
 		try {
 			// 3. Resolve context and mentions
 			const contextInfo = await resolveChatContext(ctx, prompt)
@@ -103,17 +109,17 @@ const command: ICommand = {
 				prefix: ctx.prefix,
 				contextInfo,
 			})
-			await ctx.reply(reply)
+			await progress.complete(reply)
 		} catch (error) {
 			const errMsg = error instanceof Error ? error.message : String(error)
 			logger.error("/commands/utility/ai.ts", `AI Error: ${errMsg}`)
 
 			if (errMsg.includes("GEMINI_API_KEY")) {
-				await ctx.reply(
+				await progress.fail(
 					"⚠️ *GEMINI_API_KEY* is not configured in .env backend file.",
 				)
 			} else {
-				await ctx.reply(
+				await progress.fail(
 					"❌ AI service is currently unavailable. Please try again later.",
 				)
 			}

@@ -1,5 +1,7 @@
 import React, { useState } from "react"
 import {
+	BarChart2,
+	Calendar,
 	FileText,
 	Image as ImageIcon,
 	MapPin,
@@ -12,41 +14,50 @@ import {
 import { API_BASE_URL } from "../../services/api"
 import type { ChatMessage } from "../../types"
 
-const getContentText = (content: unknown): string => {
-	if (!content) return ""
+const parseContentObject = (content: unknown): Record<string, unknown> => {
+	if (!content) return {}
 	if (typeof content === "string") {
 		try {
 			const parsed = JSON.parse(content)
-			return String(parsed.text || parsed.caption || content)
+			return parsed && typeof parsed === "object"
+				? (parsed as Record<string, unknown>)
+				: {}
 		} catch {
-			return content
+			return {}
 		}
 	}
 	if (typeof content === "object" && content !== null) {
-		const obj = content as Record<string, unknown>
-		return String(obj.text || obj.caption || "")
+		return content as Record<string, unknown>
 	}
-	return String(content)
+	return {}
+}
+
+const getContentText = (content: unknown): string => {
+	if (!content) return ""
+	if (typeof content === "string") {
+		const parsed = parseContentObject(content)
+		if (Object.keys(parsed).length > 0) {
+			return String(parsed.text || parsed.caption || parsed.name || "")
+		}
+		return content
+	}
+	const obj = parseContentObject(content)
+	return String(obj.text || obj.caption || obj.name || "")
 }
 
 const getMediaField = (content: unknown, field: string): string => {
-	if (!content) return ""
-	let obj: Record<string, unknown> = {}
-	if (typeof content === "string") {
-		try {
-			obj = JSON.parse(content)
-		} catch {
-			return ""
-		}
-	} else if (typeof content === "object" && content !== null) {
-		obj = content as Record<string, unknown>
-	}
+	const obj = parseContentObject(content)
 	return String(obj[field] || "")
 }
 
+const getPollOptions = (content: unknown): string[] => {
+	const obj = parseContentObject(content)
+	if (!Array.isArray(obj.options)) return []
+	return obj.options.map((item) => String(item || "")).filter(Boolean)
+}
+
 const getQuotedObj = (content: unknown): { id?: string; text?: string; participant?: string } | null => {
-	if (!content || typeof content !== "object") return null
-	const obj = content as Record<string, unknown>
+	const obj = parseContentObject(content)
 	if (obj.quoted && typeof obj.quoted === "object") {
 		return obj.quoted as { id?: string; text?: string; participant?: string }
 	}
@@ -64,6 +75,9 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
 }) => {
 	const [isHovered, setIsHovered] = useState(false)
 	const quotedObj = getQuotedObj(msg.content)
+	const contentObj = parseContentObject(msg.content)
+	const pollOptions = msg.messageType === "poll" ? getPollOptions(msg.content) : []
+	const isEdited = Boolean(contentObj.edited)
 
 	const scrollToQuoted = (quotedId: string) => {
 		const el = document.getElementById(`msg-${quotedId}`)
@@ -259,7 +273,64 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
 					</div>
 				)}
 
+				{msg.messageType === "poll" && (
+					<div>
+						<div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "6px" }}>
+							<BarChart2 size={18} />
+							<span style={{ fontSize: "0.9rem", fontWeight: 700 }}>
+								{getMediaField(msg.content, "name") || getContentText(msg.content) || "Poll"}
+							</span>
+						</div>
+						{pollOptions.length > 0 && (
+							<div style={{ display: "flex", flexDirection: "column", gap: "4px", marginTop: "4px" }}>
+								{pollOptions.map((opt, idx) => (
+									<div
+										key={`${msg.id}-opt-${idx}`}
+										style={{
+											fontSize: "0.8rem",
+											padding: "4px 8px",
+											borderRadius: "6px",
+											background: msg.fromMe ? "rgba(0, 0, 0, 0.12)" : "rgba(255, 255, 255, 0.06)",
+										}}
+									>
+										• {opt}
+									</div>
+								))}
+							</div>
+						)}
+					</div>
+				)}
+
+				{msg.messageType === "event" && (
+					<div>
+						<div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px" }}>
+							<Calendar size={18} />
+							<span style={{ fontSize: "0.9rem", fontWeight: 700 }}>
+								{getMediaField(msg.content, "name") || getContentText(msg.content) || "Event"}
+							</span>
+						</div>
+						{getMediaField(msg.content, "description") && (
+							<p style={{ fontSize: "0.8rem", opacity: 0.85, margin: 0 }}>
+								{getMediaField(msg.content, "description")}
+							</p>
+						)}
+					</div>
+				)}
+
+				{msg.messageType === "reaction" && (
+					<p style={{ fontSize: "0.85rem", margin: 0 }}>
+						Reaction: {getContentText(msg.content) || "👍"}
+					</p>
+				)}
+
+				{msg.messageType === "other" && (
+					<p style={{ fontSize: "0.85rem", fontStyle: "italic", opacity: 0.85, margin: 0 }}>
+						{getContentText(msg.content) || "System or unsupported message"}
+					</p>
+				)}
+
 				<span style={{ fontSize: "0.68rem", opacity: 0.65, display: "block", textAlign: "right", marginTop: "6px" }}>
+					{isEdited ? "Edited · " : ""}
 					{new Date(msg.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
 				</span>
 			</div>

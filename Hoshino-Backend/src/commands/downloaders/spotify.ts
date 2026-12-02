@@ -1,4 +1,5 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { createProgressReporter } from "@modules/baileys/utils/progressMessage"
 import { logger } from "@utils/logger"
 import { spotify } from "btch-downloader"
 
@@ -47,8 +48,9 @@ const command: ICommand = {
 			return
 		}
 
-		// 2. Send Processing Notice
-		await ctx.reply(
+		// 2. Send Editable Processing Notice
+		const progress = await createProgressReporter(
+			ctx,
 			"⏳ *Processing Spotify track...*\n_Downloading high-quality audio, please wait a moment._",
 		)
 
@@ -107,13 +109,13 @@ const command: ICommand = {
 				{ quoted: ctx.rawMsg },
 			)
 
-			await ctx.reply(caption)
+			await progress.complete(caption)
 		} catch (error) {
 			logger.error(
 				"/commands/downloaders/spotify.ts",
 				`Spotify error for "${targetUrl}": ${error}`,
 			)
-			await ctx.reply(
+			await progress.fail(
 				"❌ Failed to download Spotify track. Track might be unavailable or restricted.",
 			)
 		}

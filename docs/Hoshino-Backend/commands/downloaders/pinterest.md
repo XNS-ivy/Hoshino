@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, downloaders, pinterest]
 aliases: [pinterest command, pin command, pindl]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 📌 `pinterest` (`pinterest.ts`)
@@ -19,6 +19,7 @@ updated: 2026-12-01
 
 ## ⚙️ Execution Logic & Interfaces
 - Internal `PinterestItem`: `{ id, title?, description?, pin_url?, image_url }`.
+- Tracks search & download stages in place via [[Hoshino-Backend/modules/baileys/utils/progressMessage|createProgressReporter()]].
 - Picks a random result from the top 5 returned items for variety on repeated queries, fetches the image buffer with a desktop Chrome User-Agent, detects animated `.gif` (URL or `GIF` header magic bytes) to transcode via [[Hoshino-Backend/utils/media|transcodeForWhatsapp(imgBuf, true)]] (`gifPlayback: true`), or sends as static image.
-- Catches HTTP/network failures, logs via `logger.error`, and notifies user.
-- **Dependencies**: [[Hoshino-Backend/utils/media|media.ts]], [[Hoshino-Backend/utils/logger|logger.ts]], `btch-downloader`
+- Catches HTTP/network failures, logs via `logger.error`, and updates the progress bubble with `progress.fail()`.
+- **Dependencies**: [[Hoshino-Backend/modules/baileys/utils/progressMessage|progressMessage.ts]], [[Hoshino-Backend/utils/media|media.ts]], [[Hoshino-Backend/utils/logger|logger.ts]], `btch-downloader`

@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, matrix, architecture]
 aliases: [Commands Index, src/commands/, Command Matrix]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 📜 Bot Command Matrix (`src/commands/`)
@@ -10,7 +10,7 @@ updated: 2026-12-01
 > **Directory MOC**: [[Hoshino-Backend/commands/README|Backend Commands MOC]] · **Parent**: [[Hoshino-Backend/README|Backend Root MOC]]
 
 > [!NOTE]
-> Master command matrix for all **61 commands** across 6 categories. Every command module implements `ICommand` ([[Hoshino-Backend/types/command|Command Types]]) and is dynamically loaded and dispatched by [[Hoshino-Backend/services/commandLoader|CommandLoader]].
+> Master command matrix for all **68 commands** across 6 categories. Every command module implements `ICommand` ([[Hoshino-Backend/types/command|Command Types]]) and is dynamically loaded and dispatched by [[Hoshino-Backend/services/commandLoader|CommandLoader]].
 
 ---
 
@@ -107,6 +107,13 @@ Category MOC: [[Hoshino-Backend/commands/utility/README|utility/README]] · [Dir
 
 | Note | Source | Trigger Name(s) | Access | Description & Execution Logic |
 | :--- | :--- | :--- | :--- | :--- |
+| [[Hoshino-Backend/commands/utility/poll\|poll]] | [poll.ts](../../../Hoshino-Backend/src/commands/utility/poll.ts) | `poll`, `polling`, `vote` | `user` | Creates native single/multi-choice WhatsApp Polls with persistent `messageSecret` |
+| [[Hoshino-Backend/commands/utility/pollresult\|pollresult]] | [pollresult.ts](../../../Hoshino-Backend/src/commands/utility/pollresult.ts) | `pollresult`, `pollresults`, `hasilpoll` | `user` | Aggregates decrypted Poll vote counts and voter `@mentions` |
+| [[Hoshino-Backend/commands/utility/event\|event]] | [event.ts](../../../Hoshino-Backend/src/commands/utility/event.ts) | `event`, `acara`, `jadwal` | `user` | Schedules native WhatsApp Events with optional call links and RSVP persistence |
+| [[Hoshino-Backend/commands/utility/eventresult\|eventresult]] | [eventresult.ts](../../../Hoshino-Backend/src/commands/utility/eventresult.ts) | `eventresult`, `eventrsvp`, `hasilevent` | `user` | Shows Going/Maybe/Not Going RSVP tallies and participant `@mentions` |
+| [[Hoshino-Backend/commands/utility/pinmsg\|pinmsg]] | [pinmsg.ts](../../../Hoshino-Backend/src/commands/utility/pinmsg.ts) | `pinmsg`, `pinmessage`, `sematkan` | `user` | Pins a replied chat message (`24h`, `7d`, `30d`) via flat `PinInChat` |
+| [[Hoshino-Backend/commands/utility/unpinmsg\|unpinmsg]] | [unpinmsg.ts](../../../Hoshino-Backend/src/commands/utility/unpinmsg.ts) | `unpinmsg`, `unpinmessage`, `lepaspin` | `user` | Unpins a replied message via `PinInChat.Type.UNPIN_FOR_ALL` |
+| [[Hoshino-Backend/commands/utility/album\|album]] | [album.ts](../../../Hoshino-Backend/src/commands/utility/album.ts) | `album`, `carousel` | `user` | Bundles 2–10 direct image/video URLs into a native WhatsApp media album |
 | [[Hoshino-Backend/commands/utility/soundsticker\|soundsticker]] | [soundsticker.ts](../../../Hoshino-Backend/src/commands/utility/soundsticker.ts) | `soundsticker`, `ssticker`, `ss`, `stikersuara`, `stickeraudio` | `user` | Converts audio-bearing videos into native WhatsApp Sound Stickers (`field 134`) |
 | [[Hoshino-Backend/commands/utility/sticker\|sticker]] | [sticker.ts](../../../Hoshino-Backend/src/commands/utility/sticker.ts) | `sticker`, `s` | `user` | Converts images/videos/GIFs to WhatsApp WebP stickers with custom flags |
 | [[Hoshino-Backend/commands/utility/toimg\|toimg]] | [toimg.ts](../../../Hoshino-Backend/src/commands/utility/toimg.ts) | `toimg`, `tovideo`, `tomp4` | `user` | Converts WhatsApp stickers back into PNG images or MP4 videos |

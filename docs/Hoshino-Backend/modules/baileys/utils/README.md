@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, backend, baileys, utils]
 aliases: [Baileys Utils MOC]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 🛠️ Baileys Helpers MOC
@@ -11,9 +11,12 @@ updated: 2026-12-01
 > Jump to directory: [src/modules/baileys/utils](../../../../../Hoshino-Backend/src/modules/baileys/utils)
 
 ## 📑 Helper Modules
+- [[Hoshino-Backend/modules/baileys/utils/albumHelper|Album Helper (`albumHelper.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/groupHelper|Group Helper (`groupHelper.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/groupModeration|Group Auto-Moderation (`groupModeration.ts`)]]
+- [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|Interactive Messages (`interactiveMessages.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/messageParser|Message Parser (`messageParser.ts`)]]
+- [[Hoshino-Backend/modules/baileys/utils/progressMessage|Progress Message Helper (`progressMessage.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/soundSticker|Sound Sticker Codec (`soundSticker.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/viewOnceHelper|ViewOnce Helper (`viewOnceHelper.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/waVersion|WA Web Version Resolver (`waVersion.ts`)]]

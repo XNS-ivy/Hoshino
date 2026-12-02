@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, handlers, message]
 aliases: [MessageHandler, handleMessagesUpsert]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 💬 Baileys Message Handler (`message.handler.ts`)
@@ -14,7 +14,7 @@ updated: 2026-12-01
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/analytics|analytics]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/services/wsManager|wsManager]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser]]
+- **Internal**: [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/analytics|analytics]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/services/wsManager|wsManager]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper]], [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser]]
 - **External**: `baileys` (`MessageUpsertType`, `proto`, `WAMessage`, `WASocket`), `@cacheable/node-cache` (`NodeCache`), `pino` (`Logger`)
 
 ---
@@ -40,7 +40,7 @@ export interface MessageHandlerContext {
 - **Purpose**: Processes incoming and outgoing WhatsApp messages sequentially per upsert batch.
 - **Step-by-Step Pipeline**:
   1. **Guards**: Skips batch if `!messages?.length`; skips individual message if `!msg.key.id`, `!msg.message`, or `!msg.key.remoteJid`.
-  2. **Media/Quote Cache**: Stores `msg.message` in `messageStore.set("${jid}:${msg.key.id}", msg.message)` for lazy media/quote lookup.
+  2. **Media/Quote & Secret Cache**: Stores full `msg` (`WAMessage`) in `messageStore.set("${jid}:${msg.key.id}", msg)`, persists incoming Poll/Event creation payloads via `cacheAndPersistInteractiveMessage()`, and intercepts `pollUpdateMessage` (`handleIncomingPollVote()`) while skipping noisy raw encrypted vote/RSVP update timeline rows.
   3. **Message & Quote Parsing**: Invokes `parseIncomingMessage(msg.message)` and `extractQuotedContext(msg.message)` (attached onto `contentData.quoted` if present).
   4. **Group Resolution**: Calls `resolveGroupSubject(jid, sock, groupCache)` so group chats store their current subject name.
   5. **Record Construction**: Builds `MessageRecord` with `status: msg.key.fromMe ? "sent" : "received"`, timestamp converted from `msg.messageTimestamp * 1000`, and fallback `pushName` formatted as `+<user>`.

@@ -1,4 +1,5 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { createProgressReporter } from "@modules/baileys/utils/progressMessage"
 import { logger } from "@utils/logger"
 import { transcodeForWhatsapp } from "@utils/media"
 import { pinterest } from "btch-downloader"
@@ -39,8 +40,11 @@ const command: ICommand = {
 			return
 		}
 
-		// 2. Send Processing Notice
-		await ctx.reply("⏳ *Searching Pinterest...*\n_Please wait a moment._")
+		// 2. Send Editable Processing Notice
+		const progress = await createProgressReporter(
+			ctx,
+			"⏳ *Searching Pinterest...*\n_Please wait a moment._",
+		)
 
 		try {
 			const res = (await pinterest(query)) as {
@@ -54,7 +58,9 @@ const command: ICommand = {
 
 			const items = res?.result?.result?.result || []
 			if (!items.length) {
-				await ctx.reply(`❌ No Pinterest images found for query: *"${query}"*`)
+				await progress.fail(
+					`❌ No Pinterest images found for query: *"${query}"*`,
+				)
 				return
 			}
 
@@ -64,6 +70,7 @@ const command: ICommand = {
 				topItems[Math.floor(Math.random() * topItems.length)] || items[0]!
 
 			// 3. Download Image Buffer
+			await progress.update("⬇️ *Downloading HD media from Pinterest...*")
 			const imgRes = await fetch(selected.image_url, {
 				headers: {
 					"User-Agent":
@@ -119,12 +126,15 @@ const command: ICommand = {
 					{ quoted: ctx.rawMsg },
 				)
 			}
+			await progress.complete("✅ *Pinterest media sent!*")
 		} catch (error) {
 			logger.error(
 				"/commands/downloaders/pinterest.ts",
 				`Pinterest error for query "${query}": ${error}`,
 			)
-			await ctx.reply("❌ Failed to fetch Pinterest image. Please try again.")
+			await progress.fail(
+				"❌ Failed to fetch Pinterest image. Please try again.",
+			)
 		}
 	},
 }
