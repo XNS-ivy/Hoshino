@@ -640,6 +640,8 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 				botEnabled: t.Optional(t.Boolean()),
 				welcomeEnabled: t.Optional(t.Boolean()),
 				goodbyeEnabled: t.Optional(t.Boolean()),
+				antiLinkEnabled: t.Optional(t.Boolean()),
+				antiViewOnceEnabled: t.Optional(t.Boolean()),
 				customPrefix: t.Optional(t.Nullable(t.String())),
 				cooldownEnabled: t.Optional(t.Boolean()),
 				cooldownWindowMinutes: t.Optional(t.Nullable(t.Integer())),

@@ -1,0 +1,212 @@
+import type { proto, WAMessage, WASocket } from "baileys"
+import { downloadMediaMessage } from "baileys"
+
+export interface UnwrappedViewOnceMedia {
+	hasExplicitViewOnceWrapperOrFlag: boolean
+	innerMessage: Record<string, unknown>
+	imageMsg: Record<string, unknown> | undefined
+	videoMsg: Record<string, unknown> | undefined
+	audioMsg: Record<string, unknown> | undefined
+}
+
+export interface RevealViewOnceOptions {
+	sock: WASocket
+	chatJid: string
+	sourceKey: WAMessage["key"]
+	rawMessageObj: proto.IMessage | Record<string, unknown> | null | undefined
+	quotedMsg?: WAMessage
+	quotedCaption?: string | null
+	strictViewOnceOnly: boolean
+	headerPrefix?: string
+	fallbackCaption?: string
+	mentions?: string[]
+}
+
+/**
+ * Unwraps ephemeral and ViewOnce containers from a WhatsApp message payload.
+ */
+export function unwrapViewOnceContainer(
+	rawMessageObj: proto.IMessage | Record<string, unknown> | null | undefined,
+): UnwrappedViewOnceMedia | null {
+	if (!rawMessageObj || typeof rawMessageObj !== "object") {
+		return null
+	}
+
+	let current = rawMessageObj as Record<string, unknown>
+	if (
+		(current.ephemeralMessage as { message?: Record<string, unknown> })?.message
+	) {
+		current = (current.ephemeralMessage as { message: Record<string, unknown> })
+			.message
+	}
+
+	const viewOnceInner =
+		(current.viewOnceMessage as { message?: Record<string, unknown> })
+			?.message ||
+		(current.viewOnceMessageV2 as { message?: Record<string, unknown> })
+			?.message ||
+		(
+			current.viewOnceMessageV2Extension as {
+				message?: Record<string, unknown>
+			}
+		)?.message
+
+	const innerMessage = viewOnceInner || current
+	const imageMsg = innerMessage.imageMessage as
+		| Record<string, unknown>
+		| undefined
+	const videoMsg = innerMessage.videoMessage as
+		| Record<string, unknown>
+		| undefined
+	const audioMsg = innerMessage.audioMessage as
+		| Record<string, unknown>
+		| undefined
+
+	const hasExplicitViewOnceWrapperOrFlag = Boolean(
+		viewOnceInner ||
+			imageMsg?.viewOnce ||
+			videoMsg?.viewOnce ||
+			audioMsg?.viewOnce,
+	)
+
+	return {
+		hasExplicitViewOnceWrapperOrFlag,
+		innerMessage,
+		imageMsg,
+		videoMsg,
+		audioMsg,
+	}
+}
+
+/**
+ * Downloads and re-sends unwrapped ViewOnce media (image, video, or audio).
+ * Returns true if media was revealed and forwarded, false if message is not eligible.
+ */
+export async function revealViewOnceMedia(
+	options: RevealViewOnceOptions,
+): Promise<boolean> {
+	const {
+		sock,
+		chatJid,
+		sourceKey,
+		rawMessageObj,
+		quotedMsg,
+		quotedCaption,
+		strictViewOnceOnly,
+		headerPrefix,
+		fallbackCaption = "🔓 *ViewOnce media successfully revealed.*",
+		mentions,
+	} = options
+
+	const unwrapped = unwrapViewOnceContainer(rawMessageObj)
+	if (!unwrapped) {
+		return false
+	}
+
+	const {
+		hasExplicitViewOnceWrapperOrFlag,
+		innerMessage,
+		imageMsg,
+		videoMsg,
+		audioMsg,
+	} = unwrapped
+
+	if (!imageMsg && !videoMsg && !audioMsg) {
+		return false
+	}
+
+	if (strictViewOnceOnly && !hasExplicitViewOnceWrapperOrFlag) {
+		return false
+	}
+
+	const fakeWAMsg = {
+		key: sourceKey,
+		message: innerMessage,
+	} as WAMessage
+
+	const buffer = (await downloadMediaMessage(
+		fakeWAMsg,
+		"buffer",
+		{},
+		{
+			logger: { level: "silent" } as unknown as NonNullable<
+				Parameters<typeof downloadMediaMessage>[3]
+			>["logger"],
+			reuploadRequest: sock.updateMediaMessage,
+		},
+	)) as Buffer
+
+	if (!buffer || buffer.length === 0) {
+		throw new Error(
+			"Media stream could not be downloaded (might already be expired).",
+		)
+	}
+
+	const originalCaption = (
+		quotedCaption ||
+		(imageMsg?.caption as string) ||
+		(videoMsg?.caption as string) ||
+		""
+	).trim()
+
+	const finalCaption = headerPrefix
+		? originalCaption
+			? `${headerPrefix}\n\n${originalCaption}`
+			: headerPrefix
+		: originalCaption || fallbackCaption
+
+	const sendOptions = quotedMsg ? { quoted: quotedMsg } : undefined
+	const mentionPayload = mentions?.length ? { mentions } : {}
+
+	if (imageMsg) {
+		await sock.sendMessage(
+			chatJid,
+			{
+				image: buffer,
+				caption: finalCaption,
+				mimetype: (imageMsg.mimetype as string) || "image/jpeg",
+				...mentionPayload,
+			},
+			sendOptions,
+		)
+		return true
+	}
+
+	if (videoMsg) {
+		await sock.sendMessage(
+			chatJid,
+			{
+				video: buffer,
+				caption: finalCaption,
+				mimetype: (videoMsg.mimetype as string) || "video/mp4",
+				...mentionPayload,
+			},
+			sendOptions,
+		)
+		return true
+	}
+
+	if (audioMsg) {
+		await sock.sendMessage(
+			chatJid,
+			{
+				audio: buffer,
+				mimetype: (audioMsg.mimetype as string) || "audio/ogg",
+				ptt: Boolean(audioMsg.ptt),
+			},
+			sendOptions,
+		)
+		await sock.sendMessage(
+			chatJid,
+			{
+				text:
+					headerPrefix || "🔓 *ViewOnce voice message successfully revealed.*",
+				...mentionPayload,
+			},
+			sendOptions,
+		)
+		return true
+	}
+
+	return false
+}

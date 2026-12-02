@@ -1,0 +1,120 @@
+import type { CommandContext, ICommand } from "@customTypes/command"
+import { sendSoundSticker } from "@modules/baileys/utils/soundSticker"
+import { logger } from "@utils/logger"
+import {
+	makeSoundSticker,
+	parseStickerOptions,
+	SoundStickerConversionError,
+} from "@utils/sticker"
+import { downloadMediaMessage, type proto, type WAMessage } from "baileys"
+
+type TargetMediaMessage =
+	| WAMessage
+	| { key: WAMessage["key"]; message: WAMessage["message"] }
+
+async function resolveVideoTarget(
+	ctx: CommandContext,
+): Promise<TargetMediaMessage | null> {
+	if (ctx.messageType === "video") {
+		return ctx.rawMsg
+	}
+
+	if (ctx.messageType === "document") {
+		const mime = ctx.rawMsg.message?.documentMessage?.mimetype || ""
+		if (mime.startsWith("video/")) {
+			return ctx.rawMsg
+		}
+	}
+
+	const quoted = await ctx.getQuotedMessage()
+	if (!quoted?.rawQuoted) {
+		return null
+	}
+
+	const isQuotedVideo = Boolean(quoted.message?.videoMessage)
+	const isQuotedVideoDoc = Boolean(
+		quoted.message?.documentMessage?.mimetype?.startsWith("video/"),
+	)
+
+	if (!isQuotedVideo && !isQuotedVideoDoc) {
+		return null
+	}
+
+	return {
+		key: quoted.key,
+		message: quoted.rawQuoted as proto.IMessage,
+	}
+}
+
+const command: ICommand = {
+	name: ["soundsticker", "ssticker", "ss", "stikersuara", "stickeraudio"],
+	category: "utility",
+	description:
+		"Convert a video with audio into a native WhatsApp Sound Sticker",
+	usage: [
+		"soundsticker (send/reply video with audio)",
+		"soundsticker crop",
+		"soundsticker fps15 10s",
+		"soundsticker PackName | AuthorName",
+	],
+	allowedMediaTypes: ["video", "document", "text"],
+	executionTimeout: 60_000,
+	execute: async (args: string[], ctx: CommandContext) => {
+		try {
+			const targetMsg = await resolveVideoTarget(ctx)
+			if (!targetMsg) {
+				await ctx.reply(
+					`❌ Send or reply to a video with audio using *${ctx.prefix}soundsticker* to convert it into a Sound Sticker!\n\n💡 *Available Options:*\n• *crop* - Crop into a 1:1 square\n• *hq / lq* - High quality / Low quality\n• *cover / fill / contain* - Fit mode\n• *fps8 / fps12 / fps15 / fps24* - Frame rate\n• *3s / 5s / 8s / 10s / 15s / 20s* - Max duration\n• *PackName | AuthorName* - Custom EXIF Metadata`,
+				)
+				return
+			}
+
+			const mediaBuffer = (await downloadMediaMessage(
+				targetMsg,
+				"buffer",
+				{},
+				{
+					logger: { level: "silent" } as unknown as NonNullable<
+						Parameters<typeof downloadMediaMessage>[3]
+					>["logger"],
+					reuploadRequest: ctx.sock.updateMediaMessage,
+				},
+			)) as Buffer
+
+			if (!mediaBuffer || mediaBuffer.length === 0) {
+				await ctx.reply("❌ Failed to download video buffer from message.")
+				return
+			}
+
+			const stickerOpt = parseStickerOptions(args)
+			const soundSticker = await makeSoundSticker(mediaBuffer, stickerOpt)
+
+			await sendSoundSticker(ctx.sock, ctx.jid, {
+				sticker: soundSticker.sticker,
+				audio: soundSticker.audio,
+				durationMs: soundSticker.durationMs,
+				isAnimated: soundSticker.isAnimated,
+				quoted: ctx.rawMsg,
+			})
+		} catch (error) {
+			if (error instanceof SoundStickerConversionError) {
+				if (error.code === "NO_AUDIO_TRACK") {
+					await ctx.reply(
+						`❌ That video does not contain an audio track. Use *${ctx.prefix}sticker* for silent animated stickers.`,
+					)
+					return
+				}
+				await ctx.reply(`❌ ${error.message}`)
+				return
+			}
+
+			logger.error(
+				"/commands/utility/soundsticker.ts",
+				`Failed to create sound sticker: ${error}`,
+			)
+			await ctx.reply(`❌ Failed to create sound sticker: ${error}`)
+		}
+	},
+}
+
+export default command

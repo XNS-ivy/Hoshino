@@ -35,6 +35,7 @@ import { handleMessagesUpsert } from "./handlers/message.handler"
 import type { AgentSession } from "./types"
 import { resolveGroupSubject } from "./utils/groupHelper"
 import { parseOutgoingContent } from "./utils/messageParser"
+import { installSoundStickerCodec } from "./utils/soundSticker"
 import {
 	invalidateWaVersionCache,
 	persistVerifiedWaVersion,
@@ -69,6 +70,7 @@ export class SocketManager {
 	 * Ensures database schema and tables are initialized once.
 	 */
 	public async initDatabase(): Promise<void> {
+		installSoundStickerCodec()
 		await agentRepository.initDatabase()
 		await commandLoader.init()
 	}

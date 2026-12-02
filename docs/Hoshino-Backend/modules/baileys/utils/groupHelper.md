@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, utils, group]
-aliases: [GroupHelper, getOrFetchGroupMetadata, resolveGroupSubject, refreshGroupCache]
-updated: 2026-12-01
+aliases: [GroupHelper, getOrFetchGroupMetadata, resolveGroupSubject, refreshGroupCache, resolveGroupTarget, updateParticipantWithFallback]
+updated: 2026-12-02
 ---
 
 # 🏢 Baileys Group Helper (`groupHelper.ts`)
@@ -9,23 +9,25 @@ updated: 2026-12-01
 **Source Code**: [Hoshino-Backend/src/modules/baileys/utils/groupHelper.ts](../../../../../Hoshino-Backend/src/modules/baileys/utils/groupHelper.ts)
 
 > [!NOTE]
-> Coordinates cached and live WhatsApp group metadata lookups while automatically synchronizing group cache and Signal LID/PN mappings in [[Hoshino-Backend/services/contextBuilder|contextBuilder.ts]].
+> Coordinates cached/live WhatsApp group metadata lookups, shared participant identity resolution, `@lid`/`@s.whatsapp.net` mutation retries, boolean toggle parsing, invite code extraction, and join-request decision handling.
 
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/services/contextBuilder|setCachedGroupMetadata & invalidateCachedGroupMetadata]]
-- **External**: `@cacheable/node-cache`, `baileys` (`GroupMetadata`, `WASocket`)
+- **Internal**: [[Hoshino-Backend/types/command|CommandContext]], [[Hoshino-Backend/repositories/command.repository|commandRepository]], [[Hoshino-Backend/services/contextBuilder|contextBuilder.ts]]
+- **External**: `@cacheable/node-cache`, `baileys` (`GroupMetadata`, `GroupParticipant`, `WASocket`)
 
 ---
 
 ## 🔧 Functions
 
-### `getOrFetchGroupMetadata(sock: WASocket, jid: string, groupCache: NodeCache<unknown>): Promise<GroupMetadata | undefined>`
-Returns `undefined` immediately unless `jid.endsWith("@g.us")`. Checks `groupCache` first (calling `setCachedGroupMetadata(jid, cached, sock)` to sync LID mappings), falling back to `sock.groupMetadata(jid)` on miss and caching the response. Swallows network errors and returns `undefined`.
+### Metadata & Cache Helpers
+- `getOrFetchGroupMetadata(sock, jid, groupCache)` / `resolveGroupSubject(jid, sock, groupCache)` / `refreshGroupCache(sock, groupId, groupCache)`
 
-### `resolveGroupSubject(jid: string, sock: WASocket, groupCache: NodeCache<unknown>): Promise<string | undefined>`
-Guard checks `@g.us` suffix and returns `(await getOrFetchGroupMetadata(sock, jid, groupCache))?.subject`.
-
-### `refreshGroupCache(sock: WASocket, groupId: string, groupCache: NodeCache<unknown>): Promise<GroupMetadata | undefined>`
-Invalidates `groupId` in `contextBuilder`'s cache, fetches fresh `sock.groupMetadata(groupId)`, updates both `groupCache` and `setCachedGroupMetadata`, and returns `undefined` on error.
+### Participant & Action Helpers
+- `parseToggleFlag(cmdName, args, enableAliases?, disableAliases?)`: Parses `on`/`off` toggle flags cleanly.
+- `extractInviteCode(rawInput)`: Extracts the raw invite token from `chat.whatsapp.com/...` URLs.
+- `extractTargetJidsFromContext(ctx, args)`: Collects deduplicated user JIDs from mentions, digit arguments, or quoted sender.
+- `resolveBotIdentities(sock, groupMeta)` & `resolveGroupTarget(sock, groupJid, targetJid, initialMeta, preferPnForUnmatched?)`: Resolves `@lid`/`@s.whatsapp.net` identities and matches `GroupParticipant` with live `groupMetadata` cache-miss fallback.
+- `updateParticipantWithFallback(sock, groupJid, preferredJid, targetIdentities, action)`: Calls `groupParticipantsUpdate` and automatically retries with alternate `@lid`/`@s.whatsapp.net` identity on failure.
+- `executeJoinRequestDecision(ctx, args, action)`: Shared handler for `approve` and `reject` join-request commands (`all` or targeted applicants).

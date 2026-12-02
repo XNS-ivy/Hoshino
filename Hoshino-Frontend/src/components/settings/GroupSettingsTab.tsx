@@ -19,6 +19,8 @@ export interface GroupSettingsItem {
 	botEnabled: boolean
 	welcomeEnabled: boolean
 	goodbyeEnabled: boolean
+	antiLinkEnabled?: boolean
+	antiViewOnceEnabled?: boolean
 	customPrefix?: string | null
 	customizedCommandsCount?: number
 	cooldownEnabled?: boolean
@@ -507,74 +509,69 @@ export const GroupSettingsTab: React.FC<GroupSettingsTabProps> = ({
 											)}
 										</div>
 
-										{/* Welcome & Goodbye Toggles */}
-										<div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
-											<label
-												style={{
-													display: "flex",
-													alignItems: "center",
-													gap: "6px",
-													fontSize: "0.75rem",
-													color: "var(--text-muted)",
-													cursor: "pointer",
-												}}
-											>
-												<input
-													type="checkbox"
-													checked={group.welcomeEnabled}
-													onChange={(e) =>
-														onUpdateGroupSettings(group.jid, {
-															welcomeEnabled: e.target.checked,
-														})
-													}
-												/>
-												Welcome Msg
-											</label>
-
-											<label
-												style={{
-													display: "flex",
-													alignItems: "center",
-													gap: "6px",
-													fontSize: "0.75rem",
-													color: "var(--text-muted)",
-													cursor: "pointer",
-												}}
-											>
-												<input
-													type="checkbox"
-													checked={group.goodbyeEnabled}
-													onChange={(e) =>
-														onUpdateGroupSettings(group.jid, {
-															goodbyeEnabled: e.target.checked,
-														})
-													}
-												/>
-												Goodbye Msg
-											</label>
-
-											<label
-												style={{
-													display: "flex",
-													alignItems: "center",
-													gap: "6px",
-													fontSize: "0.75rem",
-													color: group.cooldownEnabled !== false ? "#34d399" : "var(--text-muted)",
-													cursor: "pointer",
-												}}
-												title="Toggle anti-spam cooldown for this group"
-											>
-												<input
-													type="checkbox"
-													checked={group.cooldownEnabled !== false}
-													onChange={(e) =>
-														onUpdateGroupSettings(group.jid, {
-															cooldownEnabled: e.target.checked,
-														})
-													}
-												/>
-												Anti-Spam
-											</label>
+										{/* Welcome, Goodbye, Anti-Spam, Anti-Link & Anti-ViewOnce Toggles */}
+										<div style={{ display: "flex", gap: "14px", alignItems: "center", flexWrap: "wrap" }}>
+											{[
+												{
+													key: "welcomeEnabled" as const,
+													label: "Welcome Msg",
+													checked: group.welcomeEnabled,
+													activeColor: "var(--text-muted)",
+													title: "Send greeting when new members join",
+												},
+												{
+													key: "goodbyeEnabled" as const,
+													label: "Goodbye Msg",
+													checked: group.goodbyeEnabled,
+													activeColor: "var(--text-muted)",
+													title: "Send farewell when members leave or are removed",
+												},
+												{
+													key: "cooldownEnabled" as const,
+													label: "Anti-Spam",
+													checked: group.cooldownEnabled !== false,
+													activeColor: "#34d399",
+													title: "Toggle anti-spam cooldown for this group",
+												},
+												{
+													key: "antiLinkEnabled" as const,
+													label: "Anti-Link",
+													checked: Boolean(group.antiLinkEnabled),
+													activeColor: "#f59e0b",
+													title: "Automatically delete non-admin messages containing external links",
+												},
+												{
+													key: "antiViewOnceEnabled" as const,
+													label: "Anti-ViewOnce",
+													checked: Boolean(group.antiViewOnceEnabled),
+													activeColor: "#22d3ee",
+													title: "Automatically unwrap and reveal ViewOnce media in this group",
+												},
+											].map((toggle) => (
+												<label
+													key={toggle.key}
+													style={{
+														display: "flex",
+														alignItems: "center",
+														gap: "6px",
+														fontSize: "0.75rem",
+														color: toggle.checked ? toggle.activeColor : "var(--text-muted)",
+														cursor: "pointer",
+													}}
+													title={toggle.title}
+												>
+													<input
+														type="checkbox"
+														checked={toggle.checked}
+														onChange={(e) =>
+															onUpdateGroupSettings(group.jid, {
+																[toggle.key]: e.target.checked,
+															})
+														}
+													/>
+													{toggle.label}
+												</label>
+											))}
 										</div>
 									</div>
 								</div>

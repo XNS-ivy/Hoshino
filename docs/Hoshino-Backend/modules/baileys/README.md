@@ -22,7 +22,10 @@ updated: 2026-12-01
   - [[Hoshino-Backend/modules/baileys/handlers/message.handler|message.handler.ts]]
 - **Utilities**: [[Hoshino-Backend/modules/baileys/utils/README|Baileys Utils MOC]] ([[Hoshino-Backend/modules/baileys/utils|Summary Hub]])
   - [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper.ts]]
+  - [[Hoshino-Backend/modules/baileys/utils/groupModeration|groupModeration.ts]]
   - [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser.ts]]
+  - [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker.ts]]
+  - [[Hoshino-Backend/modules/baileys/utils/viewOnceHelper|viewOnceHelper.ts]]
   - [[Hoshino-Backend/modules/baileys/utils/waVersion|waVersion.ts]]
 
 ## 🧭 Navigation

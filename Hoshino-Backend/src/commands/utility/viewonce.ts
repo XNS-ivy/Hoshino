@@ -1,7 +1,6 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { revealViewOnceMedia } from "@modules/baileys/utils/viewOnceHelper"
 import { logger } from "@utils/logger"
-import type { WAMessage } from "baileys"
-import { downloadMediaMessage } from "baileys"
 
 const command: ICommand = {
 	name: ["rvo", "readviewonce", "viewonce", "vo", "unblur"],
@@ -22,118 +21,26 @@ const command: ICommand = {
 			return
 		}
 
-		// Unwrap ViewOnce container
-		const rawQuoted = quoted.message as Record<string, unknown>
-		const innerMessage =
-			(rawQuoted?.viewOnceMessage as { message?: Record<string, unknown> })
-				?.message ||
-			(rawQuoted?.viewOnceMessageV2 as { message?: Record<string, unknown> })
-				?.message ||
-			(
-				rawQuoted?.viewOnceMessageV2Extension as {
-					message?: Record<string, unknown>
-				}
-			)?.message ||
-			rawQuoted
-
-		const imageMsg = innerMessage?.imageMessage as
-			| Record<string, unknown>
-			| undefined
-		const videoMsg = innerMessage?.videoMessage as
-			| Record<string, unknown>
-			| undefined
-		const audioMsg = innerMessage?.audioMessage as
-			| Record<string, unknown>
-			| undefined
-
-		const isViewOnceMedia = Boolean(
-			rawQuoted?.viewOnceMessage ||
-				rawQuoted?.viewOnceMessageV2 ||
-				rawQuoted?.viewOnceMessageV2Extension ||
-				imageMsg?.viewOnce ||
-				videoMsg?.viewOnce ||
-				audioMsg?.viewOnce ||
-				imageMsg ||
-				videoMsg ||
-				audioMsg,
-		)
-
-		if (!isViewOnceMedia || (!imageMsg && !videoMsg && !audioMsg)) {
-			await ctx.reply(
-				"❌ The replied message does not contain a valid ViewOnce media file.",
-			)
-			return
-		}
-
 		// Send processing notice
 		await ctx.reply(
 			"🔓 *Unwrapping ViewOnce message...*\n_Please wait a moment._",
 		)
 
 		try {
-			// Construct fake WAMessage to download inner media cleanly
-			const fakeWAMsg = {
-				key: quoted.key,
-				message: innerMessage,
-			} as WAMessage
+			const revealed = await revealViewOnceMedia({
+				sock: ctx.sock,
+				chatJid: ctx.jid,
+				sourceKey: quoted.key,
+				rawMessageObj: quoted.message,
+				quotedMsg: ctx.rawMsg,
+				quotedCaption: quoted.caption,
+				strictViewOnceOnly: false,
+			})
 
-			const buffer = (await downloadMediaMessage(
-				fakeWAMsg,
-				"buffer",
-				{},
-				{
-					logger: { level: "silent" } as unknown as NonNullable<
-						Parameters<typeof downloadMediaMessage>[3]
-					>["logger"],
-					reuploadRequest: ctx.sock.updateMediaMessage,
-				},
-			)) as Buffer
-
-			if (!buffer || buffer.length === 0) {
-				throw new Error(
-					"Media stream could not be downloaded (might already be expired).",
+			if (!revealed) {
+				await ctx.reply(
+					"❌ The replied message does not contain a valid ViewOnce media file.",
 				)
-			}
-
-			const caption =
-				(
-					quoted.caption ||
-					(imageMsg?.caption as string) ||
-					(videoMsg?.caption as string) ||
-					""
-				).trim() || "🔓 *ViewOnce media successfully revealed.*"
-
-			if (imageMsg) {
-				await ctx.sock.sendMessage(
-					ctx.jid,
-					{
-						image: buffer,
-						caption,
-						mimetype: (imageMsg.mimetype as string) || "image/jpeg",
-					},
-					{ quoted: ctx.rawMsg },
-				)
-			} else if (videoMsg) {
-				await ctx.sock.sendMessage(
-					ctx.jid,
-					{
-						video: buffer,
-						caption,
-						mimetype: (videoMsg.mimetype as string) || "video/mp4",
-					},
-					{ quoted: ctx.rawMsg },
-				)
-			} else if (audioMsg) {
-				await ctx.sock.sendMessage(
-					ctx.jid,
-					{
-						audio: buffer,
-						mimetype: (audioMsg.mimetype as string) || "audio/ogg",
-						ptt: Boolean(audioMsg.ptt),
-					},
-					{ quoted: ctx.rawMsg },
-				)
-				await ctx.reply("🔓 *ViewOnce voice message successfully revealed.*")
 			}
 		} catch (error) {
 			logger.error(

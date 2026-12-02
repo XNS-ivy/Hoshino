@@ -13,7 +13,7 @@ updated: 2026-12-01
 ## 📑 Module Index
 1. [[Hoshino-Backend/utils/db|Database Client & Schema (`db.ts`)]] — Bun SQL connection pool and idempotent PostgreSQL DDL initialization (`auth` & `public` schemas + indexes).
 2. [[Hoshino-Backend/utils/logger|Global Logger (`logger.ts`)]] — Caller-location logger, `console.log` override, daily log rotation, Crashlytics hooks, and `flushLogs()` retention management.
-3. [[Hoshino-Backend/utils/sticker|Sticker Engine (`sticker.ts`)]] — `parseStickerOptions`, `writeExif`, `makeSticker` (`sharp`), and 6-tier `makeAnimatedSticker` (`ffmpeg` <= 850 KB).
+3. [[Hoshino-Backend/utils/sticker|Sticker Engine (`sticker.ts`)]] — `parseStickerOptions`, `writeExif`, `makeSticker` (`sharp`), 6-tier `makeAnimatedSticker` (`ffmpeg` <= 850 KB), and `makeSoundSticker` (WebP + Ogg/Opus).
 4. [[Hoshino-Backend/utils/media|Media Transcoder (`media.ts`)]] — `transcodeForWhatsapp()` H.264 Baseline `yuv420p` MP4 transcoder.
 5. [[Hoshino-Backend/utils/ai|Gemini AI Engine (`ai.ts`)]] — Multi-model Gemini fallback chain, SchaleDB RAG grounding, isolated Hoshino Agent vs General AI memory, and `[[EXECUTE_CMD]]` parser.
 6. [[Hoshino-Backend/utils/schaledb|SchaleDB Engine (`schaledb.ts`)]] — Local 7-day JSON caches (`students`, `items`, `equipment`, `raids`), student match scoring, gacha roll simulator, skill upgrade recipes, and combat stat calculator.

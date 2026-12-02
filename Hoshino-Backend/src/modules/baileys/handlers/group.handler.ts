@@ -89,26 +89,35 @@ export async function handleGroupParticipantsUpdate(
 
 	const { sock, safeAgentId, groupCache } = ctx
 
-	// Always refresh cached group metadata on participant changes
+	// Refresh cached group metadata on all participant lifecycle changes
 	await refreshGroupCache(sock, id, groupCache)
 
-	// Guard: only proceed for add/remove actions
-	if (action !== "add" && action !== "remove") return
-
 	const groupMeta = groupCache.get(id) as GroupMetadata | undefined
-	analytics.track({
-		eventName: action === "add" ? "group_member_join" : "group_member_leave",
-		category: "whatsapp",
-		platform: "whatsapp",
-		agentId: safeAgentId,
-		chatJid: id,
-		value: participants.length,
-		params: {
-			action,
-			participantCount: participants.length,
-			groupName: groupMeta?.subject || undefined,
-		},
-	})
+	const eventNameMap: Record<string, string> = {
+		add: "group_member_join",
+		remove: "group_member_leave",
+		promote: "group_member_promote",
+		demote: "group_member_demote",
+	}
+	const analyticsEvent = eventNameMap[action]
+	if (analyticsEvent) {
+		analytics.track({
+			eventName: analyticsEvent,
+			category: "whatsapp",
+			platform: "whatsapp",
+			agentId: safeAgentId,
+			chatJid: id,
+			value: participants.length,
+			params: {
+				action,
+				participantCount: participants.length,
+				groupName: groupMeta?.subject || undefined,
+			},
+		})
+	}
+
+	// Only send automatic announcements for join/leave events
+	if (action !== "add" && action !== "remove") return
 
 	try {
 		const groupSettings = await commandRepository.getGroupSettings(

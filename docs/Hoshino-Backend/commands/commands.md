@@ -10,7 +10,7 @@ updated: 2026-12-01
 > **Directory MOC**: [[Hoshino-Backend/commands/README|Backend Commands MOC]] · **Parent**: [[Hoshino-Backend/README|Backend Root MOC]]
 
 > [!NOTE]
-> Master command matrix for all **45 commands** across 6 categories. Every command module implements `ICommand` ([[Hoshino-Backend/types/command|Command Types]]) and is dynamically loaded and dispatched by [[Hoshino-Backend/services/commandLoader|CommandLoader]].
+> Master command matrix for all **61 commands** across 6 categories. Every command module implements `ICommand` ([[Hoshino-Backend/types/command|Command Types]]) and is dynamically loaded and dispatched by [[Hoshino-Backend/services/commandLoader|CommandLoader]].
 
 ---
 
@@ -79,6 +79,21 @@ Category MOC: [[Hoshino-Backend/commands/group/README|group/README]] · [Directo
 | [[Hoshino-Backend/commands/group/welcome\|welcome]] | [welcome.ts](../../../Hoshino-Backend/src/commands/group/welcome.ts) | `welcome` | `true` | `admin` | Toggles welcome announcements for new group members (`welcome_enabled`) |
 | [[Hoshino-Backend/commands/group/goodbye\|goodbye]] | [goodbye.ts](../../../Hoshino-Backend/src/commands/group/goodbye.ts) | `goodbye` | `true` | `admin` | Toggles farewell messages for departing members (`goodbye_enabled`) |
 | [[Hoshino-Backend/commands/group/kick\|kick]] | [kick.ts](../../../Hoshino-Backend/src/commands/group/kick.ts) | `kick` | `true` | `admin` | Kicks a participant from the group (requires bot admin rights) |
+| [[Hoshino-Backend/commands/group/promote\|promote]] | [promote.ts](../../../Hoshino-Backend/src/commands/group/promote.ts) | `promote`, `makeadmin` | `true` | `admin` | Promotes participant(s) to Group Admin (requires bot admin rights) |
+| [[Hoshino-Backend/commands/group/demote\|demote]] | [demote.ts](../../../Hoshino-Backend/src/commands/group/demote.ts) | `demote`, `unadmin` | `true` | `admin` | Demotes Group Admin(s) back to regular member (protects Bot & Owners) |
+| [[Hoshino-Backend/commands/group/add\|add]] | [add.ts](../../../Hoshino-Backend/src/commands/group/add.ts) | `add`, `addmember` | `true` | `admin` | Adds user(s) into the group by international phone number or reply |
+| [[Hoshino-Backend/commands/group/opengroup\|opengroup]] | [opengroup.ts](../../../Hoshino-Backend/src/commands/group/opengroup.ts) | `opengroup`, `open`, `buka` | `true` | `admin` | Opens group chat so all participants can send messages |
+| [[Hoshino-Backend/commands/group/closegroup\|closegroup]] | [closegroup.ts](../../../Hoshino-Backend/src/commands/group/closegroup.ts) | `closegroup`, `close`, `tutup` | `true` | `admin` | Closes group chat to announcement-only mode (admins only) |
+| [[Hoshino-Backend/commands/group/linkgroup\|linkgroup]] | [linkgroup.ts](../../../Hoshino-Backend/src/commands/group/linkgroup.ts) | `linkgroup`, `grouplink`, `invitelink` | `true` | `admin` | Fetches the group's shareable `https://chat.whatsapp.com/...` invite URL |
+| [[Hoshino-Backend/commands/group/revokelink\|revokelink]] | [revokelink.ts](../../../Hoshino-Backend/src/commands/group/revokelink.ts) | `revokelink`, `resetlink`, `revokeinvite` | `true` | `admin` | Resets the group invite link, invalidating previous invite URLs |
+| [[Hoshino-Backend/commands/group/ephemeral\|ephemeral]] | [ephemeral.ts](../../../Hoshino-Backend/src/commands/group/ephemeral.ts) | `ephemeral`, `disappearing` | `true` | `admin` | Inspects or configures group disappearing messages timer (`off`, `24h`, `7d`, `90d`) |
+| [[Hoshino-Backend/commands/group/joinrequests\|joinrequests]] | [joinrequests.ts](../../../Hoshino-Backend/src/commands/group/joinrequests.ts) | `joinrequests`, `joinlist`, `pendingjoin` | `true` | `admin` | Lists pending group join requests awaiting admin approval |
+| [[Hoshino-Backend/commands/group/approve\|approve]] | [approve.ts](../../../Hoshino-Backend/src/commands/group/approve.ts) | `approve`, `approvejoin` | `true` | `admin` | Approves `all` or specified pending group join requests |
+| [[Hoshino-Backend/commands/group/reject\|reject]] | [reject.ts](../../../Hoshino-Backend/src/commands/group/reject.ts) | `reject`, `rejectjoin` | `true` | `admin` | Rejects `all` or specified pending group join requests |
+| [[Hoshino-Backend/commands/group/hidetag\|hidetag]] | [hidetag.ts](../../../Hoshino-Backend/src/commands/group/hidetag.ts) | `hidetag`, `ht` | `true` | `admin` | Broadcasts text or media silently mentioning every group participant |
+| [[Hoshino-Backend/commands/group/tagall\|tagall]] | [tagall.ts](../../../Hoshino-Backend/src/commands/group/tagall.ts) | `tagall`, `everyone`, `mentionall` | `true` | `admin` | Lists and mentions all group participants visibly in one message |
+| [[Hoshino-Backend/commands/group/antilink\|antilink]] | [antilink.ts](../../../Hoshino-Backend/src/commands/group/antilink.ts) | `antilink` | `true` | `admin` | Toggles passive Anti-Link auto-deletion for non-admin URLs (`anti_link_enabled`) |
+| [[Hoshino-Backend/commands/group/antiviewonce\|antiviewonce]] | [antiviewonce.ts](../../../Hoshino-Backend/src/commands/group/antiviewonce.ts) | `antiviewonce`, `antivo` | `true` | `admin` | Toggles automatic ViewOnce media revealing inside the group (`anti_viewonce_enabled`) |
 | [[Hoshino-Backend/commands/group/delete\|delete]] | [delete.ts](../../../Hoshino-Backend/src/commands/group/delete.ts) | `delete`, `del` | `true` | `admin` | Deletes a replied message in the group (requires bot admin rights) |
 | [[Hoshino-Backend/commands/group/autodelete\|autodelete]] | [autodelete.ts](../../../Hoshino-Backend/src/commands/group/autodelete.ts) | `autodelete` | `true` | `admin` | Adds a user to the auto-delete target list strictly for this group (`public.agent_autodeletes`) |
 | [[Hoshino-Backend/commands/group/disableautodelete\|disableautodelete]] | [disableautodelete.ts](../../../Hoshino-Backend/src/commands/group/disableautodelete.ts) | `disableautodelete` | `true` | `admin` | Removes a user from the auto-delete target list in this group |
@@ -92,6 +107,7 @@ Category MOC: [[Hoshino-Backend/commands/utility/README|utility/README]] · [Dir
 
 | Note | Source | Trigger Name(s) | Access | Description & Execution Logic |
 | :--- | :--- | :--- | :--- | :--- |
+| [[Hoshino-Backend/commands/utility/soundsticker\|soundsticker]] | [soundsticker.ts](../../../Hoshino-Backend/src/commands/utility/soundsticker.ts) | `soundsticker`, `ssticker`, `ss`, `stikersuara`, `stickeraudio` | `user` | Converts audio-bearing videos into native WhatsApp Sound Stickers (`field 134`) |
 | [[Hoshino-Backend/commands/utility/sticker\|sticker]] | [sticker.ts](../../../Hoshino-Backend/src/commands/utility/sticker.ts) | `sticker`, `s` | `user` | Converts images/videos/GIFs to WhatsApp WebP stickers with custom flags |
 | [[Hoshino-Backend/commands/utility/toimg\|toimg]] | [toimg.ts](../../../Hoshino-Backend/src/commands/utility/toimg.ts) | `toimg`, `tovideo`, `tomp4` | `user` | Converts WhatsApp stickers back into PNG images or MP4 videos |
 | [[Hoshino-Backend/commands/utility/viewonce\|viewonce]] | [viewonce.ts](../../../Hoshino-Backend/src/commands/utility/viewonce.ts) | `rvo`, `viewonce`, `readviewonce`, `vo` | `user` | Unwraps ViewOnce media (photos, videos, audio) into permanent files |

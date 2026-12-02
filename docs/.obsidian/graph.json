@@ -34,6 +34,10 @@
     {
       "query": "path:Hoshino-Frontend",
       "color": { "a": 1, "rgb": 12616956 }
+    },
+    {
+      "query": "path:tasks",
+      "color": { "a": 1, "rgb": 16098851 }
     }
   ],
   "collapse-display": true,

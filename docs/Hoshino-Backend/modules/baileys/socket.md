@@ -14,7 +14,7 @@ updated: 2026-12-01
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/repositories/agent.repository|agentRepository]], [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/services/wsManager|wsManager]], [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/modules/baileys/auth|auth]], [[Hoshino-Backend/modules/baileys/handlers/connection.handler|connection.handler]], [[Hoshino-Backend/modules/baileys/handlers/group.handler|group.handler]], [[Hoshino-Backend/modules/baileys/handlers/message.handler|message.handler]], [[Hoshino-Backend/modules/baileys/types|types]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser]], [[Hoshino-Backend/modules/baileys/utils/waVersion|waVersion]]
+- **Internal**: [[Hoshino-Backend/repositories/agent.repository|agentRepository]], [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/services/wsManager|wsManager]], [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/modules/baileys/auth|auth]], [[Hoshino-Backend/modules/baileys/handlers/connection.handler|connection.handler]], [[Hoshino-Backend/modules/baileys/handlers/group.handler|group.handler]], [[Hoshino-Backend/modules/baileys/handlers/message.handler|message.handler]], [[Hoshino-Backend/modules/baileys/types|types]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser]], [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker]], [[Hoshino-Backend/modules/baileys/utils/waVersion|waVersion]]
 - **External**: `node:dns/promises`, `@cacheable/node-cache`, `baileys` (`makeWASocket`, `Browsers`, `downloadMediaMessage`, `isJidBroadcast`, `makeCacheableSignalKeyStore`), `pino`
 
 ---
@@ -33,7 +33,7 @@ updated: 2026-12-01
 Returns the singleton `SocketManager` instance.
 
 ### `async initDatabase(): Promise<void>`
-Initializes database schemas via `agentRepository.initDatabase()` and loads command modules via `commandLoader.init()`.
+Installs Baileys field-134 sound sticker protobuf hooks via `installSoundStickerCodec()`, initializes database schemas via `agentRepository.initDatabase()`, and loads command modules via `commandLoader.init()`.
 
 ### `sanitizeAgentId(agentId: string): string`
 Replaces characters outside `[a-zA-Z0-9_-]` with `_` so DB keys and route IDs remain safe.

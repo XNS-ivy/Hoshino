@@ -7,7 +7,7 @@ updated: 2026-12-01
 # 📊 Frontend Analytics Components (`src/components/analytics/`)
 
 > **Source Directory**: [Hoshino-Frontend/src/components/analytics](../../../../Hoshino-Frontend/src/components/analytics/)
-> **Parent Index**: [[Hoshino-Frontend/components/README|Components MOC]]
+> **Parent Index**: [[Hoshino-Frontend/components/README|Components MOC]] · **System Blueprint**: [[architecture/analytics|Analytics Architecture & Verification]]
 
 | File | Responsibility | Memory Note | Source |
 | :--- | :--- | :--- | :--- |

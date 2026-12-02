@@ -48,8 +48,8 @@ export interface GroupHandlerContext {
 - **Logic**:
   1. Guards against missing `id` or empty `participants`.
   2. Always refreshes `groupCache` via `refreshGroupCache(sock, id, groupCache)`.
-  3. Guard returns unless `action === "add" || action === "remove"`.
-  4. Tracks `group_member_join` or `group_member_leave` (`category: "whatsapp"`, `platform: "whatsapp"`, `value: participants.length`, `params: { action, participantCount, groupName }`).
+  3. Tracks `group_member_join`, `group_member_leave`, `group_member_promote`, or `group_member_demote` (`category: "whatsapp"`, `platform: "whatsapp"`, `value: participants.length`, `params: { action, participantCount, groupName }`).
+  4. Guard returns unless `action === "add" || action === "remove"` (no duplicate chat announcements for `promote` / `demote`).
   5. Queries `commandRepository.getGroupSettings(safeAgentId, id)`; returns early if `!groupSettings.botEnabled`.
   6. Sends welcome if `action === "add" && groupSettings.welcomeEnabled`, or goodbye if `action === "remove" && groupSettings.goodbyeEnabled`.
 - **Error Handling**: Catches and logs announcement errors via `logger.error("/modules/baileys/handlers/group.handler.ts", ...)`.

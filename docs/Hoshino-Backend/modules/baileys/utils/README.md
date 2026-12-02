@@ -12,7 +12,10 @@ updated: 2026-12-01
 
 ## 📑 Helper Modules
 - [[Hoshino-Backend/modules/baileys/utils/groupHelper|Group Helper (`groupHelper.ts`)]]
+- [[Hoshino-Backend/modules/baileys/utils/groupModeration|Group Auto-Moderation (`groupModeration.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/messageParser|Message Parser (`messageParser.ts`)]]
+- [[Hoshino-Backend/modules/baileys/utils/soundSticker|Sound Sticker Codec (`soundSticker.ts`)]]
+- [[Hoshino-Backend/modules/baileys/utils/viewOnceHelper|ViewOnce Helper (`viewOnceHelper.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/waVersion|WA Web Version Resolver (`waVersion.ts`)]]
 
 ## 🧭 Navigation

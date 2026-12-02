@@ -54,6 +54,7 @@ All query endpoints accept optional query parameters: `range` (`24h | 7d | 30d |
 ---
 
 ## 🔗 Cross-References
+- **System Blueprint**: [[architecture/analytics|Self-Hosted Analytics Architecture & Verification]]
 - **Service**: [[Hoshino-Backend/services/analytics|AnalyticsService]]
 - **Mount**: [[Hoshino-Backend/index|src/index.ts]]
 - **Frontend Consumers**: [[Hoshino-Frontend/services/api|API Client]] & [[Hoshino-Frontend/services/analyticsTracker|Analytics Tracker SDK]]
