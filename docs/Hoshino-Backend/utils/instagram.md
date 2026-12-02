@@ -24,5 +24,6 @@ updated: 2026-12-02
 - **`isValidInstagramOrThreadsUrl(input: string): boolean`**: Validates URLs against `instagram.com`, `instagr.am`, `threads.net`, and `threads.com`.
 - **`isThreadsUrl(input: string): boolean`**: Detects Threads domain targets cleanly.
 - **`normalizeSocialUrl(raw: string): string`**: Normalizes protocol and validates host safety with `assertSafeExternalUrl`.
-- **`extractInstagramOrThreadsMedia(rawUrl: string): Promise<InstagramDownloadResult>`**: Multi-stage extractor (`threads()` / `igdl()` primary -> `aio()` fallback -> `youtubedl --dump-single-json` fallback), deduplicating safe URLs.
+- **`pickYtdlpEntryUrl(node: YtdlpMediaNode)`**: Resolves playable progressive MP4/image URLs from `yt-dlp` JSON nodes, handling adaptive DASH formats where top-level `.url` is omitted.
+- **`extractInstagramOrThreadsMedia(rawUrl: string): Promise<InstagramDownloadResult>`**: Multi-stage extractor (`threads()` / `igdl()` primary -> `aio()` fallback -> `youtubedl --dump-single-json -f "b[ext=mp4]/b"` fallback), deduplicating safe URLs.
 - **`deliverInstagramOrThreadsMedia({ sock, jid, quoted, result })`**: Dispatches multi-slide carousels via `sendMediaAlbumFromUrls()` (up to 10 items) or transcodes single Reels/videos via `transcodeForWhatsapp()` before sending to WhatsApp.
