@@ -143,6 +143,10 @@ export interface AgentGeneralSettings {
 	cooldownQuota?: number
 	cooldownWarningThreshold?: number
 	cooldownBlacklistThreshold?: number
+	antiCallEnabled?: boolean
+	antiCallAutoBlacklist?: boolean
+	autoReadStatus?: boolean
+	autoReactStatusEmoji?: string | null
 }
 
 export interface AgentBlueArchiveSettings {

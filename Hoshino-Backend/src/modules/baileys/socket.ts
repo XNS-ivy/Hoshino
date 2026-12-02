@@ -39,6 +39,7 @@ import {
 	resolveStoredProtoMessage,
 } from "./utils/interactiveMessages"
 import { parseOutgoingContent } from "./utils/messageParser"
+import { handleIncomingCalls } from "./utils/socketAutomations"
 import { installSoundStickerCodec } from "./utils/soundSticker"
 import {
 	invalidateWaVersionCache,
@@ -255,6 +256,13 @@ export class SocketManager {
 						groupCache,
 					},
 				)
+			}
+
+			if (events.call) {
+				await handleIncomingCalls(events.call, {
+					agentId: safeAgentId,
+					sock,
+				})
 			}
 		})
 

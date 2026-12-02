@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, backend, commands, owner]
 aliases: [Owner Commands MOC]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 👑 Owner Commands MOC (`commands/owner/`)
@@ -12,6 +12,9 @@ updated: 2026-12-01
 
 ## 📑 Command Modules
 - [[Hoshino-Backend/commands/owner/blacklist|blacklist (`blacklist.ts`)]] — Triggers: `blacklist`, `blockuser`
+- [[Hoshino-Backend/commands/owner/botprofile|botprofile (`botprofile.ts`)]] — Triggers: `botprofile`, `setbotprofile`
+- [[Hoshino-Backend/commands/owner/privacy|privacy (`privacy.ts`)]] — Triggers: `privacy`, `privasi`, `waprivacy`
+- [[Hoshino-Backend/commands/owner/story|story (`story.ts`)]] — Triggers: `story`, `poststatus`, `wastatus` (`allowedMediaTypes: ["text", "image", "video", "audio"]`, `executionTimeout: 60000`)
 - [[Hoshino-Backend/commands/owner/whitelist|whitelist (`whitelist.ts`)]] — Triggers: `whitelist`, `unblockuser`
 
 ## 🧭 Navigation

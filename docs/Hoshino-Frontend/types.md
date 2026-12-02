@@ -24,7 +24,7 @@ Centralizes all TypeScript domain types and API response contracts shared across
 ### Blue Archive Sensei & Agent Settings Domain (Lines 66–184)
 - `SenseiProfileItem`, `SenseiStudentItem`, `SenseiBondItem`
 - `ElephSummaryItem`, `ElephSummary`, `ClaimElephResult`
-- `AgentGeneralSettings` (prefix, welcome/goodbye templates, `autoRead`, `typingIndicator`, anti-spam cooldown thresholds)
+- `AgentGeneralSettings` (prefix, welcome/goodbye templates, `autoRead`, `typingIndicator`, anti-spam cooldown thresholds, `antiCallEnabled`, `antiCallAutoBlacklist`, `autoReadStatus`, `autoReactStatusEmoji`)
 - `AgentBlueArchiveSettings` (gacha rates/costs, spark cost, daily rewards/tickets, duel config, multipliers)
 - `GroupCommandItem`
 

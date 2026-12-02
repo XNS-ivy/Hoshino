@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, routes, api, elysia, rest]
 aliases: [AgentRoutes, agents.ts, Agent Endpoints]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # 🚪 Agent Management REST Endpoints (`src/routes/agents.ts`)
@@ -68,9 +68,10 @@ updated: 2026-12-01
 - `PATCH /bluearchive/settings`: Updates per-agent Blue Archive game economy settings.
 - `POST /bluearchive/settings/reset`: Resets per-agent Blue Archive settings back to authentic `DEFAULT_BLUEARCHIVE_SETTINGS`.
 
-### 8. General Settings (`/api/agents/:id/settings`)
-- `GET /`: Fetches `prefix` (default `"."`), `welcomeMessage`, `goodbyeMessage`, `autoRead`, `typingIndicator`, `cooldownEnabled`, `cooldownWindowMinutes` (5), `cooldownQuota` (3), `cooldownWarningThreshold` (5), `cooldownBlacklistThreshold` (5). Returns HTTP `404` when agent does not exist.
-- `PATCH /`: Updates general behavior and anti-spam cooldown settings via `agentRepository.updateAgent()`.
+### 8. General Settings & Status Stories (`/api/agents/:id/settings` & `/story`)
+- `GET /settings`: Fetches `prefix` (default `"."`), `welcomeMessage`, `goodbyeMessage`, `autoRead`, `typingIndicator`, `cooldownEnabled`, `cooldownWindowMinutes` (5), `cooldownQuota` (3), `cooldownWarningThreshold` (5), `cooldownBlacklistThreshold` (5), `antiCallEnabled`, `antiCallAutoBlacklist`, `autoReadStatus`, and `autoReactStatusEmoji`. Returns HTTP `404` when agent does not exist.
+- `PATCH /settings`: Updates general behavior, anti-spam cooldowns, Anti-Call, and auto-status settings via `agentRepository.updateAgent()`.
+- `POST /story`: Publishes a text, image, video, or audio WhatsApp Status (Story) via [[Hoshino-Backend/modules/baileys/utils/socketAutomations|publishWhatsAppStory()]] (`type`, `text`, `caption`, `mediaUrl`, `mediaBase64`, `backgroundColor`, `font`, `statusJidList`).
 
 ---
 

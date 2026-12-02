@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, owner, moderation]
 aliases: [whitelist command, unblockuser command]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # ✅ `whitelist` (`whitelist.ts`)
@@ -21,4 +21,4 @@ updated: 2026-12-01
 ## ⚙️ Execution Logic
 1. Resolves target JID from mentions, digits `args[0]` (`length >= 6`), or quoted message sender.
 2. Expands identities via [[Hoshino-Backend/services/contextBuilder|resolveUserIdentities()]].
-3. Calls [[Hoshino-Backend/repositories/command.repository|commandRepository.removeBlacklist()]] and replies with confirmation.
+3. Calls [[Hoshino-Backend/repositories/command.repository|commandRepository.removeBlacklist()]] and unblocks the user on WhatsApp via [[Hoshino-Backend/modules/baileys/utils/socketAutomations|syncWhatsAppBlockStatus(ctx.sock, identities, "unblock")]].

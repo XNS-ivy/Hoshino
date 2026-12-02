@@ -39,6 +39,10 @@ export interface AgentDbRecord {
     cooldownQuota?: number;
     cooldownWarningThreshold?: number;
     cooldownBlacklistThreshold?: number;
+    antiCallEnabled?: boolean;
+    antiCallAutoBlacklist?: boolean;
+    autoReadStatus?: boolean;
+    autoReactStatusEmoji?: string | null;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -66,12 +70,16 @@ export interface AgentDbRecord {
   - `cooldownQuota`: Maximum commands allowed per window before cooldown reply (default: `3`)
   - `cooldownWarningThreshold`: Request threshold triggering final spam warning (default: `5`)
   - `cooldownBlacklistThreshold`: Request threshold triggering automatic permanent blacklist (default: `5`)
+  - `antiCallEnabled`: Reject incoming calls (`call.status === "offer"`) automatically (default: `false`)
+  - `antiCallAutoBlacklist`: Auto-blacklist & WA-block repeat callers (default: `false`)
+  - `autoReadStatus`: Automatically mark incoming `status@broadcast` Stories viewed (default: `false`)
+  - `autoReactStatusEmoji`: Optional emoji used to react to incoming Stories (`null` disables)
 
 ### 4. `findAllAgents(): Promise<AgentDbRecord[]>`
 - Retrieves all registered agents from PostgreSQL ordered by creation time (`ORDER BY created_at DESC`).
 
-### 5. `findAgentById(agentId: string): Promise<AgentDbRecord | null>`
-- Retrieves a single agent record by ID.
+### 5. `findAgentById(agentId: string): Promise<AgentDbRecord | null>` & `findAgentByIdCached(agentId: string)`
+- Retrieves a single agent record by ID (`findAgentByIdCached` uses a 15-second `NodeCache` automatically invalidated by `upsertAgentStatus`, `updateAgent`, and `deleteAgentRecord`).
 
 ### 6. `deleteAgentRecord(agentIdOrName: string): Promise<void>`
 - **Cascade Purge Execution**:

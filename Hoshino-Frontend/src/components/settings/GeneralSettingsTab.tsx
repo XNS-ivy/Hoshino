@@ -29,6 +29,10 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 		cooldownQuota: 3,
 		cooldownWarningThreshold: 5,
 		cooldownBlacklistThreshold: 5,
+		antiCallEnabled: false,
+		antiCallAutoBlacklist: false,
+		autoReadStatus: false,
+		autoReactStatusEmoji: null,
 	})
 	const [loading, setLoading] = useState(false)
 	const [saving, setSaving] = useState(false)
@@ -231,6 +235,93 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 						checked={settings.autoRead}
 						onChange={(e) => setSettings((prev) => ({ ...prev, autoRead: e.target.checked }))}
 						style={{ width: "20px", height: "20px", cursor: "pointer" }}
+					/>
+				</div>
+
+				<div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+					<div>
+						<span style={{ fontSize: "0.88rem", fontWeight: 600, display: "block" }}>
+							Anti-Call Auto-Reject
+						</span>
+						<span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+							Otomatis menolak panggilan suara/video masuk dan mengirim pemberitahuan.
+						</span>
+					</div>
+					<input
+						type="checkbox"
+						checked={settings.antiCallEnabled ?? false}
+						onChange={(e) => setSettings((prev) => ({ ...prev, antiCallEnabled: e.target.checked }))}
+						style={{ width: "20px", height: "20px", cursor: "pointer" }}
+					/>
+				</div>
+
+				{(settings.antiCallEnabled ?? false) && (
+					<div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingLeft: "14px", borderLeft: "2px solid rgba(248, 113, 113, 0.4)" }}>
+						<div>
+							<span style={{ fontSize: "0.85rem", fontWeight: 600, display: "block", color: "#fca5a5" }}>
+								Auto-Blacklist & Block Repeat Callers
+							</span>
+							<span style={{ fontSize: "0.74rem", color: "var(--text-muted)" }}>
+								Blokir otomatis penelepon yang menelepon berulang kali (2x+ dalam 10 menit).
+							</span>
+						</div>
+						<input
+							type="checkbox"
+							checked={settings.antiCallAutoBlacklist ?? false}
+							onChange={(e) => setSettings((prev) => ({ ...prev, antiCallAutoBlacklist: e.target.checked }))}
+							style={{ width: "20px", height: "20px", cursor: "pointer" }}
+						/>
+					</div>
+				)}
+
+				<div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+					<div>
+						<span style={{ fontSize: "0.88rem", fontWeight: 600, display: "block" }}>
+							Auto-View WhatsApp Status (Stories)
+						</span>
+						<span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+							Otomatis menandai Story/Status WhatsApp masuk sebagai terbaca tanpa memenuhi riwayat chat.
+						</span>
+					</div>
+					<input
+						type="checkbox"
+						checked={settings.autoReadStatus ?? false}
+						onChange={(e) => setSettings((prev) => ({ ...prev, autoReadStatus: e.target.checked }))}
+						style={{ width: "20px", height: "20px", cursor: "pointer" }}
+					/>
+				</div>
+
+				<div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+					<div>
+						<span style={{ fontSize: "0.88rem", fontWeight: 600, display: "block" }}>
+							Auto-React Status Emoji
+						</span>
+						<span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+							Kosongkan untuk menonaktifkan, atau isi emoji (contoh: ❤️) untuk bereaksi otomatis pada Story masuk.
+						</span>
+					</div>
+					<input
+						type="text"
+						maxLength={8}
+						placeholder="OFF"
+						value={settings.autoReactStatusEmoji ?? ""}
+						onChange={(e) =>
+							setSettings((prev) => ({
+								...prev,
+								autoReactStatusEmoji: e.target.value || null,
+							}))
+						}
+						style={{
+							width: "76px",
+							padding: "8px 10px",
+							borderRadius: "8px",
+							background: "rgba(255, 255, 255, 0.06)",
+							border: "1px solid var(--border-color)",
+							color: "var(--text-main)",
+							textAlign: "center",
+							fontSize: "0.95rem",
+							outline: "none",
+						}}
 					/>
 				</div>
 			</div>

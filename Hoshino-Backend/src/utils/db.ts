@@ -78,6 +78,10 @@ export async function initAuthDatabase(): Promise<void> {
 		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS cooldown_quota INT DEFAULT 3;`
 		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS cooldown_warning_threshold INT DEFAULT 5;`
 		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS cooldown_blacklist_threshold INT DEFAULT 5;`
+		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS anti_call_enabled BOOLEAN DEFAULT false;`
+		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS anti_call_auto_blacklist BOOLEAN DEFAULT false;`
+		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS auto_read_status BOOLEAN DEFAULT false;`
+		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS auto_react_status_emoji VARCHAR(16);`
 
 		// 6. Create public.chats table
 		await sql`

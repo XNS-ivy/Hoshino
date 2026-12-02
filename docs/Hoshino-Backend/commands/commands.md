@@ -10,7 +10,7 @@ updated: 2026-12-02
 > **Directory MOC**: [[Hoshino-Backend/commands/README|Backend Commands MOC]] · **Parent**: [[Hoshino-Backend/README|Backend Root MOC]]
 
 > [!NOTE]
-> Master command matrix for all **77 commands** across 6 categories. Every command module implements `ICommand` ([[Hoshino-Backend/types/command|Command Types]]) and is dynamically loaded and dispatched by [[Hoshino-Backend/services/commandLoader|CommandLoader]].
+> Master command matrix for all **80 commands** across 6 categories. Every command module implements `ICommand` ([[Hoshino-Backend/types/command|Command Types]]) and is dynamically loaded and dispatched by [[Hoshino-Backend/services/commandLoader|CommandLoader]].
 
 ---
 
@@ -153,5 +153,8 @@ Category MOC: [[Hoshino-Backend/commands/owner/README|owner/README]] · [Directo
 
 | Note | Source | Trigger Name(s) | Access | Description & Execution Logic |
 | :--- | :--- | :--- | :--- | :--- |
-| [[Hoshino-Backend/commands/owner/blacklist\|blacklist]] | [blacklist.ts](../../../Hoshino-Backend/src/commands/owner/blacklist.ts) | `blacklist` | `owner` | Blocks a user from using any bot commands (`public.agent_blacklists`) |
-| [[Hoshino-Backend/commands/owner/whitelist\|whitelist]] | [whitelist.ts](../../../Hoshino-Backend/src/commands/owner/whitelist.ts) | `whitelist` | `owner` | Unblocks a previously blacklisted user |
+| [[Hoshino-Backend/commands/owner/blacklist\|blacklist]] | [blacklist.ts](../../../Hoshino-Backend/src/commands/owner/blacklist.ts) | `blacklist`, `blockuser` | `owner` | Blocks a user from bot commands and syncs WhatsApp contact block (`updateBlockStatus`) |
+| [[Hoshino-Backend/commands/owner/botprofile\|botprofile]] | [botprofile.ts](../../../Hoshino-Backend/src/commands/owner/botprofile.ts) | `botprofile`, `setbotprofile` | `owner` | Updates the bot WhatsApp account's avatar, About/Bio status, or push name |
+| [[Hoshino-Backend/commands/owner/privacy\|privacy]] | [privacy.ts](../../../Hoshino-Backend/src/commands/owner/privacy.ts) | `privacy`, `privasi`, `waprivacy` | `owner` | Inspects & updates WhatsApp privacy controls and Anti-Call/Auto-Read/Status automations |
+| [[Hoshino-Backend/commands/owner/story\|story]] | [story.ts](../../../Hoshino-Backend/src/commands/owner/story.ts) | `story`, `poststatus`, `wastatus` | `owner` | Publishes text, photo, video, or audio WhatsApp Status updates (`status@broadcast`) |
+| [[Hoshino-Backend/commands/owner/whitelist\|whitelist]] | [whitelist.ts](../../../Hoshino-Backend/src/commands/owner/whitelist.ts) | `whitelist`, `unblockuser` | `owner` | Removes a user from bot blacklist and unblocks on WhatsApp |

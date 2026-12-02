@@ -1,6 +1,7 @@
 import type { AgentStatus } from "@modules/baileys/types"
 import { initAuthDatabase, sql } from "@utils/db"
 import { logger } from "@utils/logger"
+import NodeCache from "node-cache"
 
 export interface AgentDbRecord {
 	id: string
@@ -17,6 +18,10 @@ export interface AgentDbRecord {
 	cooldownQuota?: number
 	cooldownWarningThreshold?: number
 	cooldownBlacklistThreshold?: number
+	antiCallEnabled?: boolean
+	antiCallAutoBlacklist?: boolean
+	autoReadStatus?: boolean
+	autoReactStatusEmoji?: string | null
 	createdAt: Date
 	updatedAt: Date
 }
@@ -25,6 +30,7 @@ export class AgentRepository {
 	private static instance: AgentRepository
 	private isDbInitialized = false
 	private initPromise: Promise<void> | null = null
+	private agentCache = new NodeCache({ stdTTL: 15, checkperiod: 30 })
 
 	private constructor() {}
 
@@ -70,6 +76,7 @@ export class AgentRepository {
 					status = EXCLUDED.status,
 					updated_at = CURRENT_TIMESTAMP;
 			`
+			this.agentCache.del(agentId)
 		} catch (error) {
 			logger.error(
 				"/repositories/agent.repository.ts",
@@ -94,6 +101,10 @@ export class AgentRepository {
 			cooldownQuota?: number
 			cooldownWarningThreshold?: number
 			cooldownBlacklistThreshold?: number
+			antiCallEnabled?: boolean
+			antiCallAutoBlacklist?: boolean
+			autoReadStatus?: boolean
+			autoReactStatusEmoji?: string | null
 		},
 	): Promise<AgentDbRecord | null> {
 		await this.initDatabase()
@@ -136,6 +147,22 @@ export class AgentRepository {
 			data.cooldownBlacklistThreshold !== undefined
 				? data.cooldownBlacklistThreshold
 				: (current.cooldownBlacklistThreshold ?? 5)
+		const antiCallEnabled =
+			data.antiCallEnabled !== undefined
+				? data.antiCallEnabled
+				: (current.antiCallEnabled ?? false)
+		const antiCallAutoBlacklist =
+			data.antiCallAutoBlacklist !== undefined
+				? data.antiCallAutoBlacklist
+				: (current.antiCallAutoBlacklist ?? false)
+		const autoReadStatus =
+			data.autoReadStatus !== undefined
+				? data.autoReadStatus
+				: (current.autoReadStatus ?? false)
+		const autoReactStatusEmoji =
+			data.autoReactStatusEmoji !== undefined
+				? data.autoReactStatusEmoji?.trim() || null
+				: (current.autoReactStatusEmoji ?? null)
 
 		const rows = await sql`
 			UPDATE public.agents
@@ -150,6 +177,10 @@ export class AgentRepository {
 				cooldown_quota = ${cooldownQuota},
 				cooldown_warning_threshold = ${cooldownWarningThreshold},
 				cooldown_blacklist_threshold = ${cooldownBlacklistThreshold},
+				anti_call_enabled = ${antiCallEnabled},
+				anti_call_auto_blacklist = ${antiCallAutoBlacklist},
+				auto_read_status = ${autoReadStatus},
+				auto_react_status_emoji = ${autoReactStatusEmoji},
 				updated_at = CURRENT_TIMESTAMP
 			WHERE id = ${agentId}
 			RETURNING
@@ -167,10 +198,19 @@ export class AgentRepository {
 				cooldown_quota as "cooldownQuota",
 				cooldown_warning_threshold as "cooldownWarningThreshold",
 				cooldown_blacklist_threshold as "cooldownBlacklistThreshold",
+				anti_call_enabled as "antiCallEnabled",
+				anti_call_auto_blacklist as "antiCallAutoBlacklist",
+				auto_read_status as "autoReadStatus",
+				auto_react_status_emoji as "autoReactStatusEmoji",
 				created_at as "createdAt",
 				updated_at as "updatedAt"
 		`
-		return (rows[0] as unknown as AgentDbRecord) || null
+		this.agentCache.del(agentId)
+		const updated = (rows[0] as unknown as AgentDbRecord) || null
+		if (updated) {
+			this.agentCache.set(agentId, updated)
+		}
+		return updated
 	}
 
 	/**
@@ -200,6 +240,8 @@ export class AgentRepository {
 			await sql`DELETE FROM auth.credentials WHERE agent_id = ${targetId}`
 			await sql`DELETE FROM auth.keys WHERE agent_id = ${targetId}`
 			await sql`DELETE FROM public.agents WHERE id = ${targetId} OR name = ${agentIdOrName}`
+			this.agentCache.del(targetId)
+			this.agentCache.del(agentIdOrName)
 
 			logger.system(
 				"/repositories/agent.repository.ts",
@@ -234,6 +276,10 @@ export class AgentRepository {
 				cooldown_quota as "cooldownQuota",
 				cooldown_warning_threshold as "cooldownWarningThreshold",
 				cooldown_blacklist_threshold as "cooldownBlacklistThreshold",
+				anti_call_enabled as "antiCallEnabled",
+				anti_call_auto_blacklist as "antiCallAutoBlacklist",
+				auto_read_status as "autoReadStatus",
+				auto_react_status_emoji as "autoReactStatusEmoji",
 				created_at as "createdAt", 
 				updated_at as "updatedAt"
 			FROM public.agents
@@ -263,13 +309,30 @@ export class AgentRepository {
 				cooldown_quota as "cooldownQuota",
 				cooldown_warning_threshold as "cooldownWarningThreshold",
 				cooldown_blacklist_threshold as "cooldownBlacklistThreshold",
+				anti_call_enabled as "antiCallEnabled",
+				anti_call_auto_blacklist as "antiCallAutoBlacklist",
+				auto_read_status as "autoReadStatus",
+				auto_react_status_emoji as "autoReactStatusEmoji",
 				created_at as "createdAt", 
 				updated_at as "updatedAt"
 			FROM public.agents
 			WHERE id = ${agentId}
 		`
 		if (rows.length === 0) return null
-		return rows[0] as unknown as AgentDbRecord
+		const record = rows[0] as unknown as AgentDbRecord
+		this.agentCache.set(agentId, record)
+		return record
+	}
+
+	/**
+	 * Returns cached agent configuration with short TTL for zero-latency message/socket handlers.
+	 */
+	public async findAgentByIdCached(
+		agentId: string,
+	): Promise<AgentDbRecord | null> {
+		const cached = this.agentCache.get<AgentDbRecord>(agentId)
+		if (cached) return cached
+		return await this.findAgentById(agentId)
 	}
 }
 
