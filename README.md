@@ -46,7 +46,7 @@
 
 ---
 
-Hoshino lets you run multiple isolated WhatsApp agent sessions from a single backend, manage chats and per-agent rules through a live WebSocket dashboard, monitor PostgreSQL storage and self-hosted Crashlytics telemetry, and deploy a modular command suite featuring an integrated **Blue Archive RPG/Gacha ecosystem**, **Google Gemini AI personas**, media downloaders, and group moderation tools.
+Hoshino lets you run multiple isolated WhatsApp agent sessions from a single backend, manage chats, interactive polls/events, and per-agent rules through a live WebSocket dashboard (or standalone Android shell), monitor PostgreSQL storage alongside self-hosted Crashlytics & Analytics, and deploy a **93-command** modular suite featuring an integrated **Blue Archive RPG/Gacha ecosystem with student expressions**, **multimodal Google Gemini AI personas**, media downloaders, sticker/media converters, and group productivity & moderation tools.
 
 ---
 
@@ -54,23 +54,26 @@ Hoshino lets you run multiple isolated WhatsApp agent sessions from a single bac
 
 ### Multi-Instance WhatsApp Engine (`Hoshino-Backend`)
 - **Isolated Multi-Tenant Sessions**: Run multiple concurrent WhatsApp accounts backed by PostgreSQL auth state (`auth.credentials`, `auth.keys`) via Baileys (`^7.0.0-rc14`).
-- **Flexible Authentication & Stability**: Supports both **QR Code** and **Pairing Code** onboarding, automatic reconnection, and an automatic WhatsApp Web version resolver with PostgreSQL last-known-good fallback (`auth.runtime_metadata`).
-- **Bidirectional LID & Phone Number Resolution**: Automatically resolves and syncs WhatsApp `@lid` and `@s.whatsapp.net` identities across bot owners, group admins, blacklists, and player profiles.
-- **Dynamic Command Pipeline**: Auto-discovers single-responsibility command modules with message deduplication, per-user/per-group sliding-window anti-spam cooldowns (with configurable auto-blacklist threshold), global and per-group command toggles, and lazy-resolved `CommandContext`.
-- **Automated Maintenance**: Built-in 6-hour background scheduler for message retention pruning, media bloat stripping, and log file rotation.
+- **Flexible Authentication & Stability**: Supports **QR Code** and **Pairing Code** onboarding, automatic reconnection, and an automatic WhatsApp Web version resolver with PostgreSQL last-known-good fallback (`auth.runtime_metadata`).
+- **Bidirectional LID & Phone Number Resolution**: Automatically resolves and syncs WhatsApp `@lid` and `@s.whatsapp.net` identities across bot owners, group admins, blacklists, lookups, and player profiles.
+- **Dynamic Command Pipeline & Automations**: Auto-discovers **93** single-responsibility command modules across 6 categories (`15` Blue Archive, `7` Downloaders, `33` Group Management, `6` Owner, `30` Utility, `2` Waifu Images) with deduplication, sliding-window anti-spam cooldowns & auto-blacklist thresholds, global & group command matrices, passive **Anti-Link** / **Anti-Toxic** / **Anti-ViewOnce** moderation, **Anti-Call** protection, **Auto-Read / Auto-React Status**, **AFK** auto-replies, and persistent background **Reminders** (`reminderScheduler`).
+- **Security Hardening & Automated Maintenance**: SSRF protection and bounded external media fetches (`networkGuard`), HTTP security headers (`nosniff`, `SAMEORIGIN`, `no-referrer`), configurable `CORS_ORIGINS` allowlist, sensitive log/telemetry redaction, and a 6-hour maintenance scheduler for retention pruning, media stripping, and log rotation.
 
 ### Real-Time Web Console (`Hoshino-Frontend`)
-- **Multi-Agent Dashboard**: Create, reconnect, inspect, and delete WhatsApp agent instances with live status metrics and QR/Pairing guides.
-- **Live Chat Console**: Send and receive WhatsApp messages (text, images, videos, documents, locations, contacts, replies) in real time over WebSockets (`/api/agents/:id/ws`).
-- **Per-Agent Configuration (8 Tabs)**: Manage General behavior (custom prefix, welcome/goodbye messages, auto-read, typing indicator, anti-spam cooldown), Blue Archive economy rules, Sensei player profiles, Owners, Blacklist, Auto-Delete targets, Global Command Toggles, and per-group settings/command matrices.
+- **Multi-Agent Dashboard**: Create, reconnect, inspect, and delete WhatsApp agent instances with live status metrics and QR/Pairing onboarding.
+- **Live Chat Console**: Send and receive WhatsApp messages in real time over WebSockets (`/api/agents/:id/ws`) across **9 payload types** (`text`, `image`, `video` with GIF playback, `document`, auto-converted WebP `sticker`, `audio` / Ogg-Opus PTT voice notes with waveforms, `location`, `contact`, and native `poll`), supporting URL or local base64 media uploads (up to 25 MB), quoted replies, message actions (**React**, **Edit**, **Delete**, **Pin/Unpin**), and thread actions (**Pin Chat**, **Archive**, **Mute**, **Mark Read/Unread**).
+- **Per-Agent Configuration (8 Tabs)**: Manage General behavior (custom prefix, welcome/goodbye templates with `{user}`/`{group}`/`{count}` placeholders, auto-read, typing indicator, anti-spam cooldowns, Anti-Call, Auto-Status, and Story publishing), Blue Archive economy rules, Sensei profiles & Eleph conversion, Owners, Blacklist, Auto-Delete targets, Global Command Toggles, and per-group moderation (`Anti-Link`, `Anti-Toxic`, `Anti-ViewOnce`, custom prefix, cooldowns, and command matrices).
 - **Database Monitor & Cross-Agent Migration**: Inspect PostgreSQL table sizing, configure retention policies, flush logs, trigger manual pruning or `VACUUM FULL`, and atomically migrate agent-scoped records between agents with pre-flight row previews.
-- **Self-Hosted Crashlytics**: PostgreSQL-backed crash aggregation across `backend`, `frontend`, `http`, `socket`, and `command` platforms with SHA-256 fingerprint deduplication, logger breadcrumb ring buffers, 24-hour trends, issue triage (`open` / `resolved` / `ignored`), and automatic React `CrashErrorBoundary` reporting.
+- **Self-Hosted Crashlytics**: PostgreSQL-backed crash aggregation across `backend`, `frontend`, `http`, `socket`, and `command` platforms with SHA-256 fingerprint deduplication, semantic HTTP/API error categorization, sensitive token/JID redaction, logger breadcrumb ring buffers, 24-hour trends, issue triage (`open` / `resolved` / `ignored`), and automatic React `CrashErrorBoundary` reporting.
 - **Self-Hosted Hoshino Analytics (Firebase Analytics Alternative)**: Built-in PostgreSQL product & bot telemetry accessible via both the Navbar Modal and `/analytics`, featuring **Realtime (30m) DebugView**, **DAU/WAU/MAU & 7-day Cohort Retention**, **7×24 Activity Heatmap**, **Top Commands & P95 Latency Leaderboard**, **Anti-Spam Funnel**, **Blue Archive Economy Metrics**, **HTTP API Latency**, **CSV/JSON Export**, and a **Measurement Protocol API + SDK** with managed API keys for external apps.
 
+### Android Container (`android/`)
+- **Self-Hosted Android Shell (`com.xnsivy.hoshino`)**: Native **Kotlin + Jetpack Compose** Material 3 dark-glassmorphism app designed to run Hoshino in isolated `LOCAL_CONTAINER` mode (`filesDir/hoshino-container/` + ForegroundService) or connect to a workstation/VPS in `REMOTE_HOST` mode via `@JavascriptInterface` (`window.HoshinoAndroid`). See [`android/README.md`](./android/README.md) for setup and embedded runtime roadmap.
+
 ### Bot Capabilities
-- **Blue Archive Ecosystem**: Official-rate Gacha simulator, Spark & Eleph exchange, Student upgrades (Level 1–90, Skills, Gear T1–T9, Mystic/UE) grounded in local **SchaleDB** data, 4 Striker + 2 Special Squads, playable Total Assault Raids & Weekly Bounties, Sensei PvP Duel betting, and interactive MomoTalk bonding.
-- **Dual AI Integration (Google Gemini)**: General AI assistant (`.ai`) plus an interactive **Takanashi Hoshino** persona (`.hoshino`) grounded in SchaleDB with role-aware agentic command dispatch.
-- **Media Downloaders & Utilities**: Download media from YouTube, TikTok, X (Twitter), Facebook, Spotify, and Pinterest; create/convert stickers, reveal ViewOnce media, trace anime screenshots, generate QR codes, and evaluate math expressions.
+- **Blue Archive Ecosystem & Kivotos Expressions**: Official-rate Gacha simulator, Spark & Eleph exchange, Student upgrades (Level 1–90, Skills, Gear T1–T9, Mystic/UE) grounded in local **SchaleDB** data, 4 Striker + 2 Special Squads, playable Total Assault Raids & Weekly Bounties, Sensei PvP Duel betting, interactive MomoTalk bonding with **Kivotos student expression avatars & reaction sprites**, and curated `.hoshinoemote` stickers with artist attribution.
+- **Multimodal Agentic AI (Google Gemini)**: General AI assistant (`.ai`) plus an interactive **Takanashi Hoshino** persona (`.hoshino`) supporting **text, images, voice notes/audio, stickers, short videos, and PDF/text documents**. `.hoshino` is grounded in SchaleDB, performs role-aware command dispatch, and accompanies replies with mood-matched expression stickers.
+- **Media Downloaders & Sticker/Conversion Studio**: Download media from YouTube, TikTok, **Instagram & Threads** (Posts, Reels, Carousels), X (Twitter), Facebook, Spotify, and Pinterest; generate Quote Chat Bubbles (`.qc`, including `--hoshino` / `--mood=<mood>` avatars), `.brat` stickers, and native **WhatsApp Sound Stickers (`field 134`)** (`.soundsticker`); convert across stickers, PNG, MP4/GIF, MP3, Ogg/Opus Voice Notes (`.tovn`), and circular PTV video notes (`.toptv`); create native **Polls**, **Events**, **Pinned Messages**, and **Media Albums**; unwrap ViewOnce media; look up WhatsApp bio/registration/channels; manage persistent **Reminders**, **AFK**, and **Group Notes**; and send rate-limited owner broadcasts.
 
 ---
 
@@ -78,10 +81,11 @@ Hoshino lets you run multiple isolated WhatsApp agent sessions from a single bac
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Runtime & Tooling** | [Bun](https://bun.sh), TypeScript, PM2 |
+| **Runtime & Tooling** | [Bun](https://bun.sh), TypeScript, PM2, `bun test` |
 | **Backend** | [ElysiaJS](https://elysiajs.com), `@elysiajs/cors`, [Baileys](https://github.com/WhiskeySockets/Baileys), Bun Native PostgreSQL (`SQL`), Pino, NodeCache |
 | **Frontend** | React 19, Vite 8, React Router 7, Lucide React, `qrcode.react` |
-| **AI & Media** | Google Gemini REST API, SchaleDB, FFmpeg, Sharp, Jimp, `node-webpmux`, `youtube-dl-exec`, `btch-downloader`, `nekosapi`, `mathjs` |
+| **Android (Container)** | Kotlin 2.1, Jetpack Compose (`Material 3`), Android ForegroundService & WebView Bridge |
+| **AI & Media** | Google Gemini REST API, SchaleDB, Kivotos Expressions Archive, FFmpeg, Sharp, Jimp, `node-webpmux`, `youtube-dl-exec`, `btch-downloader`, `nekosapi`, `mathjs` |
 | **Linting & CI/CD** | Biome (Backend), Oxlint (Frontend), GitHub Actions |
 
 ---
@@ -93,23 +97,25 @@ Hoshino/
 ├── .github/workflows/          # CI (typecheck/lint/build), VPS CD deploy, private branch sync
 ├── Hoshino-Backend/            # Bun + ElysiaJS API server & Baileys multi-instance engine
 │   ├── src/
-│   │   ├── index.ts            # Server bootstrap, Crashlytics hooks, DB init, agent autostart
-│   │   ├── commands/           # 45 single-responsibility command modules across 6 categories
-│   │   ├── modules/baileys/    # Multi-tenant SocketManager, PostgreSQL auth, event handlers, WA version resolver
-│   │   ├── repositories/       # PostgreSQL persistence (agents, commands, messages, gacha, momo, database, migration)
-│   │   ├── routes/             # REST & WebSocket routes (agents, messages, database, crashlytics)
-│   │   ├── services/           # CommandLoader, ContextBuilder, WSManager, DatabaseMaintenance, Crashlytics
-│   │   └── utils/              # Bun SQL schema init, AI client, SchaleDB, media/sticker/downloader helpers
-│   ├── docs/                   # Backend architecture & flow diagrams
+│   │   ├── index.ts            # Server bootstrap, security headers, CORS, telemetry hooks, agent autostart
+│   │   ├── commands/           # 93 single-responsibility command modules across 6 categories
+│   │   ├── modules/baileys/    # Multi-tenant SocketManager, PostgreSQL auth, handlers, helpers & automations
+│   │   ├── repositories/       # PostgreSQL persistence (agents, commands, messages, interactive, productivity, gacha, momo, database, migration)
+│   │   ├── routes/             # REST & WebSocket routes (agents, messages, database, crashlytics, analytics)
+│   │   ├── services/           # CommandLoader, ContextBuilder, WSManager, DatabaseMaintenance, ReminderScheduler, Crashlytics, Analytics
+│   │   └── utils/              # Bun SQL schema init, AI client, SchaleDB, expressions, networkGuard, quoteSticker & media/downloader helpers
+│   ├── tests/                  # 10 Bun unit test suites covering security, AI/media, expressions, Sound Stickers & Web Console
+│   ├── docs/                   # Backend architecture & flow specifications
 │   ├── ecosystem.config.cjs    # PM2 config running both backend (:3040) and frontend (:3041)
 │   └── .env.example            # Backend environment variable template
 ├── Hoshino-Frontend/           # React + Vite web management console
 │   ├── src/
-│   │   ├── pages/              # AgentListPage, AgentDetailPage, NotFoundPage
-│   │   ├── components/         # Dashboard, Chat console, Modals (Auth/DB/Crashlytics/Migrate), Settings tabs
-│   │   └── services/           # REST API client & frontend crash reporter
+│   │   ├── pages/              # AgentListPage, AgentDetailPage, AnalyticsPage, NotFoundPage
+│   │   ├── components/         # Analytics dashboard, Live Chat console, Modals (Auth/DB/Crashlytics/Migrate), 8 Settings tabs
+│   │   └── services/           # Typed API client, batched analytics tracker & frontend crash reporter
 │   └── vite.config.ts          # Dev server (:3041) with /api + WebSocket proxy to :3040
-├── docs/                       # Obsidian-compatible internal architecture & module documentation
+├── android/                    # Kotlin + Jetpack Compose self-hosted Android container & WebView shell
+├── docs/                       # Obsidian-compatible internal memory, architecture specs & task tracker
 └── deprecated/                 # Archived v1 backend implementation
 ```
 
@@ -149,7 +155,8 @@ Edit `Hoshino-Backend/.env` with your PostgreSQL credentials and optional keys:
 | `POSTGRES_DB` | `hoshino` | PostgreSQL database name |
 | `POSTGRES_SQL_USERNAME` | `hoshino` | PostgreSQL username |
 | `POSTGRES_SQL_PASSWORD` | `12345678` | PostgreSQL password |
-| `GEMINI_API_KEY` | — | Google Gemini API key for `.ai` and `.hoshino` |
+| `GEMINI_API_KEY` | — | Google Gemini API key for multimodal `.ai` and `.hoshino` commands |
+| `CORS_ORIGINS` | — | *(Optional)* Comma-separated allowed CORS origins (allows all origins when unset) |
 | `LOGS_FOLDER_NAME` | `logs` | *(Optional)* Directory name for rotating backend log files |
 
 ### 3. Install Dependencies
@@ -197,46 +204,48 @@ bun run pm2:stop      # Stop processes
 
 ## Command Reference
 
-Commands use each agent's configured prefix (default: `.`). Visibility and execution respect global agent toggles, per-group toggles, role permissions (`user`, `admin`, `owner`), and anti-spam limits.
+Commands use each agent's configured prefix (default: `.`). All **93 single-responsibility commands** respect global agent toggles, per-group toggles, role permissions (`user`, `admin`, `owner`), and anti-spam limits.
 
 <details>
-<summary><strong>Blue Archive (14 commands)</strong></summary>
+<summary><strong>Blue Archive (15 commands)</strong></summary>
 
 | Command | Aliases | Description |
 | :--- | :--- | :--- |
 | `gacha` | `pull` | Blue Archive Gacha simulator with configurable rates (default 3% 3★, 18.5% 2★, 78.5% 1★) and 10-pull guarantee |
 | `daily` | — | Claim daily Sensei bonus (Pyroxenes, Credits, Activity Reports, and Raid/Bounty ticket refresh) |
-| `spark` | — | Exchange 200 Spark Points for a guaranteed 3★ student |
+| `spark` | — | Exchange Recruitment Spark Points (`200` default) for a guaranteed 3★ student |
 | `eleph` | `claimeleph`, `claim` | Inspect duplicate student Elephs and exchange them for Pyroxenes |
 | `mystudent` | `students`, `pyroxene` | View Pyroxene balance, recruited student roster by star grade (1★–5★), UE status, and bonds |
 | `student` | `ba`, `murid`, `schale` | Look up complete Blue Archive student profiles and artwork from SchaleDB |
 | `upgrade` | `levelup`, `skillup`, `gearup`, `mystic` | Upgrade student levels (1–90), EX/Sub skills, Equipment (T1–T9), and Mystic Star/UE |
 | `inventory` | `bag`, `materials` | View SchaleDB upgrade materials, blueprints, credits, and tickets |
 | `squad` | `party` | Configure your 4 Striker + 2 Special combat formation |
-| `raid` | `boss`, `totalassault`, `grandassault` | Playable Total Assault Raid Boss combat (Normal–Torment) with drops, guides, and leaderboards |
+| `raid` | `boss`, `totalassault`, `grandassault` | Playable Total/Grand Assault Raid Boss combat (Normal–Torment) with drops, guides, and leaderboards |
 | `weeklyboss` | `bounty` | Challenge Kivotos Weekly Boss Bounty for targeted school upgrade materials and rewards |
-| `duel` | `pvp`, `tactical`, `bet`, `taruhan` | Challenge another Sensei to a Tactical PvP Duel with Pyroxene or Credit betting |
-| `momotalk` | `momo`, `talk`, `bond`, `affection` | Interactive MomoTalk messaging with recruited students to raise Bond Level |
-| `hoshino` | `ojisan`, `oji-san`, `takanashi` | Chat with Takanashi Hoshino AI persona (grounded in SchaleDB) with role-aware command dispatch |
+| `duel` | `pvp`, `tactical`, `bet`, `taruhan` | Challenge another Sensei to a Tactical PvP Duel with Pyroxene or Credit wagering |
+| `momotalk` | `momo`, `talk`, `bond`, `affection` | Interactive MomoTalk messaging with Kivotos expression avatars, bond progression, and Memorial Lobby unlocks |
+| `hoshino` | `ojisan`, `oji-san`, `takanashi` | Multimodal Takanashi Hoshino AI persona (SchaleDB-grounded) with command dispatch and mood reaction stickers |
+| `hoshinoemote` | `hoshinoreact`, `hemote`, `emote` | Send curated Takanashi Hoshino facial expression reaction stickers (`list` or mood alias) with creator credits |
 
 </details>
 
 <details>
-<summary><strong>Downloaders (6 commands)</strong></summary>
+<summary><strong>Downloaders (7 commands)</strong></summary>
 
 | Command | Aliases | Description |
 | :--- | :--- | :--- |
-| `youtube` | `yt`, `ytdl`, `ytmp4`, `ytmp3`, `play` | Download YouTube videos (MP4) or audio/music (MP3) |
+| `youtube` | `yt`, `ytdl`, `ytmp4`, `ytmp3`, `play` | Download YouTube videos (MP4) or audio/music (MP3) with song title search |
 | `tiktok` | `tt`, `ttdl`, `ttmp3`, `ttaudio`, `ttvideo` | Download watermark-free TikTok videos, audio MP3, or photo slides |
+| `instagram` | `ig`, `igdl`, `reels`, `threads` | Download Instagram Posts, Reels, Carousels, and Threads photos/videos |
 | `twitter` | `tw`, `twdl`, `x`, `xdl` | Download videos, photos, and GIFs from X (Twitter) |
-| `facebook` | `fb`, `fbdl`, `fbdown` | Download public videos, reels, and photos from Facebook |
+| `facebook` | `fb`, `fbdl`, `fbdown` | Download public videos, Reels, and photos from Facebook |
 | `spotify` | `sp`, `spdl` | Download Spotify music tracks as MP3 |
 | `pinterest` | `pin`, `pindl` | Search wallpapers/fanart or download HD images from Pinterest |
 
 </details>
 
 <details>
-<summary><strong>Group Management (12 commands — Group Chat)</strong></summary>
+<summary><strong>Group Management (33 commands — Group Chat)</strong></summary>
 
 | Command | Aliases | Access | Description |
 | :--- | :--- | :--- | :--- |
@@ -246,37 +255,83 @@ Commands use each agent's configured prefix (default: `.`). Visibility and execu
 | `enablecmd` | `gencmd` | Group Admin | Enable a specific command in the group |
 | `disablecmd` | `discCmd` | Group Admin | Disable a specific command in the group |
 | `welcome` | `enablewelcome`, `disablewelcome` | Group Admin | Toggle or check member join welcome messages |
+| `setwelcome` | — | Group Admin | Customize or reset group welcome template (`{user}`, `{group}`, `{count}`) |
 | `goodbye` | `enablegoodbye`, `disablegoodbye`, `left` | Group Admin | Toggle or check member leave farewell messages |
-| `cooldown` | `antispam` | Group Member / Admin | Check or configure group command cooldown, quota, and anti-spam limits |
+| `setgoodbye` | — | Group Admin | Customize or reset group goodbye template (`{user}`, `{group}`, `{count}`) |
+| `cooldown` | `antispam` | Group Member / Admin | Check or configure group command cooldown, quota, and anti-spam auto-blacklist limits |
+| `antilink` | — | Group Admin | Toggle passive Anti-Link auto-deletion for non-admin URLs |
+| `antitoxic` | `wordfilter`, `toxicfilter` | Group Admin | Toggle Anti-Toxic word filtering and manage blocked word lists |
+| `antiviewonce` | `antivo` | Group Admin | Toggle automatic ViewOnce media revealing inside the group |
+| `note` | `notes`, `faq` | Group Member | Retrieve or list persistent group Notes / FAQ entries |
+| `addnote` | `setnote`, `addfaq` | Group Admin | Create or update a persistent group Note / FAQ entry |
+| `delnote` | `rmnote`, `delfaq` | Group Admin | Delete a persistent group Note / FAQ entry |
 | `autodelete` | — | Group Admin | Add a user to the group's auto-delete list |
 | `disableautodelete` | `delautodelete` | Group Admin | Remove a user from the auto-delete list |
 | `delete` | `del`, `d` | Group Admin | Delete a replied user or bot message |
 | `kick` | — | Group Admin | Remove a target member from the group |
+| `add` | `addmember` | Group Admin | Add user(s) to the group by phone number or reply |
+| `promote` | `makeadmin` | Group Admin | Promote participant(s) to Group Admin |
+| `demote` | `unadmin` | Group Admin | Demote Group Admin(s) back to regular member |
+| `opengroup` | `open`, `buka` | Group Admin | Open group chat so all participants can send messages |
+| `closegroup` | `close`, `tutup` | Group Admin | Set group chat to announcement-only mode (admins only) |
+| `linkgroup` | `grouplink`, `invitelink` | Group Admin | Fetch the group's WhatsApp invite link |
+| `revokelink` | `resetlink`, `revokeinvite` | Group Admin | Reset the group invite link, invalidating older URLs |
+| `ephemeral` | `disappearing` | Group Admin | Inspect or set group disappearing messages timer (`off`, `24h`, `7d`, `90d`) |
+| `joinrequests` | `joinlist`, `pendingjoin` | Group Admin | List pending group join requests awaiting admin approval |
+| `approve` | `approvejoin` | Group Admin | Approve `all` or specified pending group join requests |
+| `reject` | `rejectjoin` | Group Admin | Reject `all` or specified pending group join requests |
+| `hidetag` | `ht` | Group Admin | Broadcast text or media silently mentioning every group participant |
+| `tagall` | `everyone`, `mentionall` | Group Admin | List and mention all group participants visibly |
 
 </details>
 
 <details>
-<summary><strong>Owner (2 commands — Bot Owner Only)</strong></summary>
+<summary><strong>Owner (6 commands — Bot Owner Only)</strong></summary>
 
 | Command | Aliases | Description |
 | :--- | :--- | :--- |
-| `blacklist` | `blockuser` | Block a user from executing bot commands on the current agent |
-| `whitelist` | `unblockuser` | Remove a user from the agent's blacklist |
+| `blacklist` | `blockuser` | Block a user from executing bot commands and sync WhatsApp contact block |
+| `whitelist` | `unblockuser` | Remove a user from the agent's blacklist and unblock on WhatsApp |
+| `broadcast` | `bc`, `bcgc`, `bcall` | Rate-limited announcement broadcast (`--gc`, `--pc`, `--all`, `--preview`, `--delay=N`) |
+| `story` | `poststatus`, `wastatus` | Publish text, photo, video, or audio WhatsApp Status updates (`status@broadcast`) |
+| `privacy` | `privasi`, `waprivacy` | Inspect & configure WhatsApp privacy settings, Anti-Call, Auto-Read, and Status automations |
+| `botprofile` | `setbotprofile` | Update the bot account's WhatsApp profile photo, About/Bio text, or push name |
 
 </details>
 
 <details>
-<summary><strong>Utility (9 commands)</strong></summary>
+<summary><strong>Utility (30 commands)</strong></summary>
 
 | Command | Aliases | Description |
 | :--- | :--- | :--- |
 | `help` | `menu` | Display a dynamic command menu tailored to your role and chat context |
-| `ping` | `p` | Check bot response latency and status |
-| `ai` | `ask`, `gemini`, `gpt` | Ask questions to the general Google Gemini AI assistant |
-| `sticker` | `s`, `stiker`, `stc` | Convert images, videos, or GIFs into WhatsApp stickers |
-| `toimg` | `tovideo`, `tomp4`, `togif` | Convert WhatsApp stickers back into standard image/media files |
+| `ping` | `p` | Check bot response latency, memory, and uptime |
+| `ai` | `ask`, `gemini`, `gpt` | Multimodal neutral Google Gemini AI assistant (text, images, voice notes, stickers, videos, PDF/text) |
+| `sticker` | `s`, `stiker`, `stc` | Convert images, videos, or GIFs into WhatsApp WebP stickers (`crop`, `cover`, `fps`, watermark flags) |
+| `soundsticker` | `ssticker`, `ss`, `stikersuara`, `stickeraudio` | Convert audio-bearing videos into native WhatsApp Sound Stickers (`field 134`) |
+| `qc` | `quote`, `quotesticker` | Render Quote Chat Bubble stickers (`--light`, `--dark`, `--hoshino`, `--mood=<mood>`) |
+| `brat` | `bratsticker` | Render minimalist Brat typography WebP stickers (`--dark` inverted optional) |
+| `swm` | `take`, `wm`, `steal`, `renamepack` | Rewrite sticker EXIF pack metadata while preserving Sound Sticker audio |
+| `toimg` | `topng`, `stickertoimg` | Convert WhatsApp stickers back into PNG images |
+| `tovideo` | `tomp4`, `togif` | Convert animated stickers or Sound Stickers into H.264 MP4/GIF (retaining audio) |
+| `toaudio` | `tomp3`, `extractaudio` | Extract MP3 (`audio/mpeg`) from videos, Voice Notes, or Sound Stickers |
+| `tovn` | `ptt`, `voicenote` | Convert audio, video, or Sound Sticker audio into Ogg/Opus Voice Notes |
+| `toptv` | `ptv`, `videonote` | Convert videos or animated stickers into circular `512x512` Video Notes (`ptv: true`) |
 | `rvo` | `readviewonce`, `viewonce`, `vo`, `unblur` | Unwrap and reveal ViewOnce photos, videos, or voice notes |
-| `whatanime` | `sauce`, `traceanime`, `animename` | Identify anime title, episode, and timestamp from an image or sticker |
+| `poll` | `polling`, `vote` | Create native single or multi-choice WhatsApp Polls |
+| `pollresult` | `pollresults`, `hasilpoll` | Aggregate decrypted WhatsApp Poll vote counts and voter `@mentions` |
+| `event` | `acara`, `jadwal` | Schedule native WhatsApp Events with optional call links and RSVP tracking |
+| `eventresult` | `eventrsvp`, `hasilevent` | Show Going / Maybe / Not Going RSVP tallies and participant `@mentions` |
+| `pinmsg` | `pinmessage`, `sematkan` | Pin a replied message in chat (`24h`, `7d`, `30d`) |
+| `unpinmsg` | `unpinmessage`, `lepaspin` | Unpin a replied message from chat |
+| `album` | `carousel` | Bundle 2–10 image/video URLs into a native WhatsApp media album |
+| `remind` | `reminder`, `ingatkan`, `reminders` | Schedule, list, or cancel PostgreSQL-backed persistent reminders |
+| `afk` | `away` | Enable persistent AFK status with optional reason and auto-reply on mentions/replies |
+| `getpp` | `pp`, `avatar`, `pfp` | Fetch HD WhatsApp profile pictures for users, phone numbers, or groups |
+| `cekwa` | `checkwa`, `iswa`, `onwa` | Verify phone number WhatsApp registration (`onWhatsApp`) and flag Business accounts |
+| `bio` | `about`, `whois`, `fetchstatus` | Inspect WhatsApp About/Bio status, Business Profile metadata, and avatar preview |
+| `channelinfo` | `newsletter`, `chinfo`, `saluran` | Fetch WhatsApp Channel (`@newsletter`) metadata from invite links or JIDs |
+| `whatanime` | `sauce`, `traceanime`, `animename` | Identify anime title, episode, and timestamp from an image or sticker via Trace.moe |
 | `qrcode` | `qr` | Generate a QR code image from text or a URL |
 | `math` | `calc`, `mathjs` | Evaluate mathematical expressions using `mathjs` |
 
@@ -287,8 +342,8 @@ Commands use each agent's configured prefix (default: `.`). Visibility and execu
 
 | Command | Aliases | Description |
 | :--- | :--- | :--- |
-| `sfw` | `waifuimages`, `waifusfw`, `waifu`, `waifupict` | Fetch random SFW anime waifu images via NekosAPI |
-| `nsfw` | `waifunsfw`, `waifu-nsfw` | Fetch random NSFW anime waifu images via NekosAPI |
+| `sfw` | `waifuimages`, `waifusfw`, `waifu`, `waifupict` | Fetch random or tagged SFW anime waifu images via NekosAPI |
+| `nsfw` | `waifunsfw`, `waifu-nsfw` | Fetch random or tagged NSFW anime waifu images via NekosAPI |
 
 </details>
 
@@ -296,12 +351,12 @@ Commands use each agent's configured prefix (default: `.`). Visibility and execu
 
 ## API Overview
 
-The backend runs on `http://localhost:3040` by default and exposes four route groups:
+The backend runs on `http://localhost:3040` by default and exposes five route groups:
 
 | Group | Base Path | Highlights |
 | :--- | :--- | :--- |
-| **Agents & Settings** | `/api/agents` | Agent CRUD & reconnect, general settings, owners, blacklist, autodelete, global/group command matrices, Sensei roster management, Blue Archive economy settings |
-| **Messages & Real-Time** | `/api/agents/:id` | Live WebSocket stream (`WS /ws`), send messages (`POST /messages`), chat list & history, read receipts, decrypted media serving, profile avatars |
+| **Agents & Settings** | `/api/agents` | Agent CRUD & reconnect, general settings (Anti-Call, Auto-Status, templates), story publishing (`POST /story`), owners, blacklist, autodelete, global/group command matrices, group moderation flags (`Anti-Link`, `Anti-Toxic`, `Anti-ViewOnce`), Sensei roster & Eleph conversion, and Blue Archive economy settings |
+| **Messages & Real-Time** | `/api/agents/:id` | Live WebSocket stream (`WS /ws`), 9-type message dispatch (`POST /messages`), message actions react/edit/delete/pin (`POST /messages/:msgId/action`), thread management archive/pin/mute/read (`PATCH /chats/:jid`), chat history, decrypted media serving, and avatars |
 | **Database & Migration** | `/api/database` | Storage & table metrics (`/stats`), retention settings (`/settings`), log stats & flushing (`/logs`), manual pruning (`/clean`), `VACUUM FULL` (`/vacuum`), cross-agent migration preview & execution (`/migrate/preview`, `/migrate`) |
 | **Crashlytics** | `/api/crashlytics` | KPI summary & 24h trend (`/summary`), grouped issues & details (`/issues`), client report ingestion (`/report`), issue triage & clearing (`/issues/:id/status`, `/clear`), pipeline test (`/test`) |
 | **Analytics** | `/api/analytics` | Measurement Protocol ingestion (`/collect`, `/user-properties`), Overview KPIs (`/overview`), Realtime 30m DebugView (`/realtime`), Events & parameter drill-down (`/events`), Top Commands & P95 latency (`/commands`), Blue Archive economy (`/bluearchive`), Users & retention (`/users`), HTTP API latency (`/http`), JSON/CSV export (`/export`), and External App API keys (`/apps`) |
@@ -314,6 +369,7 @@ The backend runs on `http://localhost:3040` by default and exposes four route gr
 ```bash
 bun run dev        # Start backend with --watch hot reload
 bun run build      # Compile standalone minified binary to ./dist/hoshino
+bun test           # Run all backend unit tests
 bun run typecheck  # Run TypeScript type checking
 bun run lint       # Run Biome lint & format check
 bun run lint:fix   # Auto-fix Biome issues
@@ -328,6 +384,9 @@ bun run preview    # Preview production Vite build
 bun run typecheck  # Run TypeScript type checking
 bun run lint       # Run Oxlint checks
 ```
+
+### Android Container (`android/`)
+Open [`android/`](./android/README.md) in **Android Studio Ladybug / Meerkat** (JDK 17+ and Android SDK Platform 35) to sync Gradle (`8.9`) and run the Kotlin + Jetpack Compose shell in `LOCAL_CONTAINER` or `REMOTE_HOST` mode.
 
 ---
 

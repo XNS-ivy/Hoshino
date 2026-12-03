@@ -1,7 +1,7 @@
 ---
 tags: [moc, backend, internal-memory]
 aliases: [Backend Architecture Hub, Hoshino-Backend MOC]
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # ⚙️ Hoshino Backend - Internal Memory MOC
@@ -36,7 +36,7 @@ Category MOC: [[Hoshino-Backend/modules/baileys/README|modules/baileys/README]]
 - [[Hoshino-Backend/modules/baileys/socket|socket.ts]] ([source](../../Hoshino-Backend/src/modules/baileys/socket.ts)): Singleton `SocketManager` managing multi-tenant WhatsApp socket lifecycle.
 - [[Hoshino-Backend/modules/baileys/auth|auth.ts]] ([source](../../Hoshino-Backend/src/modules/baileys/auth.ts)): PostgreSQL-backed Baileys auth state adapter (`usePostgresAuthState`).
 - [[Hoshino-Backend/modules/baileys/handlers/README|handlers/]] ([[Hoshino-Backend/modules/baileys/handlers|overview]]): [[Hoshino-Backend/modules/baileys/handlers/connection.handler|connection.handler.ts]], [[Hoshino-Backend/modules/baileys/handlers/message.handler|message.handler.ts]], [[Hoshino-Backend/modules/baileys/handlers/group.handler|group.handler.ts]].
-- [[Hoshino-Backend/modules/baileys/utils/README|utils/]] ([[Hoshino-Backend/modules/baileys/utils|overview]]): [[Hoshino-Backend/modules/baileys/utils/albumHelper|albumHelper.ts]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper.ts]], [[Hoshino-Backend/modules/baileys/utils/groupModeration|groupModeration.ts]], [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages.ts]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser.ts]], [[Hoshino-Backend/modules/baileys/utils/progressMessage|progressMessage.ts]], [[Hoshino-Backend/modules/baileys/utils/socketAutomations|socketAutomations.ts]], [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker.ts]], [[Hoshino-Backend/modules/baileys/utils/stickerMediaHelper|stickerMediaHelper.ts]], [[Hoshino-Backend/modules/baileys/utils/viewOnceHelper|viewOnceHelper.ts]], [[Hoshino-Backend/modules/baileys/utils/waVersion|waVersion.ts]].
+- [[Hoshino-Backend/modules/baileys/utils/README|utils/]] ([[Hoshino-Backend/modules/baileys/utils|overview]]): [[Hoshino-Backend/modules/baileys/utils/afkHelper|afkHelper.ts]], [[Hoshino-Backend/modules/baileys/utils/albumHelper|albumHelper.ts]], [[Hoshino-Backend/modules/baileys/utils/chatConsoleHelper|chatConsoleHelper.ts]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper.ts]], [[Hoshino-Backend/modules/baileys/utils/groupModeration|groupModeration.ts]], [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages.ts]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser.ts]], [[Hoshino-Backend/modules/baileys/utils/progressMessage|progressMessage.ts]], [[Hoshino-Backend/modules/baileys/utils/socketAutomations|socketAutomations.ts]], [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker.ts]], [[Hoshino-Backend/modules/baileys/utils/stickerMediaHelper|stickerMediaHelper.ts]], [[Hoshino-Backend/modules/baileys/utils/viewOnceHelper|viewOnceHelper.ts]], [[Hoshino-Backend/modules/baileys/utils/waVersion|waVersion.ts]].
 
 ### 3. Business Services (`src/services/`)
 Category MOC: [[Hoshino-Backend/services/README|services/README]]
@@ -44,6 +44,7 @@ Category MOC: [[Hoshino-Backend/services/README|services/README]]
 - [[Hoshino-Backend/services/contextBuilder|contextBuilder.ts]] ([source](../../Hoshino-Backend/src/services/contextBuilder.ts)): High-performance `CommandContext` builder with lazy resolvers.
 - [[Hoshino-Backend/services/wsManager|wsManager.ts]] ([source](../../Hoshino-Backend/src/services/wsManager.ts)): Real-time WebSocket connection manager & multi-agent event broadcaster.
 - [[Hoshino-Backend/services/databaseMaintenance|databaseMaintenance.ts]] ([source](../../Hoshino-Backend/src/services/databaseMaintenance.ts)): 6-hour background scheduler for retention pruning of messages, crash logs, and analytics events.
+- [[Hoshino-Backend/services/reminderScheduler|reminderScheduler.ts]] ([source](../../Hoshino-Backend/src/services/reminderScheduler.ts)): Background scheduler dispatching persistent agent reminders when due.
 - [[Hoshino-Backend/services/crashlytics|crashlytics.ts]] ([source](../../Hoshino-Backend/src/services/crashlytics.ts)): Self-hosted PostgreSQL Crashlytics with SHA-256 fingerprint deduplication, breadcrumbs, and auto-reopen.
 - [[Hoshino-Backend/services/analytics|analytics.ts]] ([source](../../Hoshino-Backend/src/services/analytics.ts)): Self-hosted Firebase-style Analytics engine (batched ingestion, Realtime 30m DebugView, retention, telemetry, Measurement Protocol keys).
 
@@ -53,6 +54,7 @@ Category MOC: [[Hoshino-Backend/repositories/README|repositories/README]]
 - [[Hoshino-Backend/repositories/command.repository|command.repository.ts]] ([source](../../Hoshino-Backend/src/repositories/command.repository.ts)): Per-agent owners, blacklist, autodelete, command toggles, prefix, and group cooldown overrides.
 - [[Hoshino-Backend/repositories/message.repository|message.repository.ts]] ([source](../../Hoshino-Backend/src/repositories/message.repository.ts)): Chat storage, message history, unread tracking, and push names.
 - [[Hoshino-Backend/repositories/interactive.repository|interactive.repository.ts]] ([source](../../Hoshino-Backend/src/repositories/interactive.repository.ts)): Native Poll/Event payload persistence (`BufferJSON` `messageSecret`) and decrypted vote/RSVP aggregation.
+- [[Hoshino-Backend/repositories/productivity.repository|productivity.repository.ts]] ([source](../../Hoshino-Backend/src/repositories/productivity.repository.ts)): Persistent user reminders, AFK status tracking, and group FAQ notes.
 - [[Hoshino-Backend/repositories/database.repository|database.repository.ts]] ([source](../../Hoshino-Backend/src/repositories/database.repository.ts)): PostgreSQL storage health, pruning, media bloat purging, retention settings, and `VACUUM FULL`.
 - [[Hoshino-Backend/repositories/migration.repository|migration.repository.ts]] ([source](../../Hoshino-Backend/src/repositories/migration.repository.ts)): Atomic cross-agent PostgreSQL data migration (`copy`/`move`, `overwrite`/`merge`).
 - [[Hoshino-Backend/repositories/gacha.repository|gacha.repository.ts]] ([source](../../Hoshino-Backend/src/repositories/gacha.repository.ts)): Sensei profiles, Blue Archive economy rules, student progression, Raid/PvP records.
@@ -66,12 +68,12 @@ Category MOC: [[Hoshino-Backend/routes/README|routes/README]]
 - [[Hoshino-Backend/routes/crashlytics|crashlytics.ts]] ([source](../../Hoshino-Backend/src/routes/crashlytics.ts)): `/api/crashlytics/*` issue summary, lifecycle, reporting, and test injection.
 - [[Hoshino-Backend/routes/analytics|analytics.ts]] ([source](../../Hoshino-Backend/src/routes/analytics.ts)): `/api/analytics/*` ingestion, realtime, cohorts, telemetry queries, and app/key management.
 
-### 6. Commands (`src/commands/`) — 80 Commands
+### 6. Commands (`src/commands/`) — 93 Commands
 Category MOC: [[Hoshino-Backend/commands/README|commands/README]] · Master Matrix: [[Hoshino-Backend/commands/commands|commands.md]]
-- [[Hoshino-Backend/commands/bluearchive/README|bluearchive/]] (14) · [[Hoshino-Backend/commands/group/README|group/]] (27) · [[Hoshino-Backend/commands/utility/README|utility/]] (26) · [[Hoshino-Backend/commands/downloaders/README|downloaders/]] (6) · [[Hoshino-Backend/commands/owner/README|owner/]] (5) · [[Hoshino-Backend/commands/waifuImages/README|waifuImages/]] (2)
+- [[Hoshino-Backend/commands/bluearchive/README|bluearchive/]] (15) · [[Hoshino-Backend/commands/group/README|group/]] (33) · [[Hoshino-Backend/commands/utility/README|utility/]] (30) · [[Hoshino-Backend/commands/downloaders/README|downloaders/]] (7) · [[Hoshino-Backend/commands/owner/README|owner/]] (6) · [[Hoshino-Backend/commands/waifuImages/README|waifuImages/]] (2)
 
 ### 7. Utilities (`src/utils/`)
 Category MOC: [[Hoshino-Backend/utils/README|utils/README]] ([[Hoshino-Backend/utils/utils|overview]])
-- Core & AI: [[Hoshino-Backend/utils/db|db.ts]] · [[Hoshino-Backend/utils/logger|logger.ts]] · [[Hoshino-Backend/utils/ai|ai.ts]]
-- Blue Archive & Media: [[Hoshino-Backend/utils/schaledb|schaledb.ts]] · [[Hoshino-Backend/utils/momotalkScraper|momotalkScraper.ts]] · [[Hoshino-Backend/utils/media|media.ts]] · [[Hoshino-Backend/utils/sticker|sticker.ts]] · [[Hoshino-Backend/utils/waifu|waifu.ts]]
-- Downloaders: [[Hoshino-Backend/utils/youtube|youtube.ts]] · [[Hoshino-Backend/utils/tiktok|tiktok.ts]] · [[Hoshino-Backend/utils/twitter|twitter.ts]] · [[Hoshino-Backend/utils/facebook|facebook.ts]]
+- Core, Security & AI: [[Hoshino-Backend/utils/db|db.ts]] · [[Hoshino-Backend/utils/logger|logger.ts]] · [[Hoshino-Backend/utils/networkGuard|networkGuard.ts]] · [[Hoshino-Backend/utils/ai|ai.ts]]
+- Blue Archive, Expressions & Media: [[Hoshino-Backend/utils/schaledb|schaledb.ts]] · [[Hoshino-Backend/utils/expressions|expressions.ts]] · [[Hoshino-Backend/utils/momotalkScraper|momotalkScraper.ts]] · [[Hoshino-Backend/utils/quoteSticker|quoteSticker.ts]] · [[Hoshino-Backend/utils/media|media.ts]] · [[Hoshino-Backend/utils/sticker|sticker.ts]] · [[Hoshino-Backend/utils/waifu|waifu.ts]]
+- Downloaders: [[Hoshino-Backend/utils/youtube|youtube.ts]] · [[Hoshino-Backend/utils/tiktok|tiktok.ts]] · [[Hoshino-Backend/utils/instagram|instagram.ts]] · [[Hoshino-Backend/utils/twitter|twitter.ts]] · [[Hoshino-Backend/utils/facebook|facebook.ts]]
