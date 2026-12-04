@@ -1,7 +1,7 @@
 ---
 tags: [memory, frontend, components, moc]
 aliases: [Frontend Components MOC]
-updated: 2026-12-01
+updated: 2026-12-04
 ---
 
 # 🧩 Frontend Components (`src/components/`)
@@ -21,12 +21,12 @@ updated: 2026-12-01
 
 ---
 
-## 📁 Component Submodules (38 Subfolder Components)
+## 📁 Component Submodules (39 Subfolder Components)
 
 | Subfolder | Count | Scope | Category MOC | Source Directory |
 | :--- | :--- | :--- | :--- | :--- |
 | `analytics/` | 7 | Self-hosted Firebase-style Analytics console & helpers | [[Hoshino-Frontend/components/analytics/README\|analytics/README]] | [analytics](../../../Hoshino-Frontend/src/components/analytics/) |
 | `chat/` | 6 | Conversation sidebar, message bubbles, quote bar & composer | [[Hoshino-Frontend/components/chat/README\|chat/README]] | [chat](../../../Hoshino-Frontend/src/components/chat/) |
 | `dashboard/` | 6 | Top navbar, backend health pill, KPI summary & agent grid | [[Hoshino-Frontend/components/dashboard/README\|dashboard/README]] | [dashboard](../../../Hoshino-Frontend/src/components/dashboard/) |
-| `modals/` | 9 | Agent auth/CRUD, Crashlytics, Analytics, Database & Migration dialogs | [[Hoshino-Frontend/components/modals/README\|modals/README]] | [modals](../../../Hoshino-Frontend/src/components/modals/) |
+| `modals/` | 10 | Agent auth/CRUD, Cookies CRUD, Crashlytics, Analytics, Database & Migration dialogs | [[Hoshino-Frontend/components/modals/README\|modals/README]] | [modals](../../../Hoshino-Frontend/src/components/modals/) |
 | `settings/` | 10 | General, Blue Archive, Sensei, Owners, Blacklist, AutoDelete, Commands & Groups tabs | [[Hoshino-Frontend/components/settings/README\|settings/README]] | [settings](../../../Hoshino-Frontend/src/components/settings/) |

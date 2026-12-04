@@ -2,8 +2,9 @@ import { sendMediaAlbumFromUrls } from "@modules/baileys/utils/albumHelper"
 import type { WAMessage, WASocket } from "baileys"
 import { aio, igdl, threads } from "btch-downloader"
 import youtubedl from "youtube-dl-exec"
+import { withYtdlpCookies } from "./cookies"
 import { logger } from "./logger"
-import { transcodeForWhatsapp } from "./media"
+import { sniffMediaBuffer, transcodeForWhatsapp } from "./media"
 import {
 	assertSafeExternalUrl,
 	fetchBoundedBuffer,
@@ -69,16 +70,57 @@ export function normalizeSocialUrl(raw: string): string {
 	return assertSafeExternalUrl(withProtocol)
 }
 
-function inferMediaKindFromUrl(url: string): "image" | "video" {
-	const lower = url.toLowerCase()
-	if (
+function hasVideoUrlHint(value: string): boolean {
+	const lower = value.toLowerCase()
+	return (
 		VIDEO_EXT_PATTERN.test(lower) ||
 		lower.includes("mime_type=video") ||
 		lower.includes("/video/") ||
 		lower.includes("_video")
-	) {
+	)
+}
+
+/**
+ * Infers whether a media URL points to a video or image, inspecting wrapped JWT `token` payloads
+ * (such as RapidCDN/SnapSave links returned by `btch-downloader`) when the outer URL omits extensions.
+ */
+export function inferMediaKindFromUrl(url: string): "image" | "video" {
+	if (hasVideoUrlHint(url)) {
 		return "video"
 	}
+
+	try {
+		const parsed = new URL(url)
+		const wrappedUrl =
+			parsed.searchParams.get("url") || parsed.searchParams.get("filename")
+		if (wrappedUrl && hasVideoUrlHint(wrappedUrl)) {
+			return "video"
+		}
+
+		const token = parsed.searchParams.get("token")
+		if (token) {
+			const segments = token.split(".")
+			if (segments.length >= 2 && segments[1]) {
+				const payloadJson = Buffer.from(segments[1], "base64url").toString(
+					"utf8",
+				)
+				const payload = JSON.parse(payloadJson) as {
+					url?: unknown
+					filename?: unknown
+				}
+				if (
+					(typeof payload.filename === "string" &&
+						hasVideoUrlHint(payload.filename)) ||
+					(typeof payload.url === "string" && hasVideoUrlHint(payload.url))
+				) {
+					return "video"
+				}
+			}
+		}
+	} catch {
+		// Ignore malformed query parameters or non-JSON tokens
+	}
+
 	return "image"
 }
 
@@ -174,6 +216,86 @@ export function pickYtdlpEntryUrl(node: YtdlpMediaNode): {
 	return null
 }
 
+interface YtdlpExtractionOutput {
+	items: InstagramMediaItem[]
+	caption?: string
+	author?: string
+}
+
+async function extractInstagramWithYtdlp(
+	cleanUrl: string,
+): Promise<YtdlpExtractionOutput> {
+	const ytdlOpts = await withYtdlpCookies("instagram", {
+		dumpSingleJson: true,
+		noWarnings: true,
+		format: "b[ext=mp4]/b",
+	})
+	const ytdlInfo = (await withTimeout(
+		youtubedl(cleanUrl, ytdlOpts) as Promise<Record<string, unknown>>,
+		25_000,
+		"yt-dlp Instagram extraction timed out after 25s",
+		"DownloaderError",
+	)) as {
+		url?: string
+		ext?: string
+		title?: string
+		uploader?: string
+		description?: string
+		formats?: YtdlpFormatEntry[]
+		requested_formats?: YtdlpFormatEntry[]
+		entries?: YtdlpMediaNode[]
+	}
+
+	const items: InstagramMediaItem[] = []
+	const caption =
+		ytdlInfo.description || ytdlInfo.title
+			? (ytdlInfo.description || ytdlInfo.title || "").slice(0, 600)
+			: undefined
+	const author = ytdlInfo.uploader || undefined
+
+	if (Array.isArray(ytdlInfo.entries) && ytdlInfo.entries.length > 0) {
+		for (const entry of ytdlInfo.entries) {
+			const picked = pickYtdlpEntryUrl(entry)
+			if (picked) items.push(picked)
+		}
+	} else {
+		const picked = pickYtdlpEntryUrl(ytdlInfo)
+		if (picked) items.push(picked)
+	}
+
+	return {
+		items: deduplicateMediaItems(items),
+		caption,
+		author,
+	}
+}
+
+async function fetchAndSniffMedia(item: InstagramMediaItem) {
+	const downloaded = await fetchBoundedBuffer(item.url, {
+		timeoutMs: 30_000,
+		maxBytes: 60 * 1024 * 1024,
+		headers: {
+			"User-Agent":
+				"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+		},
+		validateExternalHost: false,
+	})
+	const sniffed = sniffMediaBuffer(
+		downloaded.buffer,
+		downloaded.contentType,
+		downloaded.contentDisposition,
+	)
+	if (
+		sniffed.kind === "invalid" ||
+		(sniffed.kind === "unknown" && item.kind !== "video")
+	) {
+		throw new Error(
+			"Instagram/Threads CDN returned an invalid or non-media payload instead of an image or video.",
+		)
+	}
+	return { downloaded, sniffed }
+}
+
 /**
  * Extracts public Instagram (Posts, Reels, Carousels) or Threads media URLs cleanly.
  */
@@ -191,86 +313,104 @@ export async function extractInstagramOrThreadsMedia(
 	let caption: string | undefined
 	let author: string | undefined
 
-	// 1. Primary provider via btch-downloader
-	try {
-		if (threadsPost) {
-			const res = await withTimeout(
-				threads(cleanUrl),
-				20_000,
-				"Threads download lookup timed out after 20s",
-				"DownloaderError",
+	// 1. For Instagram: try yt-dlp first (automatically uses cookies/instagram-cookie.txt if present)
+	if (!threadsPost) {
+		try {
+			const ytdl = await extractInstagramWithYtdlp(cleanUrl)
+			if (!caption && ytdl.caption) caption = ytdl.caption
+			if (!author && ytdl.author) author = ytdl.author
+			collected.push(...ytdl.items)
+		} catch (err) {
+			logger.warn(
+				"/utils/instagram.ts",
+				`yt-dlp primary Instagram extraction failed for ${cleanUrl}, trying provider fallbacks: ${err}`,
 			)
-			const r = res?.result as
-				| {
-						type?: "image" | "video"
-						image?: string
-						video?: string
-						images?: string[]
-						videos?: string[]
-				  }
-				| Array<{
-						type?: "image" | "video"
-						image?: string
-						video?: string
-						url?: string
-				  }>
-				| undefined
+		}
+	}
 
-			const list = Array.isArray(r) ? r : r ? [r] : []
-			for (const entry of list) {
-				if (entry.video) {
-					collected.push({
-						kind: "video",
-						url: entry.video,
-						thumbnail: entry.image,
-					})
-				} else if (entry.image) {
-					collected.push({ kind: "image", url: entry.image })
-				} else if ("url" in entry && typeof entry.url === "string") {
-					collected.push({
-						kind: inferMediaKindFromUrl(entry.url),
-						url: entry.url,
-					})
-				}
-				if ("videos" in entry && Array.isArray(entry.videos)) {
-					for (const v of entry.videos) {
-						if (typeof v === "string") collected.push({ kind: "video", url: v })
+	// 2. Threads primary or Instagram photo/carousel/block fallback via btch-downloader
+	if (collected.length === 0) {
+		try {
+			if (threadsPost) {
+				const res = await withTimeout(
+					threads(cleanUrl),
+					20_000,
+					"Threads download lookup timed out after 20s",
+					"DownloaderError",
+				)
+				const r = res?.result as
+					| {
+							type?: "image" | "video"
+							image?: string
+							video?: string
+							images?: string[]
+							videos?: string[]
+					  }
+					| Array<{
+							type?: "image" | "video"
+							image?: string
+							video?: string
+							url?: string
+					  }>
+					| undefined
+
+				const list = Array.isArray(r) ? r : r ? [r] : []
+				for (const entry of list) {
+					if (entry.video) {
+						collected.push({
+							kind: "video",
+							url: entry.video,
+							thumbnail: entry.image,
+						})
+					} else if (entry.image) {
+						collected.push({ kind: "image", url: entry.image })
+					} else if ("url" in entry && typeof entry.url === "string") {
+						collected.push({
+							kind: inferMediaKindFromUrl(entry.url),
+							url: entry.url,
+						})
 					}
-				}
-				if ("images" in entry && Array.isArray(entry.images)) {
-					for (const img of entry.images) {
-						if (typeof img === "string") {
-							collected.push({ kind: "image", url: img })
+					if ("videos" in entry && Array.isArray(entry.videos)) {
+						for (const v of entry.videos) {
+							if (typeof v === "string")
+								collected.push({ kind: "video", url: v })
+						}
+					}
+					if ("images" in entry && Array.isArray(entry.images)) {
+						for (const img of entry.images) {
+							if (typeof img === "string") {
+								collected.push({ kind: "image", url: img })
+							}
 						}
 					}
 				}
-			}
-		} else {
-			const res = await withTimeout(
-				igdl(cleanUrl),
-				20_000,
-				"Instagram download lookup timed out after 20s",
-				"DownloaderError",
-			)
-			const list = Array.isArray(res?.result) ? res.result : []
-			for (const entry of list) {
-				if (entry?.url) {
-					collected.push({
-						kind: inferMediaKindFromUrl(entry.url),
-						url: entry.url,
-						thumbnail: entry.thumbnail,
-					})
+			} else {
+				const res = await withTimeout(
+					igdl(cleanUrl),
+					20_000,
+					"Instagram download lookup timed out after 20s",
+					"DownloaderError",
+				)
+				const list = Array.isArray(res?.result) ? res.result : []
+				for (const entry of list) {
+					if (entry?.url) {
+						collected.push({
+							kind: inferMediaKindFromUrl(entry.url),
+							url: entry.url,
+							thumbnail: entry.thumbnail,
+						})
+					}
 				}
 			}
+		} catch (err) {
+			logger.warn(
+				"/utils/instagram.ts",
+				`btch-downloader lookup failed for ${cleanUrl}, trying AIO fallback: ${err}`,
+			)
 		}
-	} catch (err) {
-		logger.warn(
-			"/utils/instagram.ts",
-			`Primary btch-downloader failed for ${cleanUrl}, trying fallbacks: ${err}`,
-		)
 	}
 
-	// 2. Fallback A: btch-downloader all-in-one extractor if primary returned nothing
+	// 3. Fallback B: btch-downloader all-in-one extractor if still empty
 	if (collected.length === 0) {
 		try {
 			const aioRes = (await withTimeout(
@@ -313,52 +453,6 @@ export async function extractInstagramOrThreadsMedia(
 			logger.warn(
 				"/utils/instagram.ts",
 				`AIO fallback failed for ${cleanUrl}: ${err}`,
-			)
-		}
-	}
-
-	// 3. Fallback B: yt-dlp metadata extraction for Instagram Reels/Posts
-	if (collected.length === 0 && !threadsPost) {
-		try {
-			const ytdlInfo = (await withTimeout(
-				youtubedl(cleanUrl, {
-					dumpSingleJson: true,
-					noWarnings: true,
-					format: "b[ext=mp4]/b",
-				}) as Promise<Record<string, unknown>>,
-				25_000,
-				"yt-dlp Instagram extraction timed out after 25s",
-				"DownloaderError",
-			)) as {
-				url?: string
-				ext?: string
-				title?: string
-				uploader?: string
-				description?: string
-				formats?: YtdlpFormatEntry[]
-				requested_formats?: YtdlpFormatEntry[]
-				entries?: YtdlpMediaNode[]
-			}
-
-			if (ytdlInfo.description || ytdlInfo.title) {
-				caption = (ytdlInfo.description || ytdlInfo.title || "").slice(0, 600)
-			}
-			if (ytdlInfo.uploader) {
-				author = ytdlInfo.uploader
-			}
-			if (Array.isArray(ytdlInfo.entries) && ytdlInfo.entries.length > 0) {
-				for (const entry of ytdlInfo.entries) {
-					const picked = pickYtdlpEntryUrl(entry)
-					if (picked) collected.push(picked)
-				}
-			} else {
-				const picked = pickYtdlpEntryUrl(ytdlInfo)
-				if (picked) collected.push(picked)
-			}
-		} catch (err) {
-			logger.warn(
-				"/utils/instagram.ts",
-				`yt-dlp Instagram fallback failed for ${cleanUrl}: ${err}`,
 			)
 		}
 	}
@@ -429,19 +523,34 @@ export async function deliverInstagramOrThreadsMedia(params: {
 		throw new Error("Instagram/Threads item list was unexpectedly empty.")
 	}
 
-	const downloaded = await fetchBoundedBuffer(first.url, {
-		timeoutMs: 30_000,
-		maxBytes: 60 * 1024 * 1024,
-		headers: {
-			"User-Agent":
-				"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-		},
-		validateExternalHost: false,
-	})
+	let targetItem = first
+	let downloaded: Awaited<ReturnType<typeof fetchAndSniffMedia>>["downloaded"]
+	let sniffed: Awaited<ReturnType<typeof fetchAndSniffMedia>>["sniffed"]
 
-	const contentType = downloaded.contentType || ""
+	try {
+		;({ downloaded, sniffed } = await fetchAndSniffMedia(targetItem))
+	} catch (primaryErr) {
+		if (result.source !== "instagram") {
+			throw primaryErr
+		}
+		logger.warn(
+			"/utils/instagram.ts",
+			`Primary IG CDN fetch failed for ${result.url}, retrying via yt-dlp: ${primaryErr}`,
+		)
+		const ytdlFallback = await extractInstagramWithYtdlp(result.url).catch(
+			() => null,
+		)
+		const fallbackItem = ytdlFallback?.items[0]
+		if (!fallbackItem || fallbackItem.url === targetItem.url) {
+			throw primaryErr
+		}
+		targetItem = fallbackItem
+		;({ downloaded, sniffed } = await fetchAndSniffMedia(targetItem))
+	}
+
 	const isVideo =
-		first.kind === "video" || contentType.toLowerCase().startsWith("video/")
+		sniffed.kind === "video" ||
+		(sniffed.kind === "unknown" && targetItem.kind === "video")
 
 	if (isVideo) {
 		let videoBuffer = downloaded.buffer
@@ -470,7 +579,9 @@ export async function deliverInstagramOrThreadsMedia(params: {
 		jid,
 		{
 			image: downloaded.buffer,
-			mimetype: contentType.startsWith("image/") ? contentType : "image/jpeg",
+			mimetype: sniffed.mimetype.startsWith("image/")
+				? sniffed.mimetype
+				: "image/jpeg",
 			caption: fullCaption,
 		},
 		quoted ? { quoted } : undefined,

@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, utils, sticker, protobuf]
 aliases: [SoundSticker, soundSticker.ts, SoundStickerCodec]
-updated: 2026-12-02
+updated: 2026-12-04
 ---
 
 # 🔊 WhatsApp Sound Sticker Wire Codec (`soundSticker.ts`)
@@ -9,7 +9,7 @@ updated: 2026-12-02
 **Source Code**: [Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts](../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts)
 
 > [!NOTE]
-> Implements WhatsApp's reverse-engineered field-134 Sound Sticker protobuf envelope (`baileys@7.0.0-rc14` does not define field `134` in `WAProto`), `streamingSidecar` audio HMAC generation, and bidirectional `proto.Message.encode`/`decode` hooks.
+> Implements WhatsApp's reverse-engineered field-134 Sound Sticker protobuf envelope (`baileys@7.0.1` does not define field `134` in `WAProto`), `streamingSidecar` audio HMAC generation, and bidirectional `proto.Message.encode`/`decode` hooks.
 
 ---
 

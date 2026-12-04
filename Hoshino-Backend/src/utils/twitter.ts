@@ -3,6 +3,7 @@ import os from "node:os"
 import path from "node:path"
 import { getLinkPreview } from "link-preview-js"
 import youtubedl from "youtube-dl-exec"
+import { withYtdlpCookies } from "./cookies"
 import { logger } from "./logger"
 import { transcodeForWhatsapp } from "./media"
 import { fetchBoundedBuffer, withTimeout } from "./networkGuard"
@@ -65,12 +66,13 @@ export async function downloadTwitterMedia(
 	)
 
 	try {
+		const infoOpts = await withYtdlpCookies("twitter", {
+			dumpSingleJson: true,
+			noWarnings: true,
+			noCheckCertificates: true,
+		})
 		const rawInfo = (await withTimeout(
-			youtubedl(clean, {
-				dumpSingleJson: true,
-				noWarnings: true,
-				noCheckCertificates: true,
-			}),
+			youtubedl(clean, infoOpts),
 			20_000,
 			"Twitter metadata extraction timed out",
 			"DownloaderError",
@@ -91,14 +93,15 @@ export async function downloadTwitterMedia(
 			(durationSeconds > 0 && durationSeconds <= 5 && rawInfo.acodec === "none")
 
 		// Force H.264 AVC1 + AAC for 100% WhatsApp compatibility
+		const dlOpts = await withYtdlpCookies("twitter", {
+			output: outputPath,
+			format:
+				"bestvideo[vcodec^=avc1][height<=720]+bestaudio[acodec^=mp4a]/best[height<=720][ext=mp4]/best[ext=mp4]/best",
+			noWarnings: true,
+			noCheckCertificates: true,
+		})
 		await withTimeout(
-			youtubedl(clean, {
-				output: outputPath,
-				format:
-					"bestvideo[vcodec^=avc1][height<=720]+bestaudio[acodec^=mp4a]/best[height<=720][ext=mp4]/best[ext=mp4]/best",
-				noWarnings: true,
-				noCheckCertificates: true,
-			}),
+			youtubedl(clean, dlOpts),
 			25_000,
 			"Twitter video download timed out",
 			"DownloaderError",

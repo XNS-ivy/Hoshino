@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, utils, media, ffmpeg, transcoder]
 aliases: [MediaTranscoder, transcodeForWhatsapp]
-updated: 2026-12-02
+updated: 2026-12-04
 ---
 
 # 🎞️ WhatsApp Media Transcoder (`media.ts`)
@@ -16,11 +16,14 @@ updated: 2026-12-02
 ## 🔗 Dependencies
 - **Internal**: [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/utils/sticker|probeMediaStreams()]]
 - **External**: `node:crypto`, `node:fs/promises`, `node:os`, `node:path`, `sharp`, `ffmpeg` CLI (`Bun.spawn`)
-- **Consumers**: [[Hoshino-Backend/utils/facebook|facebook.ts]], [[Hoshino-Backend/utils/twitter|twitter.ts]], [[Hoshino-Backend/utils/youtube|youtube.ts]], [[Hoshino-Backend/commands/downloaders/pinterest|pinterest command]], [[Hoshino-Backend/commands/utility/tovideo|tovideo.ts]], [[Hoshino-Backend/commands/utility/toaudio|toaudio.ts]], [[Hoshino-Backend/commands/utility/tovn|tovn.ts]], [[Hoshino-Backend/commands/utility/toptv|toptv.ts]]
+- **Consumers**: [[Hoshino-Backend/utils/facebook|facebook.ts]], [[Hoshino-Backend/utils/instagram|instagram.ts]], [[Hoshino-Backend/utils/twitter|twitter.ts]], [[Hoshino-Backend/utils/youtube|youtube.ts]], [[Hoshino-Backend/modules/baileys/utils/albumHelper|albumHelper.ts]], [[Hoshino-Backend/commands/downloaders/pinterest|pinterest command]], [[Hoshino-Backend/commands/utility/tovideo|tovideo.ts]], [[Hoshino-Backend/commands/utility/toaudio|toaudio.ts]], [[Hoshino-Backend/commands/utility/tovn|tovn.ts]], [[Hoshino-Backend/commands/utility/toptv|toptv.ts]]
 
 ---
 
-## 🔧 Functions
+## 📦 Exports & Functions
+
+### `SniffedMediaResult` & `sniffMediaBuffer(buf, contentType?, contentDisposition?): SniffedMediaResult`
+Inspects binary magic bytes (`JPEG`, `PNG`, `GIF`, `WebP`, `AVIF`/`HEIC` vs ISO BMFF `MP4`/`MOV`, `WebM`/`EBML`, `AVI`, `FLV`) and rejects HTML/XML/JSON error pages (`kind: "invalid"`), falling back to `Content-Type` / `Content-Disposition` filename hints only when magic bytes are inconclusive. Prevents proxy CDNs serving MP4s under `application/octet-stream` from being misclassified as images.
 
 ### `detectExtension(buf: Buffer): string` *(internal)*
 Inspects binary magic bytes (`gif`, `png`, `jpg`, `ogg`, `mp3`, `wav`, `webp`, defaulting `mp4`) to determine temporary file extensions before spawning `ffmpeg`.

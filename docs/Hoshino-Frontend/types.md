@@ -1,7 +1,7 @@
 ---
 tags: [memory, frontend, types, interfaces]
 aliases: [Frontend Types, types.ts]
-updated: 2026-12-02
+updated: 2026-12-04
 ---
 
 # `types.ts`
@@ -43,3 +43,7 @@ Centralizes all TypeScript domain types and API response contracts shared across
 - `AnalyticsCategory` (`"whatsapp" | "command" | "game" | "web" | "http" | "system" | "custom"`)
 - `AnalyticsRange` (`"24h" | "7d" | "30d" | "90d"`)
 - `AnalyticsFilterParams`, `AnalyticsLiveEvent`, `AnalyticsOverview`, `AnalyticsRealtime`, `AnalyticsEventSummary`, `AnalyticsEventDetail`, `AnalyticsCommandStats`, `AnalyticsBlueArchiveStats`, `AnalyticsHttpStats`, `AnalyticsUsersRetention`, `AnalyticsAppRecord`
+
+### Downloader Cookies Domain
+- `CookieSummary`: `{ platform, fileName, sizeBytes, cookieCount, domains, updatedAt }`
+- `CookieDetail`: `CookieSummary & { content }`

@@ -1,7 +1,7 @@
 ---
 tags: [moc, frontend, react, internal-memory]
 aliases: [Frontend Architecture Hub, Hoshino-Frontend MOC]
-updated: 2026-12-01
+updated: 2026-12-04
 ---
 
 # 💻 Hoshino Frontend - Internal Memory MOC
@@ -37,6 +37,6 @@ updated: 2026-12-01
 - **Submodules**:
   - [[Hoshino-Frontend/components/analytics/README|analytics/]] (7 files): Analytics Dashboard, Overview, Realtime, Events/Commands, Users/Retention, SDK & Helpers.
   - [[Hoshino-Frontend/components/dashboard/README|dashboard/]] (6 files): Navbar, BackendStatus, MetricsSummary, MetricCard, AgentGrid, AgentCard.
-  - [[Hoshino-Frontend/components/modals/README|modals/]] (9 files): AnalyticsModal, CrashlyticsModal, DatabaseModal, MigrateAgentModal, CreateAgentModal, DeleteAgentModal, AuthModal, QRCodeGuide, PairingCodeGuide.
+  - [[Hoshino-Frontend/components/modals/README|modals/]] (10 files): AnalyticsModal, AuthModal, CookiesModal, CrashlyticsModal, DatabaseModal, MigrateAgentModal, CreateAgentModal, DeleteAgentModal, QRCodeGuide, PairingCodeGuide.
   - [[Hoshino-Frontend/components/settings/README|settings/]] (10 files): GeneralSettingsTab, BlueArchiveSettingsTab, SenseiTab, OwnersTab, BlacklistTab, AutoDeleteTab, CommandTogglesTab, GroupSettingsTab, InGroupCommandModal, ContactSelector.
   - [[Hoshino-Frontend/components/chat/README|chat/]] (6 files): ChatSidebar, ChatItem, ChatMessageList, ChatMessageBubble, QuotedPreviewBar, ChatInputFooter.

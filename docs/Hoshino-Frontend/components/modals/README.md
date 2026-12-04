@@ -1,7 +1,7 @@
 ---
 tags: [memory, frontend, components, modals, moc]
 aliases: [Frontend Modals MOC]
-updated: 2026-12-01
+updated: 2026-12-04
 ---
 
 # 🪟 Frontend Modals (`src/components/modals/`)
@@ -13,6 +13,7 @@ updated: 2026-12-01
 | :--- | :--- | :--- | :--- |
 | `AnalyticsModal.tsx` | Modal overlay hosting `AnalyticsDashboard` with `/analytics` expand CTA | [[Hoshino-Frontend/components/modals/AnalyticsModal\|AnalyticsModal]] | [AnalyticsModal.tsx](../../../../Hoshino-Frontend/src/components/modals/AnalyticsModal.tsx) |
 | `AuthModal.tsx` | WhatsApp QR / Pairing Code authentication dialog & socket wait state | [[Hoshino-Frontend/components/modals/AuthModal\|AuthModal]] | [AuthModal.tsx](../../../../Hoshino-Frontend/src/components/modals/AuthModal.tsx) |
+| `CookiesModal.tsx` | Dynamic `cookies/*-cookie.txt` CRUD manager for `yt-dlp` downloaders | [[Hoshino-Frontend/components/modals/CookiesModal\|CookiesModal]] | [CookiesModal.tsx](../../../../Hoshino-Frontend/src/components/modals/CookiesModal.tsx) |
 | `CrashlyticsModal.tsx` | Self-hosted Crashlytics console with filters, 24h chart & breadcrumb stack view | [[Hoshino-Frontend/components/modals/CrashlyticsModal\|CrashlyticsModal]] | [CrashlyticsModal.tsx](../../../../Hoshino-Frontend/src/components/modals/CrashlyticsModal.tsx) |
 | `CreateAgentModal.tsx` | Form modal for spawning a new WhatsApp agent instance | [[Hoshino-Frontend/components/modals/CreateAgentModal\|CreateAgentModal]] | [CreateAgentModal.tsx](../../../../Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx) |
 | `DatabaseModal.tsx` | PostgreSQL storage stats, pruning, `VACUUM`, log flush & retention settings | [[Hoshino-Frontend/components/modals/DatabaseModal\|DatabaseModal]] | [DatabaseModal.tsx](../../../../Hoshino-Frontend/src/components/modals/DatabaseModal.tsx) |

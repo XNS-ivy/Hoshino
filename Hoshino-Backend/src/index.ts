@@ -2,6 +2,7 @@ import { cors } from "@elysiajs/cors"
 import { socketManager } from "@modules/baileys/socket"
 import { agentRoutes } from "@routes/agents"
 import { analyticsRoutes } from "@routes/analytics"
+import { cookieRoutes } from "@routes/cookies"
 import { crashlyticsRoutes } from "@routes/crashlytics"
 import { databaseRoutes } from "@routes/database"
 import { messageRoutes } from "@routes/messages"
@@ -32,6 +33,7 @@ function normalizeApiRoute(pathname: string): string {
 		.replace(/\/autodelete\/[^/]+/, "/autodelete/:userJid")
 		.replace(/\/messages\/[^/]+/, "/messages/:msgId")
 		.replace(/\/issues\/\d+/, "/issues/:id")
+		.replace(/^\/api\/cookies\/[^/]+/, "/api/cookies/:platform")
 }
 
 function shouldSkipHttpAnalytics(method: string, pathname: string): boolean {
@@ -160,6 +162,7 @@ const app = new Elysia()
 	.use(agentRoutes)
 	.use(messageRoutes)
 	.use(databaseRoutes)
+	.use(cookieRoutes)
 	.use(crashlyticsRoutes)
 	.use(analyticsRoutes)
 	.listen(PORT)

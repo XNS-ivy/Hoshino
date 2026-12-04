@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, utils, downloader, facebook]
 aliases: [FacebookDownloader, downloadFacebookMedia, isValidFacebookUrl]
-updated: 2026-12-01
+updated: 2026-12-04
 ---
 
 # 📘 Facebook Media Downloader (`facebook.ts`)
@@ -9,12 +9,12 @@ updated: 2026-12-01
 **Source Code**: [Hoshino-Backend/src/utils/facebook.ts](../../../Hoshino-Backend/src/utils/facebook.ts)
 
 > [!NOTE]
-> Cookie-free Facebook video, Reel, and photo downloader using a 3-step fallback chain (`yt-dlp` -> `btch-downloader` `fbdown` -> `link-preview-js`).
+> Facebook video, Reel, and photo downloader using a 3-step fallback chain (`yt-dlp` with optional `cookies/facebook-cookie.txt` -> `btch-downloader` `fbdown` -> `link-preview-js`).
 
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/utils/media|transcodeForWhatsapp]]
+- **Internal**: [[Hoshino-Backend/utils/cookies|cookies]] (`withYtdlpCookies`), [[Hoshino-Backend/utils/media|transcodeForWhatsapp]]
 - **Consumers**: [[Hoshino-Backend/commands/downloaders/facebook|facebook command]]
 
 ---

@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, tasks, solved]
 aliases: [Solved Tasks MOC]
-updated: 2026-12-02
+updated: 2026-12-04
 ---
 
 # ✅ Solved Tasks — Awaiting User Verification (`docs/tasks/solved/`)
@@ -27,3 +27,7 @@ updated: 2026-12-02
 - [[tasks/solved/TASK-014-ai-multimodal-ig-creative-stickers|TASK-014 — Instagram/Threads Downloader, AI Multimodal & Creative Stickers]] (`2026-12-02`)
 - [[tasks/solved/TASK-015-group-productivity-moderation-broadcast|TASK-015 — Group Productivity, Moderation & Safe Broadcast]] (`2026-12-02`)
 - [[tasks/solved/TASK-016-student-expressions-ai-momotalk-stickers|TASK-016 — Student Expression Sprites Integration (`.hoshino` AI, `.momotalk`, `.hoshinoemote` & `.qc`)]] (`2026-12-02`)
+- [[tasks/solved/TASK-017-dependency-upgrade-audit|TASK-017 — Dependency Upgrades (Backend & Frontend) & Baileys v7/v8 MCP Audit]] (`2026-12-04`)
+- [[tasks/solved/TASK-018-baileys-7.0.1-upgrade|TASK-018 — Upgrade `baileys` (`7.0.0-rc14` → `7.0.1`) & Verify Codebase Compatibility]] (`2026-12-04`)
+- [[tasks/solved/TASK-019-fix-igdl-video-detection|TASK-019 — Fix `.igdl` Sending Instagram Videos as Blank Image Messages]] (`2026-12-04`)
+- [[tasks/solved/TASK-020-dynamic-cookies-crud|TASK-020 — Dynamic `cookies/*-cookie.txt` CRUD & `yt-dlp` Cookie Integration]] (`2026-12-04`)

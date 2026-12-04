@@ -59,7 +59,7 @@ export async function handleMessagesUpsert(
 			continue
 		}
 
-		// Decrypt incoming encrypted poll votes (handled explicitly because baileys@7.0.0-rc14 leaves pollUpdateMessage disabled in processMessage)
+		// Decrypt incoming encrypted poll votes (handled explicitly because baileys@7.0.1 leaves pollUpdateMessage disabled in processMessage)
 		if (msg.message.pollUpdateMessage) {
 			await handleIncomingPollVote(safeAgentId, sock, msg, messageStore)
 			continue

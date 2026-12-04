@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, socket, baileys]
 aliases: [SocketManager, socketManager, groupCache, messageStore]
-updated: 2026-12-02
+updated: 2026-12-04
 ---
 
 # 🌐 Baileys Socket Manager (`socket.ts`)
@@ -15,7 +15,7 @@ updated: 2026-12-02
 
 ## 🔗 Dependencies
 - **Internal**: [[Hoshino-Backend/repositories/agent.repository|agentRepository]], [[Hoshino-Backend/repositories/interactive.repository|interactiveRepository]], [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/services/wsManager|wsManager]], [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/modules/baileys/auth|auth]], [[Hoshino-Backend/modules/baileys/handlers/connection.handler|connection.handler]], [[Hoshino-Backend/modules/baileys/handlers/group.handler|group.handler]], [[Hoshino-Backend/modules/baileys/handlers/message.handler|message.handler]], [[Hoshino-Backend/modules/baileys/types|types]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper]], [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser]], [[Hoshino-Backend/modules/baileys/utils/socketAutomations|socketAutomations]], [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker]], [[Hoshino-Backend/modules/baileys/utils/waVersion|waVersion]]
-- **External**: `node:dns/promises`, `@cacheable/node-cache`, `baileys` (`makeWASocket`, `Browsers`, `downloadMediaMessage`, `isJidBroadcast`, `makeCacheableSignalKeyStore`), `pino`
+- **External**: `node:dns/promises`, `@cacheable/node-cache`, `baileys` (`makeWASocket`, `Browsers`, `CacheStore`, `downloadMediaMessage`, `isJidBroadcast`, `makeCacheableSignalKeyStore`), `pino`
 
 ---
 

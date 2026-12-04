@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, utility, pin]
 aliases: [pinmsg command, pinmessage, sematkan]
-updated: 2026-12-02
+updated: 2026-12-04
 ---
 
 # 📌 `pinmsg` (`pinmsg.ts`)
@@ -9,7 +9,7 @@ updated: 2026-12-02
 **Source Code**: [Hoshino-Backend/src/commands/utility/pinmsg.ts](../../../../Hoshino-Backend/src/commands/utility/pinmsg.ts)
 
 > [!NOTE]
-> Pins a replied chat message for `24h`, `7d` (default), or `30d` using `baileys ^7.0.0-rc14`'s flat `pinInChatMessage` payload (`{ pin: targetKey, type: 1, time }`). Uses `pinmsg` triggers to avoid colliding with `.pin` in [[Hoshino-Backend/commands/downloaders/pinterest|pinterest.ts]].
+> Pins a replied chat message for `24h`, `7d` (default), or `30d` using `baileys ^7.0.1`'s flat `pinInChatMessage` payload (`{ pin: targetKey, type: 1, time }`). Uses `pinmsg` triggers to avoid colliding with `.pin` in [[Hoshino-Backend/commands/downloaders/pinterest|pinterest.ts]].
 
 ## 📋 Command Metadata (`ICommand`)
 - **Triggers**: `pinmsg`, `pinmessage`, `sematkan`

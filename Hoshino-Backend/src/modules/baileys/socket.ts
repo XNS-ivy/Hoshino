@@ -11,6 +11,7 @@ import { logger } from "@utils/logger"
 import makeWASocket, {
 	type AnyMessageContent,
 	Browsers,
+	type CacheStore,
 	downloadMediaMessage,
 	type GroupMetadata,
 	isJidBroadcast,
@@ -19,7 +20,6 @@ import makeWASocket, {
 	type WAMessage,
 	type WASocket,
 } from "baileys"
-import type { CacheStore } from "baileys/lib/Types"
 import P from "pino"
 import { usePostgresAuthState } from "./auth"
 import {

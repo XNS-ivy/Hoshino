@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, utils, downloader, youtube]
 aliases: [YoutubeDownloader, fetchYoutubeMetadata, downloadYoutubeMedia, isValidYoutubeUrl]
-updated: 2026-12-01
+updated: 2026-12-04
 ---
 
 # ▶️ YouTube Video & Audio Downloader (`youtube.ts`)
@@ -9,12 +9,12 @@ updated: 2026-12-01
 **Source Code**: [Hoshino-Backend/src/utils/youtube.ts](../../../Hoshino-Backend/src/utils/youtube.ts)
 
 > [!NOTE]
-> Cookie-free YouTube metadata lookup, search (`ytsearch1:`), and MP4/MP3 downloader powered by `yt-dlp` + `transcodeForWhatsapp`, guarded by a 20-minute duration cap.
+> YouTube metadata lookup, search (`ytsearch1:`), and MP4/MP3 downloader powered by `yt-dlp` (with optional `cookies/youtube-cookie.txt` via `withYtdlpCookies`) + `transcodeForWhatsapp`, guarded by a 20-minute duration cap.
 
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/utils/media|transcodeForWhatsapp]]
+- **Internal**: [[Hoshino-Backend/utils/cookies|cookies]] (`withYtdlpCookies`), [[Hoshino-Backend/utils/media|transcodeForWhatsapp]]
 - **Consumers**: [[Hoshino-Backend/commands/downloaders/youtube|youtube command]]
 
 ---

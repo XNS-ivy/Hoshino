@@ -126,7 +126,7 @@ export async function fetchBoundedBuffer(
 		headers?: Record<string, string>
 		validateExternalHost?: boolean
 	} = {},
-): Promise<{ buffer: Buffer; contentType?: string }> {
+): Promise<{ buffer: Buffer; contentType?: string; contentDisposition?: string }> {
 	const targetUrl =
 		options.validateExternalHost === false
 			? rawUrl.trim()
@@ -155,6 +155,7 @@ export async function fetchBoundedBuffer(
 		return {
 			buffer: fallbackBuf,
 			contentType: res.headers.get("content-type")?.split(";")[0]?.trim(),
+			contentDisposition: res.headers.get("content-disposition") || undefined,
 		}
 	}
 
@@ -184,6 +185,7 @@ export async function fetchBoundedBuffer(
 	return {
 		buffer,
 		contentType: res.headers.get("content-type")?.split(";")[0]?.trim(),
+		contentDisposition: res.headers.get("content-disposition") || undefined,
 	}
 }
 

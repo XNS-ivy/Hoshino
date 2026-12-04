@@ -1,7 +1,7 @@
 ---
 tags: [memory, frontend, components, react, ui, analytics, crashlytics, bridge]
 aliases: [Frontend Components, components.md]
-updated: 2026-12-01
+updated: 2026-12-04
 ---
 
 # 🎨 Frontend Components, Modals & Pages (`src/components/` & `src/pages/`)
@@ -40,7 +40,7 @@ updated: 2026-12-01
 ---
 
 ## 5. Modals (`src/components/modals/`) — [[Hoshino-Frontend/components/modals/README|Modals MOC]]
-- [[Hoshino-Frontend/components/modals/AnalyticsModal|AnalyticsModal]] · [[Hoshino-Frontend/components/modals/CrashlyticsModal|CrashlyticsModal]] · [[Hoshino-Frontend/components/modals/DatabaseModal|DatabaseModal]] · [[Hoshino-Frontend/components/modals/MigrateAgentModal|MigrateAgentModal]] · [[Hoshino-Frontend/components/modals/CreateAgentModal|CreateAgentModal]] · [[Hoshino-Frontend/components/modals/DeleteAgentModal|DeleteAgentModal]] · [[Hoshino-Frontend/components/modals/AuthModal|AuthModal]] · [[Hoshino-Frontend/components/modals/QRCodeGuide|QRCodeGuide]] · [[Hoshino-Frontend/components/modals/PairingCodeGuide|PairingCodeGuide]]
+- [[Hoshino-Frontend/components/modals/AnalyticsModal|AnalyticsModal]] · [[Hoshino-Frontend/components/modals/CookiesModal|CookiesModal]] · [[Hoshino-Frontend/components/modals/CrashlyticsModal|CrashlyticsModal]] · [[Hoshino-Frontend/components/modals/DatabaseModal|DatabaseModal]] · [[Hoshino-Frontend/components/modals/MigrateAgentModal|MigrateAgentModal]] · [[Hoshino-Frontend/components/modals/CreateAgentModal|CreateAgentModal]] · [[Hoshino-Frontend/components/modals/DeleteAgentModal|DeleteAgentModal]] · [[Hoshino-Frontend/components/modals/AuthModal|AuthModal]] · [[Hoshino-Frontend/components/modals/QRCodeGuide|QRCodeGuide]] · [[Hoshino-Frontend/components/modals/PairingCodeGuide|PairingCodeGuide]]
 
 ---
 

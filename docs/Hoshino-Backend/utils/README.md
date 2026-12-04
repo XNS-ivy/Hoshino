@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, backend, utils]
 aliases: [Backend Utilities MOC, Utils MOC]
-updated: 2026-12-01
+updated: 2026-12-04
 ---
 
 # 🧰 Hoshino Backend - Utilities MOC
@@ -12,6 +12,7 @@ updated: 2026-12-01
 
 ## 📑 Infrastructure & Core Utilities
 - [[Hoshino-Backend/utils/db|Database Pool & Schema (`db.ts`)]] — Bun SQL client & idempotent DDL for `auth.*` and `public.*` schemas.
+- [[Hoshino-Backend/utils/cookies|Downloader Cookies (`cookies.ts`)]] — CRUD, Netscape/JSON normalization & dynamic `yt-dlp` resolution for `cookies/*-cookie.txt`.
 - [[Hoshino-Backend/utils/logger|Logger (`logger.ts`)]] — ANSI console + rotating daily `.log` file logger, semantic error naming, secret redaction, crash/breadcrumb hooks, and log flush APIs.
 - [[Hoshino-Backend/utils/media|Media Transcoder (`media.ts`)]] — `transcodeForWhatsapp()` H.264/AAC MP4 & GIF transcoder with bounded subprocess timeouts.
 - [[Hoshino-Backend/utils/networkGuard|SSRF & Timeout Guard (`networkGuard.ts`)]] — SSRF private-IP filtering, `fetchBoundedBuffer()`, `withTimeout()`, and `runCommandWithTimeout()`.
@@ -24,7 +25,7 @@ updated: 2026-12-01
 - [[Hoshino-Backend/utils/schaledb|SchaleDB Engine (`schaledb.ts`)]] — Student/Item/Equipment/Raid JSON caching, fuzzy scorer, gacha simulator, skill recipe resolver, and combat calculator.
 - [[Hoshino-Backend/utils/momotalkScraper|MomoTalk Scraper & Renderer (`momotalkScraper.ts`)]] — `bluearchive.wiki` wikitext parser + `sharp` SVG-to-PNG messenger card renderer.
 
-## 📥 Cookie-Free Media & Image Scrapers
+## 📥 Media & Image Scrapers (With Optional Dynamic `yt-dlp` Cookies)
 - [[Hoshino-Backend/utils/facebook|Facebook Scraper (`facebook.ts`)]]
 - [[Hoshino-Backend/utils/instagram|Instagram & Threads Downloader (`instagram.ts`)]]
 - [[Hoshino-Backend/utils/tiktok|TikTok Scraper (`tiktok.ts`)]]

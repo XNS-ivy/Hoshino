@@ -4,6 +4,7 @@ import path from "node:path"
 import { fbdown } from "btch-downloader"
 import { getLinkPreview } from "link-preview-js"
 import youtubedl from "youtube-dl-exec"
+import { withYtdlpCookies } from "./cookies"
 import { logger } from "./logger"
 import { transcodeForWhatsapp } from "./media"
 import { fetchBoundedBuffer, withTimeout } from "./networkGuard"
@@ -120,12 +121,13 @@ export async function downloadFacebookMedia(
 
 	// Attempt 1: yt-dlp native extraction (H.264 + AAC) with deadline so fallback still runs inside 60s
 	try {
+		const infoOpts = await withYtdlpCookies("facebook", {
+			dumpSingleJson: true,
+			noWarnings: true,
+			noCheckCertificates: true,
+		})
 		const rawInfo = (await withTimeout(
-			youtubedl(clean, {
-				dumpSingleJson: true,
-				noWarnings: true,
-				noCheckCertificates: true,
-			}),
+			youtubedl(clean, infoOpts),
 			18_000,
 			"Facebook metadata extraction timed out",
 			"DownloaderError",
@@ -141,14 +143,15 @@ export async function downloadFacebookMedia(
 			"Facebook User"
 		const duration = (rawInfo.duration_string as string) || undefined
 
+		const dlOpts = await withYtdlpCookies("facebook", {
+			output: outputPath,
+			format:
+				"bestvideo[vcodec^=avc1][height<=720]+bestaudio[acodec^=mp4a]/best[height<=720][ext=mp4]/best[ext=mp4]/best",
+			noWarnings: true,
+			noCheckCertificates: true,
+		})
 		await withTimeout(
-			youtubedl(clean, {
-				output: outputPath,
-				format:
-					"bestvideo[vcodec^=avc1][height<=720]+bestaudio[acodec^=mp4a]/best[height<=720][ext=mp4]/best[ext=mp4]/best",
-				noWarnings: true,
-				noCheckCertificates: true,
-			}),
+			youtubedl(clean, dlOpts),
 			25_000,
 			"Facebook video download timed out",
 			"DownloaderError",

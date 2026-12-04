@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, utils, downloader, twitter]
 aliases: [TwitterDownloader, downloadTwitterMedia, isValidTwitterUrl, extractTwitterInfo]
-updated: 2026-12-01
+updated: 2026-12-04
 ---
 
 # 🐦 Twitter / X Media Downloader (`twitter.ts`)
@@ -9,12 +9,12 @@ updated: 2026-12-01
 **Source Code**: [Hoshino-Backend/src/utils/twitter.ts](../../../Hoshino-Backend/src/utils/twitter.ts)
 
 > [!NOTE]
-> Cookie-free Twitter / X downloader supporting tweet videos, looping GIFs, single photos, and multi-image albums with automatic `pbs.twimg.com` large-resolution upscaling.
+> Twitter / X downloader supporting tweet videos (`yt-dlp` with optional `cookies/twitter-cookie.txt`), looping GIFs, single photos, and multi-image albums with automatic `pbs.twimg.com` large-resolution upscaling.
 
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/utils/media|transcodeForWhatsapp]]
+- **Internal**: [[Hoshino-Backend/utils/cookies|cookies]] (`withYtdlpCookies`), [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/utils/media|transcodeForWhatsapp]]
 - **Consumers**: [[Hoshino-Backend/commands/downloaders/twitter|twitter command]]
 
 ---

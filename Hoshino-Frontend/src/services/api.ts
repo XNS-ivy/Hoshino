@@ -14,6 +14,8 @@ import type {
 	ChatMessage,
 	ChatModifyPayload,
 	ChatSummary,
+	CookieDetail,
+	CookieSummary,
 	CrashIssue,
 	CrashIssueDetail,
 	CrashPlatform,
@@ -594,6 +596,79 @@ export function getMessageMediaUrl(
 ): string {
 	const qs = jid ? `?jid=${encodeURIComponent(jid)}` : ""
 	return `${API_BASE_URL}/api/agents/${agentId}/messages/${encodeURIComponent(msgId)}/media${qs}`
+}
+
+// ── Downloader Cookie Management APIs ──
+export async function fetchCookies(): Promise<CookieSummary[]> {
+	const res = await fetch(`${API_BASE_URL}/api/cookies`)
+	if (!res.ok) throw new Error("Failed to fetch cookie files")
+	const json: ApiResponse<CookieSummary[]> = await res.json()
+	if (!json.success || !json.data) {
+		throw new Error(json.message || "Failed to fetch cookie files")
+	}
+	return json.data
+}
+
+export async function fetchCookieDetail(platform: string): Promise<CookieDetail> {
+	const res = await fetch(
+		`${API_BASE_URL}/api/cookies/${encodeURIComponent(platform)}`,
+	)
+	const json: ApiResponse<CookieDetail> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to load cookie file")
+	}
+	return json.data
+}
+
+export async function createCookieFile(payload: {
+	platform: string
+	content: string
+	overwrite?: boolean
+}): Promise<CookieDetail> {
+	const res = await fetch(`${API_BASE_URL}/api/cookies`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(payload),
+	})
+	const json: ApiResponse<CookieDetail> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to create cookie file")
+	}
+	return json.data
+}
+
+export async function updateCookieFile(
+	platform: string,
+	payload: { content: string; newPlatform?: string },
+): Promise<CookieDetail> {
+	const res = await fetch(
+		`${API_BASE_URL}/api/cookies/${encodeURIComponent(platform)}`,
+		{
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(payload),
+		},
+	)
+	const json: ApiResponse<CookieDetail> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to update cookie file")
+	}
+	return json.data
+}
+
+export async function deleteCookieFile(
+	platform: string,
+): Promise<{ platform: string; fileName: string }> {
+	const res = await fetch(
+		`${API_BASE_URL}/api/cookies/${encodeURIComponent(platform)}`,
+		{ method: "DELETE" },
+	)
+	const json: ApiResponse<{ platform: string; fileName: string }> =
+		await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to delete cookie file")
+	}
+	return json.data
 }
 
 

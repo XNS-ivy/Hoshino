@@ -1,7 +1,7 @@
 ---
 tags: [moc, root, internal-memory, hoshino]
 aliases: [Hoshino Knowledge Base, Workspace Master Index]
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # 🌌 Hoshino Workspace - Internal Memory Hub (Obsidian Vault)
@@ -46,7 +46,7 @@ graph TD
         FE --> F_TYP["[[Hoshino-Frontend/types|types.ts]]"]
         FE --> F_PAGE["[[Hoshino-Frontend/pages/README|Pages]]"]
         FE --> F_SRV["[[Hoshino-Frontend/services/README|Services]]"]
-        FE --> F_COMP["[[Hoshino-Frontend/components/README|Components (41)]]"]
+        FE --> F_COMP["[[Hoshino-Frontend/components/README|Components (42)]]"]
     end
 
     subgraph Android Container
@@ -72,7 +72,7 @@ graph TD
 | `Hoshino-Backend/src/routes/` | [[Hoshino-Backend/routes/README\|routes/README]] | [routes/](../Hoshino-Backend/src/routes/) | Elysia REST & WebSocket routers (`/agents`, `/messages`, `/database`, `/crashlytics`, `/analytics`) |
 | `Hoshino-Backend/src/commands/` | [[Hoshino-Backend/commands/README\|commands/README]] | [commands/](../Hoshino-Backend/src/commands/) | All 93 single-responsibility commands (`bluearchive`, `group`, `utility`, `downloaders`, `owner`, `waifuImages`) |
 | `Hoshino-Backend/src/utils/` | [[Hoshino-Backend/utils/README\|utils/README]] | [utils/](../Hoshino-Backend/src/utils/) | SQL pool, Crashlytics-hooked logger, Gemini AI, SchaleDB, MomoTalk, media & scrapers |
-| `Hoshino-Frontend/src/` | [[Hoshino-Frontend/README\|Hoshino-Frontend/README]] | [Hoshino-Frontend/src/](../Hoshino-Frontend/src/) | Entrypoint (`main.tsx`), Router (`App.tsx`), `types.ts`, 4 pages, 3 services & 41 components |
+| `Hoshino-Frontend/src/` | [[Hoshino-Frontend/README\|Hoshino-Frontend/README]] | [Hoshino-Frontend/src/](../Hoshino-Frontend/src/) | Entrypoint (`main.tsx`), Router (`App.tsx`), `types.ts`, 4 pages, 3 services & 42 components |
 | `android/` | [[android/README\|android/README]] | [android/](../android/) | Kotlin + Jetpack Compose self-hosted Hoshino Android container shell, `ForegroundService`, process supervisor & WebView bridge |
 | `.agents/rules/` | Workspace AI Rules | [rules/](../.agents/rules/) | Project stack ([project-architecture-rule.md](../.agents/rules/project-architecture-rule.md)), Ask mode ([ask-mode-rule.md](../.agents/rules/ask-mode-rule.md)), Baileys MCP ([baileys-mcp-rule.md](../.agents/rules/baileys-mcp-rule.md)), FigCraft MCP ([figcraft-rule.md](../.agents/rules/figcraft-rule.md)), English, Memory & Task rules |
 | `.agents/skills/ask/` | `/ask` Q&A Skill | [SKILL.md](../.agents/skills/ask/SKILL.md) | Read-only project & code Q&A workflow without file edits or execution |

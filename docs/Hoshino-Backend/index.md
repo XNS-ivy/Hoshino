@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, entrypoint, elysia]
 aliases: [Server Entrypoint, src/index.ts]
-updated: 2026-12-01
+updated: 2026-12-04
 ---
 
 # 🚀 Server Entrypoint (`src/index.ts`)
@@ -24,6 +24,7 @@ updated: 2026-12-01
   - [[Hoshino-Backend/routes/agents|agentRoutes]] — `/api/agents`
   - [[Hoshino-Backend/routes/messages|messageRoutes]] — `/api/agents/:id/messages` & `/ws`
   - [[Hoshino-Backend/routes/database|databaseRoutes]] — `/api/database` (stats, logs, prune, vacuum, cross-agent migration)
+  - [[Hoshino-Backend/routes/cookies|cookieRoutes]] — `/api/cookies` (dynamic `*-cookie.txt` CRUD)
   - [[Hoshino-Backend/routes/crashlytics|crashlyticsRoutes]] — `/api/crashlytics`
   - [[Hoshino-Backend/routes/analytics|analyticsRoutes]] — `/api/analytics`
   - [[Hoshino-Backend/services/crashlytics|crashlytics]] — Self-hosted crash aggregation
@@ -60,7 +61,7 @@ sequenceDiagram
 ## 🔍 Helpers & Middleware Hooks
 
 ### `normalizeApiRoute(pathname: string): string`
-- Replaces dynamic path segments (`/api/agents/:id`, `/chats/:jid`, `/groups/:jid`, `/sensei/:userJid`, `/owners/:userJid`, `/blacklist/:userJid`, `/autodelete/:userJid`, `/messages/:msgId`, `/issues/:id`) so HTTP analytics groups routes cleanly.
+- Replaces dynamic path segments (`/api/agents/:id`, `/chats/:jid`, `/groups/:jid`, `/sensei/:userJid`, `/owners/:userJid`, `/blacklist/:userJid`, `/autodelete/:userJid`, `/messages/:msgId`, `/issues/:id`, `/api/cookies/:platform`) so HTTP analytics groups routes cleanly.
 
 ### `shouldSkipHttpAnalytics(method: string, pathname: string): boolean`
 - Skips `OPTIONS`, `/`, `/favicon.ico`, `/api/analytics/*`, and `/api/crashlytics/summary` to prevent dashboard polling loops from polluting HTTP latency charts.
