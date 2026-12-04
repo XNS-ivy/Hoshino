@@ -61,6 +61,7 @@ flowchart LR
 | `TASK-018` | [[tasks/solved/TASK-018-baileys-7.0.1-upgrade\|Upgrade Baileys to 7.0.1]] | [[Hoshino-Backend/modules/baileys/README\|Baileys MOC]], [[Hoshino-Backend/modules/baileys/socket\|socket.ts]], [[Hoshino-Backend/modules/baileys/handlers/message.handler\|message.handler.ts]] | 2026-12-04 |
 | `TASK-019` | [[tasks/solved/TASK-019-fix-igdl-video-detection\|Fix .igdl Video Detection]] | [[Hoshino-Backend/utils/instagram\|instagram.ts]], [[Hoshino-Backend/utils/media\|media.ts]], [[Hoshino-Backend/modules/baileys/utils/albumHelper\|albumHelper.ts]] | 2026-12-04 |
 | `TASK-020` | [[tasks/solved/TASK-020-dynamic-cookies-crud\|Dynamic Cookies CRUD & yt-dlp]] | [[Hoshino-Backend/routes/README\|Routes MOC]], [[Hoshino-Backend/utils/instagram\|instagram.ts]], [[Hoshino-Frontend/components/dashboard/Navbar\|Navbar.tsx]] | 2026-12-04 |
+| `TASK-021` | [[tasks/solved/TASK-021-fix-ci-cd-ytdlp-postinstall\|Fix CI/CD yt-dlp Postinstall Rate Limit]] | [[tasks/README\|Task Tracker Hub]], [[README\|Memory Hub]] | 2026-12-04 |
 
 ---
 

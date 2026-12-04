@@ -31,3 +31,4 @@ updated: 2026-12-04
 - [[tasks/solved/TASK-018-baileys-7.0.1-upgrade|TASK-018 — Upgrade `baileys` (`7.0.0-rc14` → `7.0.1`) & Verify Codebase Compatibility]] (`2026-12-04`)
 - [[tasks/solved/TASK-019-fix-igdl-video-detection|TASK-019 — Fix `.igdl` Sending Instagram Videos as Blank Image Messages]] (`2026-12-04`)
 - [[tasks/solved/TASK-020-dynamic-cookies-crud|TASK-020 — Dynamic `cookies/*-cookie.txt` CRUD & `yt-dlp` Cookie Integration]] (`2026-12-04`)
+- [[tasks/solved/TASK-021-fix-ci-cd-ytdlp-postinstall|TASK-021 — Fix CI/CD `youtube-dl-exec` Postinstall Rate Limit]] (`2026-12-04`)

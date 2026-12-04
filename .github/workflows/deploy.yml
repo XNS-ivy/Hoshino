@@ -42,7 +42,7 @@ jobs:
           git pull --ff-only origin "${DEPLOY_BRANCH}"
 
           cd "${APP_DIR}/Hoshino-Backend"
-          bun install
+          GITHUB_TOKEN="${{ secrets.GITHUB_TOKEN }}" bun install
           bun run typecheck
 
           cd "${APP_DIR}/Hoshino-Frontend"
