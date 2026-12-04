@@ -7,6 +7,154 @@ import { logger } from "./logger"
 import { runCommandWithTimeout } from "./networkGuard"
 import { probeMediaStreams } from "./sticker"
 
+export interface SniffedMediaResult {
+	kind: "image" | "video" | "invalid" | "unknown"
+	mimetype: string
+}
+
+const ISO_BMFF_IMAGE_BRANDS = new Set([
+	"avif",
+	"avis",
+	"heic",
+	"heix",
+	"hevc",
+	"hevx",
+	"mif1",
+	"msf1",
+])
+
+/**
+ * Inspects binary magic bytes and HTTP response headers to reliably classify downloaded image vs video buffers
+ * and reject HTML/JSON error pages before WhatsApp dispatch.
+ */
+export function sniffMediaBuffer(
+	buf: Buffer,
+	contentType?: string,
+	contentDisposition?: string,
+): SniffedMediaResult {
+	const normalizedCt = contentType?.split(";")[0]?.trim().toLowerCase() || ""
+	if (!buf || buf.length < 4) {
+		return {
+			kind: "invalid",
+			mimetype: normalizedCt || "application/octet-stream",
+		}
+	}
+
+	// 1. Reject HTML/XML/JSON error responses disguised under HTTP 200
+	if (
+		normalizedCt.startsWith("text/") ||
+		normalizedCt === "application/json" ||
+		normalizedCt.includes("xhtml") ||
+		normalizedCt.includes("xml")
+	) {
+		return { kind: "invalid", mimetype: normalizedCt }
+	}
+	const textHead = buf
+		.subarray(0, Math.min(buf.length, 64))
+		.toString("utf8")
+		.trimStart()
+		.toLowerCase()
+	if (
+		textHead.startsWith("<!doctype") ||
+		textHead.startsWith("<html") ||
+		textHead.startsWith("<head") ||
+		textHead.startsWith("<body") ||
+		textHead.startsWith("<?xml") ||
+		textHead.startsWith("{") ||
+		textHead.startsWith("[")
+	) {
+		return { kind: "invalid", mimetype: normalizedCt || "text/plain" }
+	}
+
+	// 2. Binary image signatures
+	if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+		return { kind: "image", mimetype: "image/jpeg" }
+	}
+	if (
+		buf[0] === 0x89 &&
+		buf[1] === 0x50 &&
+		buf[2] === 0x4e &&
+		buf[3] === 0x47
+	) {
+		return { kind: "image", mimetype: "image/png" }
+	}
+	const ascii3 = buf.toString("ascii", 0, 3)
+	if (ascii3 === "GIF") {
+		return { kind: "image", mimetype: "image/gif" }
+	}
+	const ascii4 = buf.toString("ascii", 0, 4)
+	if (ascii4 === "RIFF" && buf.length >= 12) {
+		const riffType = buf.toString("ascii", 8, 12)
+		if (riffType === "WEBP") {
+			return { kind: "image", mimetype: "image/webp" }
+		}
+		if (riffType === "AVI ") {
+			return { kind: "video", mimetype: "video/x-msvideo" }
+		}
+	}
+
+	// 3. Binary video signatures (ISO BMFF MP4/MOV, EBML WebM/MKV, FLV)
+	if (buf.length >= 8) {
+		const boxType = buf.toString("ascii", 4, 8)
+		if (boxType === "ftyp") {
+			const brand =
+				buf.length >= 12 ? buf.toString("ascii", 8, 12).toLowerCase() : ""
+			if (ISO_BMFF_IMAGE_BRANDS.has(brand)) {
+				return {
+					kind: "image",
+					mimetype: brand.startsWith("avif") ? "image/avif" : "image/heic",
+				}
+			}
+			return { kind: "video", mimetype: "video/mp4" }
+		}
+		if (
+			boxType === "moov" ||
+			boxType === "mdat" ||
+			boxType === "free" ||
+			boxType === "wide"
+		) {
+			return { kind: "video", mimetype: "video/mp4" }
+		}
+	}
+	if (
+		buf[0] === 0x1a &&
+		buf[1] === 0x45 &&
+		buf[2] === 0xdf &&
+		buf[3] === 0xa3
+	) {
+		return { kind: "video", mimetype: "video/webm" }
+	}
+	if (ascii4 === "FLV\x01") {
+		return { kind: "video", mimetype: "video/x-flv" }
+	}
+
+	// 4. Header / Content-Disposition filename fallback when magic bytes are unrecognized
+	const disposition = contentDisposition || ""
+	if (
+		normalizedCt.startsWith("video/") ||
+		/\.(mp4|mov|webm|mkv|m4v)(?:["';\s]|$)/i.test(disposition)
+	) {
+		return {
+			kind: "video",
+			mimetype: normalizedCt.startsWith("video/") ? normalizedCt : "video/mp4",
+		}
+	}
+	if (
+		normalizedCt.startsWith("image/") ||
+		/\.(jpe?g|png|webp|gif)(?:["';\s]|$)/i.test(disposition)
+	) {
+		return {
+			kind: "image",
+			mimetype: normalizedCt.startsWith("image/") ? normalizedCt : "image/jpeg",
+		}
+	}
+
+	return {
+		kind: "unknown",
+		mimetype: normalizedCt || "application/octet-stream",
+	}
+}
+
 /**
  * Detects the media format/extension from buffer magic bytes.
  */

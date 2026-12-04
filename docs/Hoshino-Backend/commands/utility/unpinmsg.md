@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, utility, pin]
 aliases: [unpinmsg command, unpinmessage, lepaspin]
-updated: 2026-12-02
+updated: 2026-12-04
 ---
 
 # 📍 `unpinmsg` (`unpinmsg.ts`)
@@ -9,7 +9,7 @@ updated: 2026-12-02
 **Source Code**: [Hoshino-Backend/src/commands/utility/unpinmsg.ts](../../../../Hoshino-Backend/src/commands/utility/unpinmsg.ts)
 
 > [!NOTE]
-> Unpins a replied message in the current chat via `baileys ^7.0.0-rc14`'s flat `pinInChatMessage` unpin payload (`type: proto.PinInChat.Type.UNPIN_FOR_ALL`).
+> Unpins a replied message in the current chat via `baileys ^7.0.1`'s flat `pinInChatMessage` unpin payload (`type: proto.PinInChat.Type.UNPIN_FOR_ALL`).
 
 ## 📋 Command Metadata (`ICommand`)
 - **Triggers**: `unpinmsg`, `unpinmessage`, `lepaspin`

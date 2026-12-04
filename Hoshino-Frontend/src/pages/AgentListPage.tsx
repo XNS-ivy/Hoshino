@@ -6,6 +6,7 @@ import { MetricsSummary } from "../components/dashboard/MetricsSummary"
 import { Navbar } from "../components/dashboard/Navbar"
 import { AuthModal } from "../components/modals/AuthModal"
 import { AnalyticsModal } from "../components/modals/AnalyticsModal"
+import { CookiesModal } from "../components/modals/CookiesModal"
 import { CrashlyticsModal } from "../components/modals/CrashlyticsModal"
 import { CreateAgentModal } from "../components/modals/CreateAgentModal"
 import { DatabaseModal } from "../components/modals/DatabaseModal"
@@ -17,6 +18,7 @@ import {
 	deleteAgent,
 	fetchAgents,
 	fetchAnalyticsRealtime,
+	fetchCookies,
 	fetchCrashlyticsSummary,
 	reconnectAgent,
 } from "../services/api"
@@ -28,10 +30,12 @@ export const AgentListPage: React.FC = () => {
 	const [isBackendOnline, setIsBackendOnline] = useState(false)
 	const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
 	const [isDatabaseModalOpen, setIsDatabaseModalOpen] = useState(false)
+	const [isCookiesModalOpen, setIsCookiesModalOpen] = useState(false)
 	const [isCrashlyticsModalOpen, setIsCrashlyticsModalOpen] = useState(false)
 	const [isAnalyticsModalOpen, setIsAnalyticsModalOpen] = useState(false)
 	const [openCrashCount, setOpenCrashCount] = useState(0)
 	const [realtimeUsers30m, setRealtimeUsers30m] = useState(0)
+	const [cookieCount, setCookieCount] = useState(0)
 	const [isMigrateModalOpen, setIsMigrateModalOpen] = useState(false)
 	const [migrateSourceAgentId, setMigrateSourceAgentId] = useState<string | null>(null)
 
@@ -49,10 +53,11 @@ export const AgentListPage: React.FC = () => {
 
 	const loadAgents = useCallback(async () => {
 		try {
-			const [data, crashSummary, realtimeSummary] = await Promise.all([
+			const [data, crashSummary, realtimeSummary, cookieList] = await Promise.all([
 				fetchAgents(),
 				fetchCrashlyticsSummary().catch(() => null),
 				fetchAnalyticsRealtime().catch(() => null),
+				fetchCookies().catch(() => null),
 			])
 			setAgents(data)
 			setIsBackendOnline(true)
@@ -61,6 +66,9 @@ export const AgentListPage: React.FC = () => {
 			}
 			if (realtimeSummary) {
 				setRealtimeUsers30m(realtimeSummary.activeUsers30m)
+			}
+			if (cookieList) {
+				setCookieCount(cookieList.length)
 			}
 
 			// Keep selected agent synced with auto-polling data
@@ -127,6 +135,10 @@ export const AgentListPage: React.FC = () => {
 					logAnalyticsEvent("modal_open", { modal: "database" })
 					setIsDatabaseModalOpen(true)
 				}}
+				onOpenCookiesModal={() => {
+					logAnalyticsEvent("modal_open", { modal: "cookies" })
+					setIsCookiesModalOpen(true)
+				}}
 				onOpenCrashlyticsModal={() => {
 					logAnalyticsEvent("modal_open", { modal: "crashlytics" })
 					setIsCrashlyticsModalOpen(true)
@@ -137,6 +149,7 @@ export const AgentListPage: React.FC = () => {
 				}}
 				openCrashCount={openCrashCount}
 				realtimeUsers30m={realtimeUsers30m}
+				cookieCount={cookieCount}
 			/>
 
 			<main style={{ maxWidth: "1280px", margin: "0 auto", padding: "0 24px" }}>
@@ -173,6 +186,12 @@ export const AgentListPage: React.FC = () => {
 			<DatabaseModal
 				isOpen={isDatabaseModalOpen}
 				onClose={() => setIsDatabaseModalOpen(false)}
+			/>
+
+			<CookiesModal
+				isOpen={isCookiesModalOpen}
+				onClose={() => setIsCookiesModalOpen(false)}
+				onCountChanged={(count) => setCookieCount(count)}
 			/>
 
 			{isCrashlyticsModalOpen && (

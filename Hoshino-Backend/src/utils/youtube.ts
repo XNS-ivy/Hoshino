@@ -2,6 +2,7 @@ import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 import youtubedl from "youtube-dl-exec"
+import { withYtdlpCookies } from "./cookies"
 import { logger } from "./logger"
 import { transcodeForWhatsapp } from "./media"
 import { withTimeout } from "./networkGuard"
@@ -98,13 +99,14 @@ export async function fetchYoutubeMetadata(
 	const target = isValidYoutubeUrl(clean) ? clean : `ytsearch1:${clean}`
 
 	try {
+		const ytdlOpts = await withYtdlpCookies("youtube", {
+			dumpSingleJson: true,
+			noWarnings: true,
+			noCheckCertificates: true,
+			preferFreeFormats: true,
+		})
 		const rawInfo = (await withTimeout(
-			youtubedl(target, {
-				dumpSingleJson: true,
-				noWarnings: true,
-				noCheckCertificates: true,
-				preferFreeFormats: true,
-			}),
+			youtubedl(target, ytdlOpts),
 			20_000,
 			"YouTube metadata extraction timed out",
 			"DownloaderError",
@@ -180,29 +182,31 @@ export async function downloadYoutubeMedia(
 
 	try {
 		if (type === "video") {
+			const ytdlOpts = await withYtdlpCookies("youtube", {
+				output: outputPath,
+				format:
+					"bestvideo[vcodec^=avc1][height<=720]+bestaudio[acodec^=mp4a]/bestvideo[height<=720]+bestaudio/best[height<=720][ext=mp4]/best[height<=720]/best",
+				mergeOutputFormat: "mp4",
+				noWarnings: true,
+				noCheckCertificates: true,
+			})
 			await withTimeout(
-				youtubedl(meta.url, {
-					output: outputPath,
-					format:
-						"bestvideo[vcodec^=avc1][height<=720]+bestaudio[acodec^=mp4a]/bestvideo[height<=720]+bestaudio/best[height<=720][ext=mp4]/best[height<=720]/best",
-					mergeOutputFormat: "mp4",
-					noWarnings: true,
-					noCheckCertificates: true,
-				}),
+				youtubedl(meta.url, ytdlOpts),
 				40_000,
 				"YouTube video download timed out",
 				"DownloaderError",
 			)
 		} else {
+			const ytdlOpts = await withYtdlpCookies("youtube", {
+				output: outputPath,
+				extractAudio: true,
+				audioFormat: "mp3",
+				audioQuality: 0,
+				noWarnings: true,
+				noCheckCertificates: true,
+			})
 			await withTimeout(
-				youtubedl(meta.url, {
-					output: outputPath,
-					extractAudio: true,
-					audioFormat: "mp3",
-					audioQuality: 0,
-					noWarnings: true,
-					noCheckCertificates: true,
-				}),
+				youtubedl(meta.url, ytdlOpts),
 				40_000,
 				"YouTube audio download timed out",
 				"DownloaderError",

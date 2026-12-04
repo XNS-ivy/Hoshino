@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, tasks, tracker, roadmap, hoshino]
 aliases: [Task Tracker, Hoshino Task Hub, Project Tasks]
-updated: 2026-12-02
+updated: 2026-12-04
 ---
 
 # 📋 Hoshino Workspace - Task Tracker Hub (`docs/tasks/`)
@@ -57,6 +57,10 @@ flowchart LR
 | `TASK-014` | [[tasks/solved/TASK-014-ai-multimodal-ig-creative-stickers\|Instagram/Threads Downloader, AI Multimodal & Creative Stickers]] | [[Hoshino-Backend/utils/instagram\|Instagram/Threads]], [[Hoshino-Backend/utils/ai\|AI Engine]], [[Hoshino-Backend/utils/quoteSticker\|Quote/Brat Stickers]], [[Hoshino-Backend/commands/README\|Commands MOC]] | 2026-12-02 |
 | `TASK-015` | [[tasks/solved/TASK-015-group-productivity-moderation-broadcast\|Group Productivity, Moderation & Safe Broadcast]] | [[Hoshino-Backend/repositories/productivity.repository\|Productivity Repo]], [[Hoshino-Backend/services/reminderScheduler\|Reminder Scheduler]], [[Hoshino-Backend/modules/baileys/utils/groupModeration\|Group Moderation]], [[Hoshino-Frontend/components/settings/GroupSettingsTab\|GroupSettingsTab]] | 2026-12-02 |
 | `TASK-016` | [[tasks/solved/TASK-016-student-expressions-ai-momotalk-stickers\|Student Expression Sprites Integration (.hoshino AI, .momotalk & Stickers)]] | [[Hoshino-Backend/utils/expressions\|Expressions Engine]], [[Hoshino-Backend/utils/ai\|AI Engine]], [[Hoshino-Backend/utils/momotalkScraper\|MomoTalk Scraper]], [[Hoshino-Backend/commands/bluearchive/hoshinoemote\|hoshinoemote]] | 2026-12-02 |
+| `TASK-017` | [[tasks/solved/TASK-017-dependency-upgrade-audit\|Dependency Upgrades & Baileys v7/v8 Audit]] | [[Hoshino-Backend/README\|Backend MOC]], [[Hoshino-Frontend/README\|Frontend MOC]], [[Hoshino-Backend/modules/baileys/README\|Baileys MOC]] | 2026-12-04 |
+| `TASK-018` | [[tasks/solved/TASK-018-baileys-7.0.1-upgrade\|Upgrade Baileys to 7.0.1]] | [[Hoshino-Backend/modules/baileys/README\|Baileys MOC]], [[Hoshino-Backend/modules/baileys/socket\|socket.ts]], [[Hoshino-Backend/modules/baileys/handlers/message.handler\|message.handler.ts]] | 2026-12-04 |
+| `TASK-019` | [[tasks/solved/TASK-019-fix-igdl-video-detection\|Fix .igdl Video Detection]] | [[Hoshino-Backend/utils/instagram\|instagram.ts]], [[Hoshino-Backend/utils/media\|media.ts]], [[Hoshino-Backend/modules/baileys/utils/albumHelper\|albumHelper.ts]] | 2026-12-04 |
+| `TASK-020` | [[tasks/solved/TASK-020-dynamic-cookies-crud\|Dynamic Cookies CRUD & yt-dlp]] | [[Hoshino-Backend/routes/README\|Routes MOC]], [[Hoshino-Backend/utils/instagram\|instagram.ts]], [[Hoshino-Frontend/components/dashboard/Navbar\|Navbar.tsx]] | 2026-12-04 |
 
 ---
 

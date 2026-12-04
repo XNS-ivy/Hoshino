@@ -1,7 +1,7 @@
 ---
 tags: [moc, backend, internal-memory]
 aliases: [Backend Architecture Hub, Hoshino-Backend MOC]
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # ⚙️ Hoshino Backend - Internal Memory MOC
@@ -65,6 +65,7 @@ Category MOC: [[Hoshino-Backend/routes/README|routes/README]]
 - [[Hoshino-Backend/routes/agents|agents.ts]] ([source](../../Hoshino-Backend/src/routes/agents.ts)): `/api/agents` REST endpoints for session lifecycle, settings, and Sensei / Blue Archive management.
 - [[Hoshino-Backend/routes/messages|messages.ts]] ([source](../../Hoshino-Backend/src/routes/messages.ts)): `/api/agents/:id/messages` & WebSocket `/api/agents/:id/ws`.
 - [[Hoshino-Backend/routes/database|database.ts]] ([source](../../Hoshino-Backend/src/routes/database.ts)): `/api/database/*` stats, maintenance, retention, and cross-agent migration.
+- [[Hoshino-Backend/routes/cookies|cookies.ts]] ([source](../../Hoshino-Backend/src/routes/cookies.ts)): `/api/cookies/*` dynamic `*-cookie.txt` CRUD endpoints.
 - [[Hoshino-Backend/routes/crashlytics|crashlytics.ts]] ([source](../../Hoshino-Backend/src/routes/crashlytics.ts)): `/api/crashlytics/*` issue summary, lifecycle, reporting, and test injection.
 - [[Hoshino-Backend/routes/analytics|analytics.ts]] ([source](../../Hoshino-Backend/src/routes/analytics.ts)): `/api/analytics/*` ingestion, realtime, cohorts, telemetry queries, and app/key management.
 
@@ -74,6 +75,6 @@ Category MOC: [[Hoshino-Backend/commands/README|commands/README]] · Master Matr
 
 ### 7. Utilities (`src/utils/`)
 Category MOC: [[Hoshino-Backend/utils/README|utils/README]] ([[Hoshino-Backend/utils/utils|overview]])
-- Core, Security & AI: [[Hoshino-Backend/utils/db|db.ts]] · [[Hoshino-Backend/utils/logger|logger.ts]] · [[Hoshino-Backend/utils/networkGuard|networkGuard.ts]] · [[Hoshino-Backend/utils/ai|ai.ts]]
+- Core, Security & AI: [[Hoshino-Backend/utils/db|db.ts]] · [[Hoshino-Backend/utils/cookies|cookies.ts]] · [[Hoshino-Backend/utils/logger|logger.ts]] · [[Hoshino-Backend/utils/networkGuard|networkGuard.ts]] · [[Hoshino-Backend/utils/ai|ai.ts]]
 - Blue Archive, Expressions & Media: [[Hoshino-Backend/utils/schaledb|schaledb.ts]] · [[Hoshino-Backend/utils/expressions|expressions.ts]] · [[Hoshino-Backend/utils/momotalkScraper|momotalkScraper.ts]] · [[Hoshino-Backend/utils/quoteSticker|quoteSticker.ts]] · [[Hoshino-Backend/utils/media|media.ts]] · [[Hoshino-Backend/utils/sticker|sticker.ts]] · [[Hoshino-Backend/utils/waifu|waifu.ts]]
 - Downloaders: [[Hoshino-Backend/utils/youtube|youtube.ts]] · [[Hoshino-Backend/utils/tiktok|tiktok.ts]] · [[Hoshino-Backend/utils/instagram|instagram.ts]] · [[Hoshino-Backend/utils/twitter|twitter.ts]] · [[Hoshino-Backend/utils/facebook|facebook.ts]]

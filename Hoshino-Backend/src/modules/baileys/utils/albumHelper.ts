@@ -1,4 +1,6 @@
 import { logger } from "@utils/logger"
+import { sniffMediaBuffer, transcodeForWhatsapp } from "@utils/media"
+import { assertSafeExternalUrl, fetchBoundedBuffer } from "@utils/networkGuard"
 import type { AnyMediaMessageContent, WAMessage, WASocket } from "baileys"
 
 export interface MediaAlbumItem {
@@ -143,9 +145,6 @@ export async function sendMediaAlbumFromUrls(
 	const results = await Promise.allSettled(
 		sliced.map(async (src): Promise<MediaAlbumItem | null> => {
 			try {
-				const { assertSafeExternalUrl, fetchBoundedBuffer } = await import(
-					"@utils/networkGuard"
-				)
 				const safeUrl = assertSafeExternalUrl(src.url)
 				const fetched = await fetchBoundedBuffer(safeUrl, {
 					timeoutMs: 20_000,
@@ -156,16 +155,50 @@ export async function sendMediaAlbumFromUrls(
 					},
 					validateExternalHost: false,
 				})
-				const resolvedKind: "image" | "video" = fetched.contentType?.startsWith(
-					"video/",
+				const sniffed = sniffMediaBuffer(
+					fetched.buffer,
+					fetched.contentType,
+					fetched.contentDisposition,
 				)
-					? "video"
-					: src.kind
+				if (
+					sniffed.kind === "invalid" ||
+					(sniffed.kind === "unknown" && src.kind !== "video")
+				) {
+					logger.warn(
+						"/modules/baileys/utils/albumHelper.ts",
+						`Skipping non-media album slide (${src.url}, detected=${sniffed.kind}, ct=${fetched.contentType || "unknown"})`,
+					)
+					return null
+				}
+
+				const resolvedKind: "image" | "video" =
+					sniffed.kind === "video" || sniffed.kind === "image"
+						? sniffed.kind
+						: src.kind
+
+				if (resolvedKind === "video") {
+					let videoBuffer = fetched.buffer
+					try {
+						videoBuffer = await transcodeForWhatsapp(fetched.buffer, false)
+					} catch (transcodeErr) {
+						logger.warn(
+							"/modules/baileys/utils/albumHelper.ts",
+							`Album video transcode skipped, using raw buffer: ${transcodeErr}`,
+						)
+					}
+					return {
+						kind: "video",
+						buffer: videoBuffer,
+						mimetype: "video/mp4",
+					}
+				}
 
 				return {
-					kind: resolvedKind,
+					kind: "image",
 					buffer: fetched.buffer,
-					mimetype: src.mimetype || fetched.contentType || undefined,
+					mimetype: sniffed.mimetype.startsWith("image/")
+						? sniffed.mimetype
+						: src.mimetype || "image/jpeg",
 				}
 			} catch (err) {
 				logger.warn(

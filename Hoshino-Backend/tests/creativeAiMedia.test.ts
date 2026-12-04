@@ -1,10 +1,14 @@
 import { describe, expect, test } from "bun:test"
+import type { WASocket } from "baileys"
 import { buildGeminiUserParts } from "../src/utils/ai"
 import {
+	deliverInstagramOrThreadsMedia,
+	inferMediaKindFromUrl,
 	isThreadsUrl,
 	isValidInstagramOrThreadsUrl,
 	pickYtdlpEntryUrl,
 } from "../src/utils/instagram"
+import { sniffMediaBuffer } from "../src/utils/media"
 import {
 	escapeXml,
 	renderBratSticker,
@@ -62,6 +66,102 @@ describe("TASK-014 Downloader, Gemini Multimodal & Creative Stickers", () => {
 			url: "https://cdn.example.com/prog3.mp4",
 			kind: "video",
 		})
+	})
+
+	test("inferMediaKindFromUrl and sniffMediaBuffer detect RapidCDN MP4 streams and reject HTML", async () => {
+		const header = Buffer.from(JSON.stringify({ typ: "JWT", alg: "HS256" })).toString("base64url")
+		const videoPayload = Buffer.from(
+			JSON.stringify({
+				url: "https://scontent.cdninstagram.com/o1/v/t2/f2/reel.mp4?dl=1",
+				filename: "snapsave-app_12345.mp4",
+			}),
+		).toString("base64url")
+		const imagePayload = Buffer.from(
+			JSON.stringify({
+				url: "https://scontent.cdninstagram.com/v/t51/photo.jpg",
+				filename: "snapsave-app_12345.jpg",
+			}),
+		).toString("base64url")
+
+		expect(
+			inferMediaKindFromUrl(`https://d.rapidcdn.app/v2?token=${header}.${videoPayload}.sig&dl=1`),
+		).toBe("video")
+		expect(
+			inferMediaKindFromUrl(`https://d.rapidcdn.app/v2?token=${header}.${imagePayload}.sig&dl=1`),
+		).toBe("image")
+
+		// MP4 served under application/octet-stream must sniff as video/mp4
+		const mp4Magic = Buffer.from([
+			0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d,
+			0x00, 0x00, 0x02, 0x00,
+		])
+		expect(
+			sniffMediaBuffer(
+				mp4Magic,
+				"application/octet-stream",
+				"attachment; filename=snapsave-app_123.mp4",
+			),
+		).toEqual({ kind: "video", mimetype: "video/mp4" })
+
+		// JPEG and AVIF still images must sniff as image
+		const jpegMagic = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10])
+		expect(sniffMediaBuffer(jpegMagic, "application/octet-stream")).toEqual({
+			kind: "image",
+			mimetype: "image/jpeg",
+		})
+		const avifMagic = Buffer.from([
+			0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66,
+		])
+		expect(sniffMediaBuffer(avifMagic, "application/octet-stream")).toEqual({
+			kind: "image",
+			mimetype: "image/avif",
+		})
+
+		// HTML error page disguised under HTTP 200 must be rejected
+		expect(
+			sniffMediaBuffer(
+				Buffer.from("<!DOCTYPE html><html><body>Blocked</body></html>"),
+				"text/html; charset=utf-8",
+			).kind,
+		).toBe("invalid")
+
+		// End-to-end delivery must dispatch MP4 bytes with { video } even if item.kind was mislabeled "image"
+		const sentPayloads: Array<Record<string, unknown>> = []
+		const originalFetch = globalThis.fetch
+		globalThis.fetch = (async () =>
+			new Response(mp4Magic, {
+				status: 200,
+				headers: {
+					"content-type": "application/octet-stream",
+					"content-disposition": "attachment; filename=reel.mp4",
+				},
+			})) as unknown as typeof fetch
+
+		try {
+			const mockSock = {
+				sendMessage: async (_jid: string, content: Record<string, unknown>) => {
+					sentPayloads.push(content)
+					return { key: { id: "sent-1" } }
+				},
+			} as unknown as WASocket
+
+			const delivered = await deliverInstagramOrThreadsMedia({
+				sock: mockSock,
+				jid: "628123456@s.whatsapp.net",
+				result: {
+					source: "threads",
+					url: "https://www.threads.net/@user/post/ABC",
+					items: [{ kind: "image", url: "https://cdn.example.com/opaque" }],
+				},
+			})
+			expect(delivered).toEqual({ deliveredCount: 1, mediaSummary: "video" })
+			expect(sentPayloads).toHaveLength(1)
+			expect(Buffer.isBuffer(sentPayloads[0]?.video)).toBe(true)
+			expect(sentPayloads[0]?.image).toBeUndefined()
+			expect(sentPayloads[0]?.mimetype).toBe("video/mp4")
+		} finally {
+			globalThis.fetch = originalFetch
+		}
 	})
 
 	test("buildGeminiUserParts includes valid inlineData attachments before prompt text", () => {

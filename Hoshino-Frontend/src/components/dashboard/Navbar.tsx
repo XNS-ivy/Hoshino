@@ -1,5 +1,5 @@
 import React from "react"
-import { BarChart3, Bot, Bug, Database, Plus, RefreshCw } from "lucide-react"
+import { BarChart3, Bot, Bug, Cookie, Database, Plus, RefreshCw } from "lucide-react"
 import { BackendStatus } from "./BackendStatus"
 
 interface NavbarProps {
@@ -8,10 +8,12 @@ interface NavbarProps {
 	onRefresh: () => void
 	onOpenCreateModal: () => void
 	onOpenDatabaseModal?: () => void
+	onOpenCookiesModal?: () => void
 	onOpenCrashlyticsModal?: () => void
 	onOpenAnalyticsModal?: () => void
 	openCrashCount?: number
 	realtimeUsers30m?: number
+	cookieCount?: number
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -20,10 +22,12 @@ export const Navbar: React.FC<NavbarProps> = ({
 	onRefresh,
 	onOpenCreateModal,
 	onOpenDatabaseModal,
+	onOpenCookiesModal,
 	onOpenCrashlyticsModal,
 	onOpenAnalyticsModal,
 	openCrashCount = 0,
 	realtimeUsers30m = 0,
+	cookieCount = 0,
 }) => {
 	return (
 		<header
@@ -148,6 +152,34 @@ export const Navbar: React.FC<NavbarProps> = ({
 					>
 						<Database size={15} color="#00f2fe" />
 						Database
+					</button>
+				)}
+
+				{onOpenCookiesModal && (
+					<button
+						type="button"
+						onClick={onOpenCookiesModal}
+						className="secondary-btn"
+						style={{ padding: "8px 14px", display: "flex", alignItems: "center", gap: "6px" }}
+						title="Manage yt-dlp Downloader Cookies (*-cookie.txt)"
+					>
+						<Cookie size={15} color="#f59e0b" />
+						Cookies
+						{cookieCount > 0 && (
+							<span
+								style={{
+									fontSize: "0.7rem",
+									fontWeight: 700,
+									padding: "1px 6px",
+									borderRadius: "999px",
+									background: "rgba(245, 158, 11, 0.18)",
+									border: "1px solid rgba(245, 158, 11, 0.45)",
+									color: "#fbbf24",
+								}}
+							>
+								{cookieCount}
+							</span>
+						)}
 					</button>
 				)}
 

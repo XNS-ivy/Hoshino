@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, backend, routes]
 aliases: [Routes MOC, API Endpoints MOC]
-updated: 2026-12-01
+updated: 2026-12-04
 ---
 
 # 🚪 Hoshino Backend - API Routes MOC
@@ -14,6 +14,7 @@ updated: 2026-12-01
 - [[Hoshino-Backend/routes/agents|Agents & Settings Routes (`agents.ts`)]] — `/api/agents` (sessions, owners, blacklists, autodeletes, global/group command toggles, groups, Sensei profiles, Eleph conversion, Blue Archive economy, general settings)
 - [[Hoshino-Backend/routes/messages|Messaging & WebSocket Routes (`messages.ts`)]] — `/api/agents/:id` (`/ws`, send message, chats, paginated messages, mark-read, decrypted media streaming, avatars)
 - [[Hoshino-Backend/routes/database|Database & Migration Routes (`database.ts`)]] — `/api/database` (stats, retention settings, logs inventory/flush, prune, `VACUUM FULL`, cross-agent data migration)
+- [[Hoshino-Backend/routes/cookies|Downloader Cookie Routes (`cookies.ts`)]] — `/api/cookies` (CRUD for `cookies/*-cookie.txt` files used dynamically by `yt-dlp`)
 - [[Hoshino-Backend/routes/crashlytics|Crashlytics Routes (`crashlytics.ts`)]] — `/api/crashlytics` (summary, issues filter/detail, crash report ingestion, status updates, cleanup, safe test trigger)
 - [[Hoshino-Backend/routes/analytics|Analytics Routes (`analytics.ts`)]] — `/api/analytics` (Measurement Protocol ingestion `/collect`, `/user-properties`, `/overview`, `/realtime`, `/events`, `/commands`, `/bluearchive`, `/users`, `/http`, `/export`, `/apps`, `/clear`)
 

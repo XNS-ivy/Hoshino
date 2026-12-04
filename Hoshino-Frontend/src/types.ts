@@ -722,4 +722,18 @@ export interface AnalyticsAppRecord {
 	updatedAt: string
 }
 
+export interface CookieSummary {
+	platform: string
+	fileName: string
+	sizeBytes: number
+	cookieCount: number
+	domains: string[]
+	updatedAt: string
+}
+
+export interface CookieDetail extends CookieSummary {
+	content: string
+}
+
+
 

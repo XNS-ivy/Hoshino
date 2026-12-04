@@ -565,8 +565,7 @@ class AnalyticsService {
 				}
 
 				for (const u of userAgg.values()) {
-					const sessionDelta =
-						u.sessionIds.size > 0 ? u.sessionIds.size : 0
+					const sessionDelta = u.sessionIds.size
 					await tx`
 						INSERT INTO public.analytics_users (
 							app_id, platform, user_id, display_name, last_agent_id,

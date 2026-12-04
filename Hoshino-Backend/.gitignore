@@ -36,6 +36,10 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # auth files
 auth/
 
+# downloader cookies (keep .gitkeep)
+cookies/*
+!cookies/.gitkeep
+
 # agent and store files
 store/
 

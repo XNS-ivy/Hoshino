@@ -1,7 +1,7 @@
 ---
 tags: [memory, frontend, services, api, fetch, client]
 aliases: [Frontend API, API Client]
-updated: 2026-12-01
+updated: 2026-12-04
 ---
 
 # `api.ts`
@@ -69,6 +69,13 @@ Typed Fetch API wrapper targeting the Hoshino Backend HTTP server (default port 
 - `performMessageAction(agentId: string, msgId: string, payload: MessageActionPayload): Promise<ChatMessage>` (`POST /api/agents/:id/messages/:msgId/action`)
 - `modifyAgentChat(agentId: string, jid: string, payload: ChatModifyPayload): Promise<ChatSummary>` (`PATCH /api/agents/:id/chats/:jid`)
 - `getMessageMediaUrl(agentId: string, msgId: string, jid?: string): string` (`/api/agents/:id/messages/:msgId/media?jid=...`)
+
+### Downloader Cookies CRUD Functions
+- `fetchCookies(): Promise<CookieSummary[]>` (`GET /api/cookies`)
+- `fetchCookieDetail(platform: string): Promise<CookieDetail>` (`GET /api/cookies/:platform`)
+- `createCookieFile(payload: { platform: string; content: string; overwrite?: boolean }): Promise<CookieDetail>` (`POST /api/cookies`)
+- `updateCookieFile(platform: string, payload: { content: string; newPlatform?: string }): Promise<CookieDetail>` (`PUT /api/cookies/:platform`)
+- `deleteCookieFile(platform: string): Promise<{ platform: string; fileName: string }>` (`DELETE /api/cookies/:platform`)
 
 ## Error Handling
 - Validates both HTTP `res.ok` status and backend JSON `{ success, data, message }` envelopes, throwing descriptive `Error` instances consumed by page/modal notifications.
