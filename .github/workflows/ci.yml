@@ -31,6 +31,8 @@ jobs:
           bun-version: latest
 
       - name: Install dependencies
+        env:
+          YOUTUBE_DL_SKIP_DOWNLOAD: "true"
         run: bun install
 
       - name: TypeScript typecheck
