@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, auth, baileys, postgres]
 aliases: [PostgresAuth, ImprovedAuth, usePostgresAuthState]
-updated: 2026-12-01
+updated: 2026-12-08
 ---
 
 # 🔐 Baileys Authentication State (`auth.ts`)
@@ -15,7 +15,7 @@ updated: 2026-12-01
 
 ## 🔗 Dependencies
 - **Internal**: [[Hoshino-Backend/utils/db|sql (`utils/db.ts`)]], [[Hoshino-Backend/utils/logger|logger]]
-- **External**: `node:fs`, `node:path`, `baileys` (`BufferJSON`, `initAuthCreds`, `AuthenticationCreds`, `AuthenticationState`, `SignalDataSet`, `SignalDataTypeMap`), `node-cache`
+- **External**: `node:fs`, `node:path`, `baileys` (`BufferJSON`, `initAuthCreds`, `proto`, `AuthenticationCreds`, `AuthenticationState`, `SignalDataSet`, `SignalDataTypeMap`), `node-cache`
 
 ---
 
@@ -29,23 +29,30 @@ updated: 2026-12-01
   - `saveCreds: () => Promise<void>` — Atomic write (`${safeFile}.tmp` -> `fs.renameSync`).
   - `keys: AuthenticationState["keys"]` — Sanitized `<type>-<id>.json` reads/writes cached in `NodeCache` and debounced via `setTimeout(..., 0)`.
 
-### `PostgresAuth`
-Multi-instance PostgreSQL Signal & Credentials manager scoped by `agentId`.
+### `PostgresAuth` & Helper Functions
+Multi-instance PostgreSQL Signal & Credentials manager scoped by `agentId` with durable writes and delete-tombstone protection.
+- **Pure Helpers**:
+  - `toSafeSignalKey(type, id)` — Normalizes `<type>-<id>` replacing `[:<>"/\\|?*] -> _`.
+  - `deserializeCredsPayload(raw)` — Restores `AuthenticationCreds` from JSON string or auto-parsed JSONB via `BufferJSON.reviver`.
+  - `reviveSignalKeyValue(type, rawVal)` — Revives `auth.keys` JSONB rows safely: keeps scalar `lid-mapping` values as `string` (handling unquoted scalar strings/numbers from `Bun.SQL`), hydrates `app-state-sync-key` objects with `proto.Message.AppStateSyncKeyData.fromObject()`, and restores `BufferJSON` byte buffers.
+  - `flushAllActivePostgresAuth()` — Flushes every active `PostgresAuth` write/cred queue across the process before exit.
 - **Internal Caches & Queues**:
   - `this.cache = new NodeCache({ stdTTL: 1800, checkperiod: 600, useClones: false, deleteOnExpire: true })` (30-minute Signal key cache).
-  - `private pendingWrites: Map<string, unknown | null>` — Coalesces bursts of key mutations and flushes after a 50ms debounce (`scheduleFlushKeys()` -> `flushKeysToDb()`).
+  - `private tombstoneKeys: Set<string>` — Tracks keys deleted via `keys.set(..., null)` so concurrent or pre-commit `keys.get()` calls cannot resurrect stale DB sessions.
+  - `private keyWriteQueue: Promise<void>` & `private credsSaveQueue: Promise<void>` — Serialize PostgreSQL key batches and credential saves in causal order.
+  - `private db: AuthSqlClient` — Injectable tagged-template + transactional query executor (`sql` + `sql.begin` by default) for deterministic unit testing.
 - **Methods**:
-  - `static async init(agentId: string): Promise<PostgresAuth>` — Queries `auth.credentials` for `agent_id`; parses `creds` with `BufferJSON.reviver` or initializes via `initAuthCreds()` and immediately calls `saveCreds()` on first boot. Logs & rethrows DB errors.
-  - `saveCreds = async (): Promise<void>` — Serializes `this.creds` with `BufferJSON.replacer` and upserts `auth.credentials` (`::jsonb`).
-  - `keys.get(type, ids)` — Sanitizes each key (`[:<>"/\\|?*] -> _`), returns L1 `NodeCache` hits first, and batch-queries missing keys via `WHERE agent_id = $1 AND key_id = ANY($2::text[])` in `auth.keys`, reviving and warming the cache.
-  - `keys.set(data)` — Updates/deletes entries in `NodeCache` immediately, queues `value` (or `null` tombstone) into `pendingWrites`, and schedules `flushKeysToDb()`.
-  - `private async flushKeysToDb(): Promise<void>` — Drains `pendingWrites` and executes `DELETE FROM auth.keys` (`value === null`) or `INSERT ... ON CONFLICT DO UPDATE` per key, isolating per-key DB failures via `logger.error`.
-  - `async clearSession(): Promise<void>` — Deletes all `auth.credentials` and `auth.keys` rows for `this.agentId` and calls `this.cache.flushAll()`.
+  - `static async init(agentId: string, db?: AuthSqlClient): Promise<PostgresAuth>` — Queries `auth.credentials` for `agent_id`, deserializes creds or initializes via `initAuthCreds()` (immediately calling `saveCreds()` on first boot), and registers the instance in `PostgresAuth.activeInstances`.
+  - `saveCreds = async (): Promise<void>` — Serializes `this.creds` through `credsSaveQueue` and upserts `auth.credentials` (`::jsonb`), guaranteeing newer state is never overwritten by slower earlier saves.
+  - `keys.get(type, ids)` — Returns L1 `NodeCache` hits first (skipping active `tombstoneKeys`), awaits `this.keyWriteQueue` on cache miss so concurrent writes settle before DB read, batch-queries remaining keys via `WHERE agent_id = $1 AND key_id = ANY($2::text[])`, skips any corrupt JSON rows individually instead of aborting the batch, and hydrates values via `reviveSignalKeyValue()`.
+  - `keys.set(data)` — Synchronously updates `NodeCache` and `tombstoneKeys`, then chains and **awaits** transactional persistence (`persistKeyBatch(deleteList, upserts)` using `db.begin`) before resolving, ensuring durable Signal ratchets/keys across restarts.
+  - `async flush(): Promise<void>` / `async close(): Promise<void>` — Drains queued key & cred writes; `close()` also clears caches and deregisters from `activeInstances`.
+  - `async clearSession(): Promise<void>` — Awaits queued writes, deletes `auth.credentials` and `auth.keys` rows for `this.agentId`, clears caches/tombstones, and deregisters the instance.
   - `get state(): AuthenticationState` — Returns `{ creds: this.creds, keys: this.keys }`.
 
-### `usePostgresAuthState(agentId: string)`
-- **Returns**: `Promise<{ state: AuthenticationState; saveCreds: () => Promise<void>; clearSession: () => Promise<void>; authInstance: PostgresAuth }>`
-- **Usage**: Called by [[Hoshino-Backend/modules/baileys/socket|SocketManager]] inside `startSock()` and `deleteAgent()`.
+### `usePostgresAuthState(agentId: string, db?: AuthSqlClient)`
+- **Returns**: `Promise<{ state: AuthenticationState; saveCreds: () => Promise<void>; clearSession: () => Promise<void>; flush: () => Promise<void>; close: () => Promise<void>; authInstance: PostgresAuth }>`
+- **Usage**: Called by [[Hoshino-Backend/modules/baileys/socket|SocketManager]] inside `startSockInternal()`, `stopSock()`, `shutdownAll()`, and `deleteAgent()`.
 
 ---
 

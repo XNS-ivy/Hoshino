@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, backend, baileys]
 aliases: [Baileys Module MOC, WhatsApp Engine MOC]
-updated: 2026-12-02
+updated: 2026-12-08
 ---
 
 # 🔌 Hoshino Backend - Baileys Module MOC
@@ -22,6 +22,7 @@ updated: 2026-12-02
   - [[Hoshino-Backend/modules/baileys/handlers/message.handler|message.handler.ts]]
 - **Utilities**: [[Hoshino-Backend/modules/baileys/utils/README|Baileys Utils MOC]] ([[Hoshino-Backend/modules/baileys/utils|Summary Hub]])
   - [[Hoshino-Backend/modules/baileys/utils/albumHelper|albumHelper.ts]]
+  - [[Hoshino-Backend/modules/baileys/utils/baileysLogger|baileysLogger.ts]]
   - [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper.ts]]
   - [[Hoshino-Backend/modules/baileys/utils/groupModeration|groupModeration.ts]]
   - [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages.ts]]

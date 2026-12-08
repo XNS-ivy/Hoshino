@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, backend, baileys, utils]
 aliases: [Baileys Utils MOC]
-updated: 2026-12-02
+updated: 2026-12-08
 ---
 
 # 🛠️ Baileys Helpers MOC
@@ -13,6 +13,7 @@ updated: 2026-12-02
 ## 📑 Helper Modules
 - [[Hoshino-Backend/modules/baileys/utils/afkHelper|Passive AFK Helper (`afkHelper.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/albumHelper|Album Helper (`albumHelper.ts`)]]
+- [[Hoshino-Backend/modules/baileys/utils/baileysLogger|Baileys Logger Bridge (`baileysLogger.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/chatConsoleHelper|Web Console Chat Helper (`chatConsoleHelper.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/groupHelper|Group Helper (`groupHelper.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/groupModeration|Group Auto-Moderation (`groupModeration.ts`)]]

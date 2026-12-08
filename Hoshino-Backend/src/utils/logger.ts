@@ -61,7 +61,7 @@ export function formatBytes(bytes: number): string {
 }
 
 const KNOWN_ERROR_CLASS_RE =
-	/\b(TypeError|RangeError|SyntaxError|ReferenceError|URIError|AbortError|TimeoutError|PostgresError|BoomError|SoundStickerConversionError|CommandTimeoutError|MediaConversionError|MediaDecryptionError)\b/
+	/\b(TypeError|RangeError|SyntaxError|ReferenceError|URIError|AbortError|TimeoutError|PostgresError|BoomError|SoundStickerConversionError|CommandTimeoutError|MediaConversionError|MediaDecryptionError|SignalSessionError|AppStateSyncError|MessageCounterError|SessionError|PreKeyError|UntrustedIdentityKeyError)\b/
 
 /**
  * Redacts API keys, bearer tokens, and secret query parameters from log and telemetry strings.
@@ -118,6 +118,22 @@ export function inferSemanticErrorName(
 
 	if (/ECONNREFUSED|ECONNRESET|ENOTFOUND|network|socket hang up/i.test(msg)) {
 		return "NetworkConnectionError"
+	}
+
+	if (
+		/MessageCounterError|Key used already|SessionError|PreKeyError|No matching sessions|Closing open session/i.test(
+			msg,
+		) ||
+		(src.includes("/modules/baileys/") &&
+			/failed to decrypt|Bad MAC|SenderKey|No session/i.test(msg))
+	) {
+		return "SignalSessionError"
+	}
+
+	if (
+		/Invalid patch mac|decodePatch|failed to decode patch|app.?state/i.test(msg)
+	) {
+		return "AppStateSyncError"
 	}
 
 	if (
@@ -769,18 +785,25 @@ export class Logger {
 			this.log("process/unhandledRejection", err, "error")
 		})
 
-		// Graceful shutdown — flush stream
-		const shutdown = () => {
-			this.log("process", "Shutting down — flushing log stream", "system")
-			if (this.logStream) {
-				this.logStream.end(() => process.exit(0))
-			} else {
-				process.exit(0)
-			}
-		}
+		// Note: SIGINT/SIGTERM orchestration lives in index.ts so sockets and PostgresAuth flush before exit
+	}
 
-		process.once("SIGINT", shutdown)
-		process.once("SIGTERM", shutdown)
+	/**
+	 * Flushes and closes the active file log stream gracefully on process exit.
+	 */
+	public async closeStream(): Promise<void> {
+		this.log("process", "Shutting down — flushing log stream", "system")
+		const stream = this.logStream
+		this.logStream = null
+		if (!stream) return
+
+		await new Promise<void>((resolve) => {
+			try {
+				stream.end(() => resolve())
+			} catch {
+				resolve()
+			}
+		})
 	}
 }
 

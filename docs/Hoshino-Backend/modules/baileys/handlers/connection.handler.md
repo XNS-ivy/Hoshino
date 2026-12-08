@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, handlers, connection]
-aliases: [ConnectionHandler, handleConnectionUpdate, requestPairingCode, syncAgentOwnerLids]
-updated: 2026-12-01
+aliases: [ConnectionHandler, handleConnectionUpdate, handleConnectionClose, requestPairingCode, syncAgentOwnerLids]
+updated: 2026-12-08
 ---
 
 # 🔌 Baileys Connection Handler (`connection.handler.ts`)
@@ -58,9 +58,9 @@ updated: 2026-12-01
 ### `handleQrUpdate(qr, ctx): Promise<void>` *(internal)*
 - **Logic**: Clears `consecutive405Attempts`, invokes `onVersionVerified?.(waVersion)`, sets `sessionInfo.qrCode = qr` and `status = "qr_code"`, upserts DB status, broadcasts `"qr_code"` WebSocket event, and tracks `agent_qr_generated`.
 
-### `handleConnectionClose(lastDisconnect, ctx): Promise<void>` *(internal)*
+### `handleConnectionClose(lastDisconnect, ctx): Promise<void>`
 - **Logic**:
-  1. Removes `safeAgentId` from `ctx.sessions`.
+  1. Checks `sessions.get(safeAgentId)`: if a newer socket instance already superseded `ctx.sock` (`activeSock && activeSock !== ctx.sock`), logs a warning and returns immediately so late stale close events never delete or tear down the live socket. Otherwise removes `safeAgentId` when `activeSock === ctx.sock`.
   2. If `isStopping.has(safeAgentId)`: clears stopping/attempt maps and returns without reconnecting (manual stop).
   3. Extracts `statusCode = (lastDisconnect?.error as Boom)?.output?.statusCode`.
   4. **HTTP 405 Handling**: Calls `onVersionMismatch?.()` and increments `consecutive405Attempts`. Once `>= 5` (`MAX_CONSECUTIVE_405_ATTEMPTS`), clears attempt maps, resets socket/qr/pairing fields, sets DB status `"disconnected"`, broadcasts `"status_change"`, logs an actionable protocol-mismatch error advising `bun update baileys`, and stops reconnecting. Any non-405 close clears `consecutive405Attempts`.

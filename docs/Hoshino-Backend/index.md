@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, entrypoint, elysia]
 aliases: [Server Entrypoint, src/index.ts]
-updated: 2026-12-04
+updated: 2026-12-08
 ---
 
 # 🚀 Server Entrypoint (`src/index.ts`)
@@ -73,4 +73,4 @@ sequenceDiagram
 - **`.onAfterResponse`**: Computes latency and emits `api_request` via [[Hoshino-Backend/services/analytics|analytics.track()]] with `{ method, route, statusCode }` and inferred `agentId`.
 - **`setCrashHook`**: Extracts `agentId` from both `Agent [id]` and leading `[agent_id]` prefixes.
 - **`.onError`**: Captures non-404 Elysia HTTP/validation errors into [[Hoshino-Backend/services/crashlytics|crashlytics.reportCrash()]] (`platform: "http"`).
-- **Graceful Shutdown (`SIGINT` / `SIGTERM`)**: Flushes pending batched analytics events via `analytics.flush()` before exiting.
+- **Graceful Shutdown (`SIGINT` / `SIGTERM`)**: Registers idempotent `process.once` handlers with a 5s unref'd failsafe timeout, stops `reminderScheduler` and `databaseMaintenance`, awaits [[Hoshino-Backend/modules/baileys/socket|socketManager.shutdownAll()]] (ending sockets cleanly and flushing `PostgresAuth`), flushes `analytics.flush()`, closes the log file stream via `logger.closeStream()`, and exits `0`.

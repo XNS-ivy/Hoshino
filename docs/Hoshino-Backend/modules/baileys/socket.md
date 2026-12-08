@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, socket, baileys]
 aliases: [SocketManager, socketManager, groupCache, messageStore]
-updated: 2026-12-04
+updated: 2026-12-08
 ---
 
 # 🌐 Baileys Socket Manager (`socket.ts`)
@@ -14,8 +14,8 @@ updated: 2026-12-04
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/repositories/agent.repository|agentRepository]], [[Hoshino-Backend/repositories/interactive.repository|interactiveRepository]], [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/services/wsManager|wsManager]], [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/modules/baileys/auth|auth]], [[Hoshino-Backend/modules/baileys/handlers/connection.handler|connection.handler]], [[Hoshino-Backend/modules/baileys/handlers/group.handler|group.handler]], [[Hoshino-Backend/modules/baileys/handlers/message.handler|message.handler]], [[Hoshino-Backend/modules/baileys/types|types]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper]], [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser]], [[Hoshino-Backend/modules/baileys/utils/socketAutomations|socketAutomations]], [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker]], [[Hoshino-Backend/modules/baileys/utils/waVersion|waVersion]]
-- **External**: `node:dns/promises`, `@cacheable/node-cache`, `baileys` (`makeWASocket`, `Browsers`, `CacheStore`, `downloadMediaMessage`, `isJidBroadcast`, `makeCacheableSignalKeyStore`), `pino`
+- **Internal**: [[Hoshino-Backend/repositories/agent.repository|agentRepository]], [[Hoshino-Backend/repositories/interactive.repository|interactiveRepository]], [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/services/wsManager|wsManager]], [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/modules/baileys/auth|auth]], [[Hoshino-Backend/modules/baileys/handlers/connection.handler|connection.handler]], [[Hoshino-Backend/modules/baileys/handlers/group.handler|group.handler]], [[Hoshino-Backend/modules/baileys/handlers/message.handler|message.handler]], [[Hoshino-Backend/modules/baileys/types|types]], [[Hoshino-Backend/modules/baileys/utils/baileysLogger|baileysLogger]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper]], [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser]], [[Hoshino-Backend/modules/baileys/utils/socketAutomations|socketAutomations]], [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker]], [[Hoshino-Backend/modules/baileys/utils/waVersion|waVersion]]
+- **External**: `node:dns/promises`, `@cacheable/node-cache`, `baileys` (`makeWASocket`, `Browsers`, `CacheStore`, `downloadMediaMessage`, `isJidBroadcast`, `makeCacheableSignalKeyStore`)
 
 ---
 
@@ -40,14 +40,14 @@ Installs Baileys field-134 sound sticker protobuf hooks via `installSoundSticker
 Replaces characters outside `[a-zA-Z0-9_-]` with `_` so DB keys and route IDs remain safe.
 
 ### `async startSock(agentName: string, agentPhoneNumber?: string): Promise<{ sock: WASocket; session: AgentSession }>`
-- **Purpose**: Boots or reuses an active `WASocket` instance for an agent.
+- **Purpose**: Boots or reuses an active `WASocket` instance with per-agent single-flight deduplication (`startingPromises`).
 - **Internal Logic**:
-  1. Ensures `initDatabase()` has completed, computes `safeAgentId`, clears `isStopping`, and returns existing session immediately if already active in `this.sessions`.
-  2. Loads `usePostgresAuthState(safeAgentId)` and resolves WA Web version via `resolveWaWebVersion()`.
+  1. Computes `safeAgentId`, clears `isStopping`, joins any in-flight `startingPromises.get(safeAgentId)`, or returns an already-active session from `this.sessions`.
+  2. Inside `startSockInternal()`, ensures `initDatabase()`, flushes/closes any lingering prior auth handle (`closeAuthState(safeAgentId)`), loads `usePostgresAuthState(safeAgentId)` (storing `{ flush, close }` in `this.authStates`), builds an agent-attributed `createBaileysLogger(safeAgentId)`, and resolves WA Web version via `resolveWaWebVersion()`.
   3. Initializes `AgentSession` with `status: "connecting"`, updates DB via `agentRepository.upsertAgentStatus()`, and broadcasts `"status_change"` WebSocket event.
-  4. Spawns `makeWASocket` with `Browsers.ubuntu("Chrome")`, `makeCacheableSignalKeyStore`, custom IPv4-friendly `dns.lookup` resolver (`resolveDNSHost`), `msgRetryCounterCache` (`maxMsgRetryCount: 5`), `connectTimeoutMs: 20_000`, `defaultQueryTimeoutMs: 60_000`, `keepAliveIntervalMs: 30_000`, `shouldIgnoreJid: isJidBroadcast`, `getMessage` backed by `resolveStoredProtoMessage()` (RAM `messageStore` + PostgreSQL `interactive_messages` fallback), and `cachedGroupMetadata` from `groupCache`.
+  4. Spawns `makeWASocket` with `Browsers.ubuntu("Chrome")`, agent-scoped `agentBaileysLogger` (warning/error visibility), `makeCacheableSignalKeyStore`, custom IPv4-friendly `dns.lookup` resolver (`resolveDNSHost`), `msgRetryCounterCache` (`maxMsgRetryCount: 5`), `connectTimeoutMs: 20_000`, `defaultQueryTimeoutMs: 60_000`, `keepAliveIntervalMs: 30_000`, `shouldIgnoreJid: isJidBroadcast`, `getMessage` backed by `resolveStoredProtoMessage()`, and `cachedGroupMetadata` from `groupCache`.
   5. If `!creds.registered && agentPhoneNumber`, schedules `requestPairingCode(...)` after `2000ms`.
-  6. Subscribes `sock.ev.process` to handle:
+  6. Subscribes `sock.ev.process`, isolating each event section via `runEventSection(safeAgentId, section, fn)` so failures inside one handler never halt subsequent events (such as `messages.upsert`):
      - `"creds.update"` -> `await saveCreds()`
      - `"connection.update"` -> `handleConnectionUpdate(...)` (passing `onReconnect`, `onVersionMismatch: invalidateWaVersionCache`, `onVersionVerified: persistVerifiedWaVersion`)
      - `"messages.upsert"` -> `handleMessagesUpsert(...)`
@@ -68,7 +68,10 @@ Replaces characters outside `[a-zA-Z0-9_-]` with `_` so DB keys and route IDs re
 - `getAllAgentSessions(): AgentSession[]`
 
 ### `async stopSock(agentName: string): Promise<void>`
-Marks `isStopping`, clears `reconnectAttempts` and `consecutive405Attempts`, ends `sock.end(undefined)`, resets `sessionInfo` (`status: "disconnected"`), updates PostgreSQL status, and broadcasts `"status_change"`.
+Marks `isStopping`, clears `reconnectAttempts` and `consecutive405Attempts`, ends `sock.end(undefined)`, awaits `closeAuthState(safeAgentId)` to flush queued keys/creds, resets `sessionInfo` (`status: "disconnected"`), updates PostgreSQL status, and broadcasts `"status_change"`.
+
+### `async shutdownAll(): Promise<void>`
+Called from `src/index.ts` on `SIGINT`/`SIGTERM`: adds every active/auth-tracked `safeAgentId` to `isStopping`, cleanly ends all sockets (`sock.end(undefined)`), awaits `closeAuthState()` on all tracked handles, and calls `flushAllActivePostgresAuth()` before exit.
 
 ### `async reconnectAgent(agentName: string, phoneNumber?: string): Promise<{ sock: WASocket; session: AgentSession }>`
 Calls `stopSock`, waits `500ms`, clears `isStopping`, and calls `startSock`.

@@ -8,7 +8,7 @@ updated: 2026-12-08
 **Source**: [index.ts](../../../../Hoshino-Backend/src/index.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 196
+- **Lines**: 217
 - **Symbols**: 3
 
 | Symbol | Kind | Lines | Summary / Signature |

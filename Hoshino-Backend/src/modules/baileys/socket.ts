@@ -20,8 +20,7 @@ import makeWASocket, {
 	type WAMessage,
 	type WASocket,
 } from "baileys"
-import P from "pino"
-import { usePostgresAuthState } from "./auth"
+import { flushAllActivePostgresAuth, usePostgresAuthState } from "./auth"
 import {
 	handleConnectionUpdate,
 	requestPairingCode,
@@ -32,6 +31,7 @@ import {
 } from "./handlers/group.handler"
 import { handleMessagesUpsert } from "./handlers/message.handler"
 import type { AgentSession } from "./types"
+import { createBaileysLogger } from "./utils/baileysLogger"
 import { normalizeIncomingMuteEndTime } from "./utils/chatConsoleHelper"
 import { resolveGroupSubject } from "./utils/groupHelper"
 import {
@@ -49,7 +49,7 @@ import {
 	type WAVersionTuple,
 } from "./utils/waVersion"
 
-const baileysLogger = P({ level: "silent" })
+const baileysLogger = createBaileysLogger("shared")
 const msgRetryCounterCache = new NodeCache() as CacheStore
 export const groupCache = new NodeCache({ stdTTL: 5 * 60, useClones: false })
 
@@ -83,6 +83,14 @@ export class SocketManager {
 	private isStopping: Set<string> = new Set()
 	private reconnectAttempts: Map<string, number> = new Map()
 	private consecutive405Attempts: Map<string, number> = new Map()
+	private startingPromises: Map<
+		string,
+		Promise<{ sock: WASocket; session: AgentSession }>
+	> = new Map()
+	private authStates: Map<
+		string,
+		{ flush: () => Promise<void>; close: () => Promise<void> }
+	> = new Map()
 
 	private constructor() {}
 
@@ -117,16 +125,50 @@ export class SocketManager {
 	}
 
 	/**
-	 * Starts a new socket instance for the specified agent.
+	 * Flushes and detaches any tracked PostgresAuth handle for the given agent.
+	 */
+	private async closeAuthState(safeAgentId: string): Promise<void> {
+		const authState = this.authStates.get(safeAgentId)
+		if (!authState) return
+		this.authStates.delete(safeAgentId)
+		await authState.close()
+	}
+
+	/**
+	 * Executes an individual ev.process section with error isolation so a single
+	 * failing handler never blocks subsequent events like incoming messages.
+	 */
+	private async runEventSection(
+		safeAgentId: string,
+		section: string,
+		fn: () => Promise<void>,
+	): Promise<void> {
+		try {
+			await fn()
+		} catch (error) {
+			logger.error(
+				"/modules/baileys/socket.ts",
+				`[${safeAgentId}] Unhandled error in ${section} handler: ${error}`,
+				error,
+			)
+		}
+	}
+
+	/**
+	 * Starts a new socket instance for the specified agent with per-agent
+	 * single-flight deduplication so concurrent starts never clash.
 	 */
 	async startSock(
 		agentName: string,
 		agentPhoneNumber?: string,
 	): Promise<{ sock: WASocket; session: AgentSession }> {
-		await this.initDatabase()
-
 		const safeAgentId = this.sanitizeAgentId(agentName)
 		this.isStopping.delete(safeAgentId)
+
+		const existingPromise = this.startingPromises.get(safeAgentId)
+		if (existingPromise) {
+			return await existingPromise
+		}
 
 		if (this.sessions.has(safeAgentId)) {
 			const existingSock = this.sessions.get(safeAgentId)
@@ -136,8 +178,42 @@ export class SocketManager {
 			}
 		}
 
-		const { state, saveCreds, clearSession } =
+		const startPromise = this.startSockInternal(
+			agentName,
+			safeAgentId,
+			agentPhoneNumber,
+		).finally(() => {
+			if (this.startingPromises.get(safeAgentId) === startPromise) {
+				this.startingPromises.delete(safeAgentId)
+			}
+		})
+
+		this.startingPromises.set(safeAgentId, startPromise)
+		return await startPromise
+	}
+
+	private async startSockInternal(
+		agentName: string,
+		safeAgentId: string,
+		agentPhoneNumber?: string,
+	): Promise<{ sock: WASocket; session: AgentSession }> {
+		await this.initDatabase()
+
+		if (this.sessions.has(safeAgentId)) {
+			const existingSock = this.sessions.get(safeAgentId)
+			const existingSession = this.sessionStates.get(safeAgentId)
+			if (existingSock && existingSession) {
+				return { sock: existingSock, session: existingSession }
+			}
+		}
+
+		// Ensure any previous socket auth writes flush before loading persisted state
+		await this.closeAuthState(safeAgentId)
+
+		const { state, saveCreds, clearSession, flush, close } =
 			await usePostgresAuthState(safeAgentId)
+		this.authStates.set(safeAgentId, { flush, close })
+		const agentBaileysLogger = createBaileysLogger(safeAgentId)
 		const version = await this.getBaileysVersion()
 
 		const sessionInfo: AgentSession = {
@@ -162,10 +238,10 @@ export class SocketManager {
 
 		const sock = makeWASocket({
 			version,
-			logger: baileysLogger,
+			logger: agentBaileysLogger,
 			auth: {
 				creds: state.creds,
-				keys: makeCacheableSignalKeyStore(state.keys, baileysLogger),
+				keys: makeCacheableSignalKeyStore(state.keys, agentBaileysLogger),
 			},
 			browser: Browsers.ubuntu("Chrome"),
 			markOnlineOnConnect: false,
@@ -216,168 +292,197 @@ export class SocketManager {
 			}, 2000)
 		}
 
-		// Event dispatching via ev.process
+		// Event dispatching via ev.process (each section isolated so failures stay contained)
 		sock.ev.process(async (events) => {
 			if (events["creds.update"]) {
-				await saveCreds()
+				await this.runEventSection(safeAgentId, "creds.update", saveCreds)
 			}
 
 			if (events["connection.update"]) {
-				await handleConnectionUpdate(events["connection.update"], {
-					sock,
-					safeAgentId,
-					agentName,
-					agentPhoneNumber,
-					sessionInfo,
-					sessions: this.sessions,
-					isStopping: this.isStopping,
-					reconnectAttempts: this.reconnectAttempts,
-					consecutive405Attempts: this.consecutive405Attempts,
-					waVersion: version,
-					clearSession,
-					onReconnect: async () => {
-						await this.startSock(agentName, agentPhoneNumber)
-					},
-					onVersionMismatch: () => {
-						invalidateWaVersionCache()
-					},
-					onVersionVerified: (verifiedVersion) => {
-						void persistVerifiedWaVersion(verifiedVersion)
-					},
-				})
+				const connectionUpdate = events["connection.update"]
+				await this.runEventSection(safeAgentId, "connection.update", () =>
+					handleConnectionUpdate(connectionUpdate, {
+						sock,
+						safeAgentId,
+						agentName,
+						agentPhoneNumber,
+						sessionInfo,
+						sessions: this.sessions,
+						isStopping: this.isStopping,
+						reconnectAttempts: this.reconnectAttempts,
+						consecutive405Attempts: this.consecutive405Attempts,
+						waVersion: version,
+						clearSession,
+						onReconnect: async () => {
+							await this.startSock(agentName, agentPhoneNumber)
+						},
+						onVersionMismatch: () => {
+							invalidateWaVersionCache()
+						},
+						onVersionVerified: (verifiedVersion) => {
+							void persistVerifiedWaVersion(verifiedVersion)
+						},
+					}),
+				)
 			}
 
 			if (events["messages.upsert"]) {
-				await handleMessagesUpsert(events["messages.upsert"], {
-					sock,
-					safeAgentId,
-					groupCache,
-					messageStore,
-					baileysLogger,
-				})
-			}
-
-			if (events["messages.update"]) {
-				await handleMessagesUpdateEvents(events["messages.update"], {
-					agentId: safeAgentId,
-					sock,
-					messageStore,
-				})
-			}
-
-			if (events["groups.update"]) {
-				await handleGroupsUpdate(events["groups.update"], sock, groupCache)
-			}
-
-			if (events["group-participants.update"]) {
-				await handleGroupParticipantsUpdate(
-					events["group-participants.update"],
-					{
+				const upsertEvent = events["messages.upsert"]
+				await this.runEventSection(safeAgentId, "messages.upsert", () =>
+					handleMessagesUpsert(upsertEvent, {
 						sock,
 						safeAgentId,
 						groupCache,
-					},
+						messageStore,
+						baileysLogger: agentBaileysLogger,
+					}),
+				)
+			}
+
+			if (events["messages.update"]) {
+				const updates = events["messages.update"]
+				await this.runEventSection(safeAgentId, "messages.update", () =>
+					handleMessagesUpdateEvents(updates, {
+						agentId: safeAgentId,
+						sock,
+						messageStore,
+					}),
+				)
+			}
+
+			if (events["groups.update"]) {
+				const groupsUpdate = events["groups.update"]
+				await this.runEventSection(safeAgentId, "groups.update", () =>
+					handleGroupsUpdate(groupsUpdate, sock, groupCache),
+				)
+			}
+
+			if (events["group-participants.update"]) {
+				const participantUpdate = events["group-participants.update"]
+				await this.runEventSection(
+					safeAgentId,
+					"group-participants.update",
+					() =>
+						handleGroupParticipantsUpdate(participantUpdate, {
+							sock,
+							safeAgentId,
+							groupCache,
+						}),
 				)
 			}
 
 			if (events["messages.reaction"]) {
-				for (const item of events["messages.reaction"]) {
-					const targetMsgId = item.key.id
-					if (!targetMsgId) continue
-					const reactor =
-						item.reaction.key?.participant ||
-						(item.reaction.key?.fromMe ? sock.user?.id : undefined) ||
-						item.key.participant ||
-						item.key.remoteJid ||
-						"unknown"
-					const updated = await messageRepository.recordReactionOnMessage(
-						safeAgentId,
-						targetMsgId,
-						reactor,
-						item.reaction.text || "",
-					)
-					if (updated) {
-						wsManager.broadcast({
-							type: "message_update",
-							agentId: safeAgentId,
-							payload: updated,
-						})
-					}
-				}
+				const reactions = events["messages.reaction"]
+				await this.runEventSection(
+					safeAgentId,
+					"messages.reaction",
+					async () => {
+						for (const item of reactions) {
+							const targetMsgId = item.key.id
+							if (!targetMsgId) continue
+							const reactor =
+								item.reaction.key?.participant ||
+								(item.reaction.key?.fromMe ? sock.user?.id : undefined) ||
+								item.key.participant ||
+								item.key.remoteJid ||
+								"unknown"
+							const updated = await messageRepository.recordReactionOnMessage(
+								safeAgentId,
+								targetMsgId,
+								reactor,
+								item.reaction.text || "",
+							)
+							if (updated) {
+								wsManager.broadcast({
+									type: "message_update",
+									agentId: safeAgentId,
+									payload: updated,
+								})
+							}
+						}
+					},
+				)
 			}
 
 			if (events["messages.delete"] && "keys" in events["messages.delete"]) {
-				for (const delKey of events["messages.delete"].keys) {
-					if (!delKey.id) continue
-					const updated = await messageRepository.patchMessageContent(
-						safeAgentId,
-						delKey.id,
-						(current) => ({
-							content: {
-								...current.content,
-								deleted: true,
-								text: "This message was deleted",
-							},
-						}),
-					)
-					if (updated) {
-						wsManager.broadcast({
-							type: "message_update",
-							agentId: safeAgentId,
-							payload: updated,
-						})
+				const deletedKeys = events["messages.delete"].keys
+				await this.runEventSection(safeAgentId, "messages.delete", async () => {
+					for (const delKey of deletedKeys) {
+						if (!delKey.id) continue
+						const updated = await messageRepository.patchMessageContent(
+							safeAgentId,
+							delKey.id,
+							(current) => ({
+								content: {
+									...current.content,
+									deleted: true,
+									text: "This message was deleted",
+								},
+							}),
+						)
+						if (updated) {
+							wsManager.broadcast({
+								type: "message_update",
+								agentId: safeAgentId,
+								payload: updated,
+							})
+						}
 					}
-				}
+				})
 			}
 
 			if (events["chats.update"]) {
-				for (const chatPatch of events["chats.update"]) {
-					if (!chatPatch.id) continue
-					const updatedChat = await messageRepository.updateChatState(
-						safeAgentId,
-						chatPatch.id,
-						{
-							...(chatPatch.archived !== undefined &&
-							chatPatch.archived !== null
-								? { isArchived: Boolean(chatPatch.archived) }
-								: {}),
-							...(chatPatch.pinned !== undefined
-								? { isPinned: Boolean(chatPatch.pinned) }
-								: {}),
-							...(chatPatch.muteEndTime !== undefined
-								? {
-										muteUntil: normalizeIncomingMuteEndTime(
-											chatPatch.muteEndTime !== null
-												? Number(chatPatch.muteEndTime)
-												: null,
-										),
-									}
-								: {}),
-							...(typeof chatPatch.unreadCount === "number"
-								? {
-										unreadCount:
-											chatPatch.unreadCount < 0
-												? 1
-												: chatPatch.unreadCount,
-									}
-								: {}),
-						},
-					)
-					if (updatedChat) {
-						wsManager.broadcast({
-							type: "chat_update",
-							agentId: safeAgentId,
-							payload: updatedChat,
-						})
+				const chatUpdates = events["chats.update"]
+				await this.runEventSection(safeAgentId, "chats.update", async () => {
+					for (const chatPatch of chatUpdates) {
+						if (!chatPatch.id) continue
+						const updatedChat = await messageRepository.updateChatState(
+							safeAgentId,
+							chatPatch.id,
+							{
+								...(chatPatch.archived !== undefined &&
+								chatPatch.archived !== null
+									? { isArchived: Boolean(chatPatch.archived) }
+									: {}),
+								...(chatPatch.pinned !== undefined
+									? { isPinned: Boolean(chatPatch.pinned) }
+									: {}),
+								...(chatPatch.muteEndTime !== undefined
+									? {
+											muteUntil: normalizeIncomingMuteEndTime(
+												chatPatch.muteEndTime !== null
+													? Number(chatPatch.muteEndTime)
+													: null,
+											),
+										}
+									: {}),
+								...(typeof chatPatch.unreadCount === "number"
+									? {
+											unreadCount:
+												chatPatch.unreadCount < 0 ? 1 : chatPatch.unreadCount,
+										}
+									: {}),
+							},
+						)
+						if (updatedChat) {
+							wsManager.broadcast({
+								type: "chat_update",
+								agentId: safeAgentId,
+								payload: updatedChat,
+							})
+						}
 					}
-				}
+				})
 			}
 
 			if (events.call) {
-				await handleIncomingCalls(events.call, {
-					agentId: safeAgentId,
-					sock,
-				})
+				const calls = events.call
+				await this.runEventSection(safeAgentId, "call", () =>
+					handleIncomingCalls(calls, {
+						agentId: safeAgentId,
+						sock,
+					}),
+				)
 			}
 		})
 
@@ -484,6 +589,8 @@ export class SocketManager {
 			}
 		}
 
+		await this.closeAuthState(safeAgentId)
+
 		if (sessionInfo) {
 			sessionInfo.status = "disconnected"
 			sessionInfo.socket = undefined
@@ -523,6 +630,35 @@ export class SocketManager {
 		this.isStopping.delete(safeAgentId)
 
 		return await this.startSock(agentName, phoneNumber)
+	}
+
+	/**
+	 * Gracefully stops all active sockets and flushes every PostgresAuth session
+	 * prior to process exit so Signal ratchets and creds remain durable in DB.
+	 */
+	async shutdownAll(): Promise<void> {
+		const agentIds = new Set<string>([
+			...this.sessions.keys(),
+			...this.authStates.keys(),
+		])
+
+		for (const safeAgentId of agentIds) {
+			this.isStopping.add(safeAgentId)
+		}
+
+		for (const [safeAgentId, sock] of this.sessions.entries()) {
+			try {
+				sock.end(undefined)
+			} catch {
+				/* ignore */
+			}
+			this.sessions.delete(safeAgentId)
+		}
+
+		await Promise.allSettled(
+			Array.from(this.authStates.keys()).map((id) => this.closeAuthState(id)),
+		)
+		await flushAllActivePostgresAuth()
 	}
 
 	/**

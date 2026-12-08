@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, handlers, message]
 aliases: [MessageHandler, handleMessagesUpsert]
-updated: 2026-12-02
+updated: 2026-12-08
 ---
 
 # 💬 Baileys Message Handler (`message.handler.ts`)
@@ -14,8 +14,8 @@ updated: 2026-12-02
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/analytics|analytics]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/services/wsManager|wsManager]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper]], [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser]], [[Hoshino-Backend/modules/baileys/utils/socketAutomations|socketAutomations]]
-- **External**: `baileys` (`MessageUpsertType`, `proto`, `WAMessage`, `WASocket`), `@cacheable/node-cache` (`NodeCache`), `pino` (`Logger`)
+- **Internal**: [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/analytics|analytics]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/services/wsManager|wsManager]], [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper]], [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser]], [[Hoshino-Backend/modules/baileys/utils/socketAutomations|socketAutomations]]
+- **External**: `baileys` (`MessageUpsertType`, `WAMessage`, `WAMessageStubType`, `WASocket`), `@cacheable/node-cache` (`NodeCache`), `pino` (`Logger`)
 
 ---
 
@@ -37,9 +37,9 @@ export interface MessageHandlerContext {
 ## 🔧 Functions
 
 ### `handleMessagesUpsert(upsert: { messages: WAMessage[]; type: MessageUpsertType }, ctx: MessageHandlerContext): Promise<void>`
-- **Purpose**: Processes incoming and outgoing WhatsApp messages sequentially per upsert batch.
+- **Purpose**: Processes incoming and outgoing WhatsApp messages sequentially per upsert batch with per-message error isolation.
 - **Step-by-Step Pipeline**:
-  1. **Guards & Status Broadcast Automation**: Skips batch if `!messages?.length`; skips individual message if `!msg.key.id`, `!msg.message`, or `!msg.key.remoteJid`. Processes `status@broadcast` Stories via `handleIncomingStatusBroadcast()` (auto-view / emoji react) without inserting Story rows into `public.messages`.
+  1. **Guards, CIPHERTEXT Logging & Status Broadcast**: Wraps each message inside `try/catch` (logging failures via `logger.error` without aborting later messages in the batch). Logs undecryptable `WAMessageStubType.CIPHERTEXT` stubs or unexpected missing-payload messages via `logger.warn` (`key.id`, `remoteJid`, `participant`, `messageStubParameters`) before skipping; skips empty payloads or missing `remoteJid`. Processes `status@broadcast` Stories via `handleIncomingStatusBroadcast()` (auto-view / emoji react) without inserting Story rows into `public.messages`.
   2. **Media/Quote, Protocol & Reaction Deduplication**: Skips noisy timeline inserts for `encEventResponseMessage` and `protocolMessage` (`REVOKE` / `MESSAGE_EDIT`); attaches incoming `reactionMessage` directly onto the target row via `messageRepository.recordReactionOnMessage()` and broadcasts `"message_update"`. Otherwise stores full `msg` (`WAMessage`) in `messageStore.set("${jid}:${msg.key.id}", msg)`, persists incoming Poll/Event creation payloads via `cacheAndPersistInteractiveMessage()`, and intercepts `pollUpdateMessage` (`handleIncomingPollVote()`).
   3. **Message & Quote Parsing**: Invokes `parseIncomingMessage(msg.message)` and `extractQuotedContext(msg.message)` (attached onto `contentData.quoted` if present).
   4. **Group Resolution**: Calls `resolveGroupSubject(jid, sock, groupCache)` so group chats store their current subject name.
