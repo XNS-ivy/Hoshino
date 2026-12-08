@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, utils, interactive, poll, event, pin]
 aliases: [InteractiveMessages, interactiveMessages.ts, handleIncomingPollVote, handleMessagesUpdateEvents]
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # 🗳️ Baileys Interactive Messages Utility (`interactiveMessages.ts`)
@@ -24,7 +24,8 @@ updated: 2026-12-02
 - **`ExtractedInteractiveMeta`**: `{ kind: InteractiveKind; title: string; normalizedProto: proto.IMessage }`
 - **`extractInteractiveMeta(rawMessage)`**: Unwraps `normalizeMessageContent` while preserving outer `messageContextInfo.messageSecret` for Poll (`pollCreationMessage*`) and Event (`eventMessage`) envelopes.
 - **`cacheAndPersistInteractiveMessage(agentId, sock, fullMsg)`**: Resolves canonical creator JID (`lidMapping.getPNForLID`) and persists `InteractiveRecord` via [[Hoshino-Backend/repositories/interactive.repository|interactiveRepository]].
-- **`resolveStoredProtoMessage(agentId, jid, msgId, messageStore)`**: Resolves Poll/Event `proto.IMessage` (with `messageSecret`) from RAM `messageStore` first, falling back cleanly to PostgreSQL `public.interactive_messages` and rehydrating memory cache after restarts.
+- **`ResolveStoredMessageOptions`**: `{ requireFromMe?: boolean; ownJids?: ReadonlyArray<string | null | undefined> }` filtering out received third-party payloads on Baileys retry-receipt lookups (`GHSA-mchp-4q3r-rw7m`).
+- **`resolveStoredProtoMessage(agentId, jid, msgId, messageStore, options?)`**: Resolves Poll/Event `proto.IMessage` (with `messageSecret`) from RAM `messageStore` first (verifying `key.fromMe === true` when `options.requireFromMe` is set), falling back cleanly to PostgreSQL `public.interactive_messages` (validating `creatorJid` against `ownJids` when `requireFromMe` is set) and rehydrating memory cache after restarts.
 - **`handleIncomingPollVote(agentId, sock, msg, messageStore)`**: Decrypts `msg.message.pollUpdateMessage` payloads arriving via `messages.upsert` across PN/LID creator & voter candidates (`resolveLidAndPnCandidates`), persists decrypted votes, updates `messageStore`, and records `poll_vote_received` analytics.
 - **`PIN_DURATION_MAP`**: Shared pin duration lookup mapping `"24h"`, `"7d"`, `"30d"` presets to PinInChat seconds (`86400`, `604800`, `2592000`), reused by [[Hoshino-Backend/routes/messages|messages.ts]] and pin commands.
 - **`handleMessagesUpdateEvents(updates, ctx)`**: Processes `messages.update` batches for `pollUpdates`, `eventResponses` (recording `event_rsvp_received` analytics), `WAMessageStubType.REVOKE` deletions, and `editedMessage` PostgreSQL/RAM sync + WebSocket `"message_update"` broadcasts.

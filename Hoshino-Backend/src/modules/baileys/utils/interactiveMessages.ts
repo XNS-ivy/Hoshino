@@ -168,14 +168,21 @@ export async function cacheAndPersistInteractiveMessage(
 	})
 }
 
+export interface ResolveStoredMessageOptions {
+	requireFromMe?: boolean
+	ownJids?: ReadonlyArray<string | null | undefined>
+}
+
 /**
  * Resolves a stored proto.IMessage from memory store first, falling back to PostgreSQL interactive_messages.
+ * When `requireFromMe` is true (e.g. Baileys retry-receipt handling), incoming third-party messages are filtered out.
  */
 export async function resolveStoredProtoMessage(
 	agentId: string,
 	jid: string | null | undefined,
 	msgId: string | null | undefined,
 	messageStore: Map<string, WAMessage>,
+	options?: ResolveStoredMessageOptions,
 ): Promise<proto.IMessage | undefined> {
 	if (!jid || !msgId) return undefined
 	const cacheKey = `${jid}:${msgId}`
@@ -183,6 +190,9 @@ export async function resolveStoredProtoMessage(
 		| (WAMessage & Partial<proto.IMessage>)
 		| undefined
 	if (cached) {
+		if (options?.requireFromMe && cached.key?.fromMe !== true) {
+			return undefined
+		}
 		return (cached.message || cached) as proto.IMessage
 	}
 
@@ -192,6 +202,23 @@ export async function resolveStoredProtoMessage(
 		msgId,
 	)
 	if (dbRecord) {
+		if (options?.requireFromMe) {
+			const normalizedCreator = dbRecord.creatorJid
+				? jidNormalizedUser(dbRecord.creatorJid)
+				: ""
+			const allowedOwners = new Set(
+				(options.ownJids ?? [])
+					.filter((v): v is string => Boolean(v))
+					.map((v) => jidNormalizedUser(v)),
+			)
+			if (
+				allowedOwners.size > 0 &&
+				(!normalizedCreator || !allowedOwners.has(normalizedCreator))
+			) {
+				return undefined
+			}
+		}
+
 		const synthetic: WAMessage = {
 			key: {
 				remoteJid: jid,

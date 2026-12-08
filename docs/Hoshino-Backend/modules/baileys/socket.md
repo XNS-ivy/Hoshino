@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, socket, baileys]
 aliases: [SocketManager, socketManager, groupCache, messageStore]
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # 🌐 Baileys Socket Manager (`socket.ts`)
@@ -14,7 +14,7 @@ updated: 2026-12-08
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/repositories/agent.repository|agentRepository]], [[Hoshino-Backend/repositories/interactive.repository|interactiveRepository]], [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/services/wsManager|wsManager]], [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/modules/baileys/auth|auth]], [[Hoshino-Backend/modules/baileys/handlers/connection.handler|connection.handler]], [[Hoshino-Backend/modules/baileys/handlers/group.handler|group.handler]], [[Hoshino-Backend/modules/baileys/handlers/message.handler|message.handler]], [[Hoshino-Backend/modules/baileys/types|types]], [[Hoshino-Backend/modules/baileys/utils/baileysLogger|baileysLogger]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper]], [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser]], [[Hoshino-Backend/modules/baileys/utils/socketAutomations|socketAutomations]], [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker]], [[Hoshino-Backend/modules/baileys/utils/waVersion|waVersion]]
+- **Internal**: [[Hoshino-Backend/repositories/agent.repository|agentRepository]], [[Hoshino-Backend/repositories/interactive.repository|interactiveRepository]], [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/services/wsManager|wsManager]], [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/modules/baileys/auth|auth]], [[Hoshino-Backend/modules/baileys/handlers/connection.handler|connection.handler]], [[Hoshino-Backend/modules/baileys/handlers/group.handler|group.handler]], [[Hoshino-Backend/modules/baileys/handlers/message.handler|message.handler]], [[Hoshino-Backend/modules/baileys/types|types]], [[Hoshino-Backend/modules/baileys/utils/baileysLogger|baileysLogger]], [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper]], [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages]], [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser]], [[Hoshino-Backend/modules/baileys/utils/offlineBatchDrain|offlineBatchDrain]], [[Hoshino-Backend/modules/baileys/utils/socketAutomations|socketAutomations]], [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker]], [[Hoshino-Backend/modules/baileys/utils/waVersion|waVersion]]
 - **External**: `node:dns/promises`, `@cacheable/node-cache`, `baileys` (`makeWASocket`, `Browsers`, `CacheStore`, `downloadMediaMessage`, `isJidBroadcast`, `makeCacheableSignalKeyStore`)
 
 ---
@@ -45,9 +45,10 @@ Replaces characters outside `[a-zA-Z0-9_-]` with `_` so DB keys and route IDs re
   1. Computes `safeAgentId`, clears `isStopping`, joins any in-flight `startingPromises.get(safeAgentId)`, or returns an already-active session from `this.sessions`.
   2. Inside `startSockInternal()`, ensures `initDatabase()`, flushes/closes any lingering prior auth handle (`closeAuthState(safeAgentId)`), loads `usePostgresAuthState(safeAgentId)` (storing `{ flush, close }` in `this.authStates`), builds an agent-attributed `createBaileysLogger(safeAgentId)`, and resolves WA Web version via `resolveWaWebVersion()`.
   3. Initializes `AgentSession` with `status: "connecting"`, updates DB via `agentRepository.upsertAgentStatus()`, and broadcasts `"status_change"` WebSocket event.
-  4. Spawns `makeWASocket` with `Browsers.ubuntu("Chrome")`, agent-scoped `agentBaileysLogger` (warning/error visibility), `makeCacheableSignalKeyStore`, custom IPv4-friendly `dns.lookup` resolver (`resolveDNSHost`), `msgRetryCounterCache` (`maxMsgRetryCount: 5`), `connectTimeoutMs: 20_000`, `defaultQueryTimeoutMs: 60_000`, `keepAliveIntervalMs: 30_000`, `shouldIgnoreJid: isJidBroadcast`, `getMessage` backed by `resolveStoredProtoMessage()`, and `cachedGroupMetadata` from `groupCache`.
-  5. If `!creds.registered && agentPhoneNumber`, schedules `requestPairingCode(...)` after `2000ms`.
-  6. Subscribes `sock.ev.process`, isolating each event section via `runEventSection(safeAgentId, section, fn)` so failures inside one handler never halt subsequent events (such as `messages.upsert`):
+  4. Spawns `makeWASocket` with `Browsers.ubuntu("Chrome")`, agent-scoped `agentBaileysLogger` (warning/error visibility), `makeCacheableSignalKeyStore`, custom IPv4-friendly `dns.lookup` resolver (`resolveDNSHost`), `msgRetryCounterCache` (`maxMsgRetryCount: 5`), `connectTimeoutMs: 20_000`, `defaultQueryTimeoutMs: 60_000`, `keepAliveIntervalMs: 30_000`, `shouldIgnoreJid: isJidBroadcast`, `getMessage` backed by `resolveStoredProtoMessage()` (enforcing `requireFromMe: true` + `ownJids` when `key.fromMe !== false` for Baileys `7.0.2` retry safety), and `cachedGroupMetadata` from `groupCache`.
+  5. Attaches `attachOfflineBatchDrainer(sock, safeAgentId)` so multi-batch offline queues (`> 100` stanzas) drain sequentially until `CB:ib,,offline` completes.
+  6. If `!creds.registered && agentPhoneNumber`, schedules `requestPairingCode(...)` after `2000ms`.
+  7. Subscribes `sock.ev.process`, isolating each event section via `runEventSection(safeAgentId, section, fn)` so failures inside one handler never halt subsequent events (such as `messages.upsert`):
      - `"creds.update"` -> `await saveCreds()`
      - `"connection.update"` -> `handleConnectionUpdate(...)` (passing `onReconnect`, `onVersionMismatch: invalidateWaVersionCache`, `onVersionVerified: persistVerifiedWaVersion`)
      - `"messages.upsert"` -> `handleMessagesUpsert(...)`
@@ -86,4 +87,4 @@ Stops socket, waits `300ms`, wipes `auth.credentials`/`auth.keys` via `clearSess
 Looks up `rawMsg` via `findStoredMessage(msgId, jid)`, downloads/decrypts buffer via `downloadMediaMessage` (with `reuploadRequest` fallback), infers `mimetype` (`stickerMessage`, `imageMessage`, `videoMessage`, `audioMessage`, `documentMessage`, defaulting to `"image/webp"`), and returns `null` if missing or decryption throws.
 
 ### `async getProfilePictureUrl(agentName: string, jid: string): Promise<string | null>`
-Calls `sock.profilePictureUrl(jid, "preview")`, catching privacy/not-found exceptions cleanly and returning `null`.
+Calls `sock.profilePictureUrl(jid, "preview", 8_000)` with a bounded 8s timeout (avoiding 60s `defaultQueryTimeoutMs` hangs), catching privacy/not-found exceptions cleanly and returning `null`.
