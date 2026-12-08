@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, tasks, solved]
 aliases: [Solved Tasks MOC]
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # ✅ Solved Tasks — Awaiting User Verification (`docs/tasks/solved/`)
@@ -35,3 +35,8 @@ updated: 2026-12-08
 - [[tasks/solved/TASK-022-urgent-fix-postgres-malformed-array-group-settings|TASK-022 (P0 Urgent) — Fix `PostgresError: malformed array literal: ""` in `updateGroupSettings()`]] (`2026-12-08`)
 - [[tasks/solved/TASK-023-urgent-fix-downloader-enoent-and-command-timeouts|TASK-023 (P1 Urgent) — Fix YouTube MP3 `ENOENT` & 60s `CommandTimeoutError` in Downloaders / `tomp4`]] (`2026-12-08`)
 - [[tasks/solved/TASK-024-crashlytics-viewonce-and-stale-ai-triage|TASK-024 (P2) — Harden `viewonce.ts` Missing Media Handling & Triage Stale AI Crashlytics Issues]] (`2026-12-08`)
+- [[tasks/solved/TASK-025-align-webui-page2-with-page1|TASK-025 — Align `webui.figcraft` Page 2 Core Pages With Page 1 Design System]] (`2026-12-08`)
+- [[tasks/solved/TASK-026-align-webui-page3-with-page1|TASK-026 — Align `webui.figcraft` Page 3 Analytics Page With Page 1 Design System]] (`2026-12-08`)
+- [[tasks/solved/TASK-027-complete-page3-analytics-tabs-and-mobile|TASK-027 — Complete All Page 3 Analytics Tab Screens & Mobile Views (20 Screens)]] (`2026-12-08`)
+- [[tasks/solved/TASK-028-overhaul-page4-modals-sharp-system-and-mobile|TASK-028 — Overhaul Page 4 Modals & Console to Sharp Parallelogram System + Mobile Suite (24 Screens)]] (`2026-12-09`)
+- [[tasks/solved/TASK-029-build-interactive-figcraft-prototype|TASK-029 — Build Interactive Runnable FigCraft Prototype (`webui.figcraft`)]] (`2026-12-09`)

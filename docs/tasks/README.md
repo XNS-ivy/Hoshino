@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, tasks, tracker, roadmap, hoshino]
 aliases: [Task Tracker, Hoshino Task Hub, Project Tasks]
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # 📋 Hoshino Workspace - Task Tracker Hub (`docs/tasks/`)
@@ -35,7 +35,7 @@ flowchart LR
 - *None — see [[tasks/pending/README|pending/README]]*
 
 ### 🔄 In Progress (`in-progress/`)
-- *None — see [[tasks/in-progress/README|in-progress/README]]*
+*(No tasks currently in progress)* — see [[tasks/in-progress/README|in-progress/README]]
 
 ### ✅ Solved — Awaiting User Verification (`solved/`)
 
@@ -65,6 +65,11 @@ flowchart LR
 | `TASK-022` | [[tasks/solved/TASK-022-urgent-fix-postgres-malformed-array-group-settings\|Fix `PostgresError: malformed array literal: ""` in `updateGroupSettings()`]] | [[Hoshino-Backend/repositories/command.repository\|Command Repository]], [[Hoshino-Backend/commands/group/bot\|bot Command]], [[Hoshino-Backend/routes/agents\|Agents Routes]] | 2026-12-08 |
 | `TASK-023` | [[tasks/solved/TASK-023-urgent-fix-downloader-enoent-and-command-timeouts\|Fix YouTube MP3 `ENOENT` & 60s `CommandTimeoutError` in Downloaders / `tomp4`]] | [[Hoshino-Backend/utils/ytdlp\|ytdlp.ts]], [[Hoshino-Backend/utils/youtube\|youtube.ts]], [[Hoshino-Backend/utils/twitter\|twitter.ts]], [[Hoshino-Backend/utils/facebook\|facebook.ts]], [[Hoshino-Backend/utils/media\|media.ts]], [[Hoshino-Backend/commands/utility/tovideo\|tovideo.ts]] | 2026-12-08 |
 | `TASK-024` | [[tasks/solved/TASK-024-crashlytics-viewonce-and-stale-ai-triage\|Harden `viewonce.ts` Missing Media Handling & Triage Stale AI Crashlytics Issues]] | [[Hoshino-Backend/modules/baileys/utils/viewOnceHelper\|viewOnceHelper.ts]], [[Hoshino-Backend/commands/utility/viewonce\|viewonce.ts]], [[Hoshino-Backend/routes/crashlytics\|Crashlytics Routes]] | 2026-12-08 |
+| `TASK-025` | [[tasks/solved/TASK-025-align-webui-page2-with-page1\|Align `webui.figcraft` Page 2 Core Pages With Page 1 Design System]] | [designs/webui.figcraft](../../designs/webui.figcraft), [[architecture/figcraft-mcp\|FigCraft MCP]], [[file_registry/02_DESIGNS_CI_AND_CONFIGS\|File Registry 02]] | 2026-12-08 |
+| `TASK-026` | [[tasks/solved/TASK-026-align-webui-page3-with-page1\|Align `webui.figcraft` Page 3 Analytics Page With Page 1 Design System]] | [designs/webui.figcraft](../../designs/webui.figcraft), [[Hoshino-Frontend/pages/AnalyticsPage\|AnalyticsPage.tsx]], [[file_registry/02_DESIGNS_CI_AND_CONFIGS\|File Registry 02]] | 2026-12-08 |
+| `TASK-027` | [[tasks/solved/TASK-027-complete-page3-analytics-tabs-and-mobile\|Complete All Page 3 Analytics Tab Screens & Mobile Views (20 Screens)]] | [designs/webui.figcraft](../../designs/webui.figcraft), [[Hoshino-Frontend/components/analytics/README\|Analytics UI]], [[file_registry/02_DESIGNS_CI_AND_CONFIGS\|File Registry 02]] | 2026-12-08 |
+| `TASK-028` | [[tasks/solved/TASK-028-overhaul-page4-modals-sharp-system-and-mobile\|Overhaul Page 4 Modals & Console to Sharp Parallelogram System + Mobile Suite (24 Screens)]] | [designs/webui.figcraft](../../designs/webui.figcraft), [[Hoshino-Frontend/components/modals/README\|Frontend Modals]], [[Hoshino-Frontend/components/ChatConsoleModal\|ChatConsoleModal]], [[Hoshino-Frontend/components/AgentSettingsModal\|AgentSettingsModal]], [[file_registry/02_DESIGNS_CI_AND_CONFIGS\|File Registry 02]] | 2026-12-09 |
+| `TASK-029` | [[tasks/solved/TASK-029-build-interactive-figcraft-prototype\|Build Interactive Runnable FigCraft Prototype (`webui.figcraft`)]] | [designs/webui.figcraft](../../designs/webui.figcraft), [[architecture/figcraft-mcp\|FigCraft MCP]], [[Hoshino-Frontend/pages/README\|Frontend Pages]], [[Hoshino-Frontend/components/modals/README\|Frontend Modals]], [[file_registry/02_DESIGNS_CI_AND_CONFIGS\|File Registry 02]] | 2026-12-09 |
 
 ---
 

@@ -1,7 +1,7 @@
 ---
 tags: [registry, designs, ci-cd, config, hoshino]
 aliases: [Designs CI and Configs File Registry]
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # Registry 02 — Designs, CI/CD Workflows & Root Configs
@@ -11,7 +11,7 @@ updated: 2026-12-08
 ---
 
 ## 1. FigCraft UI Design Files (`designs/`)
-- [designs/webui.figcraft](../../designs/webui.figcraft) — Web console FigCraft mockup canvas.
+- [designs/webui.figcraft](../../designs/webui.figcraft) — Web console mockup canvas (`Hoshino Tokens` `Dark`/`Light` modes + `Page 1` Sharp Landing Desktop & Mobile Dark/Light with Hoshino portrait & Blueprint VFX + `Page 2 — Core Pages`: 12 Desktop & Mobile Dark/Light screens covering `AgentListPage`, `AgentDetailPage`, and `NotFoundPage` aligned to Page 1 Sharp Parallelogram System & Blueprint VFX + `Page 3 — Analytics Page`: 20 Desktop (`1440x1024`) & Mobile (`390x1060`) Dark/Light screens covering all 5 tabs (`Overview`, `Realtime (30m)`, `Events & API`, `Users & BA`, `SDK & Keys`) aligned to Page 1 Sharp Parallelogram System & Blueprint VFX + `Page 4 — Modals & Console`: 24 Desktop (`1440x1024`) & Mobile (`390x1060`) Dark/Light screens covering `ChatConsoleModal`, `AgentSettingsModal` (8 tabs + sharp tactical switches), `CrashlyticsModal`, `DatabaseModal`, `CookiesModal`, and Agent Lifecycle modals `AuthModal`, `CreateAgentModal`, `MigrateAgentModal`, and `DeleteAgentModal` aligned to Page 1 Sharp Parallelogram System & Blueprint VFX + `▶ Prototype — Desktop` (opening page, `1440x1024`, 30 frames, `281` interactions) and `▶ Prototype — Mobile` (`iPhone 14` `390x844` vertical scroll, 30 frames, `282` interactions) with 24 Flow Starting Points across all 6 pages).
 - [designs/android.figcraft](../../designs/android.figcraft) — Android container Compose UI FigCraft mockup canvas.
 
 ---
