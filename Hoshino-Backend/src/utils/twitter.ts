@@ -66,7 +66,6 @@ export async function downloadTwitterMedia(
 			dumpSingleJson: true,
 			noWarnings: true,
 			noCheckCertificates: true,
-			noPlaylist: true,
 			socketTimeout: 10,
 			retries: 2,
 		})
@@ -97,7 +96,6 @@ export async function downloadTwitterMedia(
 				"bestvideo[vcodec^=avc1][height<=720]+bestaudio[acodec^=mp4a]/best[height<=720][ext=mp4]/best[ext=mp4]/best",
 			noWarnings: true,
 			noCheckCertificates: true,
-			noPlaylist: true,
 			socketTimeout: 10,
 			retries: 2,
 		})

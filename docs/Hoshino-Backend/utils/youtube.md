@@ -26,9 +26,9 @@ updated: 2026-12-08
 ---
 
 ## 🔧 Functions
-- **`isValidYoutubeUrl(input: string): boolean`** & **`extractYoutubeId(input: string): string | null`**
+- **`isValidYoutubeUrl(input: string): boolean`**, **`extractYoutubeId(input: string): string | null`**, & **`buildYoutubeSearchTarget(queryOrUrl: string): string`** (idempotent `ytsearch1:` wrapper that avoids double-prefixing)
 - **`formatViews(views?: number): string`** & **`formatDuration(seconds?: number): string`** & **`sanitizeFileName(name: string): string`**
-- **`fetchYoutubeMetadata(queryOrUrl: string): Promise<YoutubeMetadata | null>`**: Extracts metadata (`id`, `title`, `url`, `duration`, `durationSeconds`, `uploader`, `thumbnail`, `views`, `description`), returning `null` if unavailable.
+- **`fetchYoutubeMetadata(queryOrUrl: string): Promise<YoutubeMetadata | null>`**: Extracts metadata (`id`, `title`, `url`, `duration`, `durationSeconds`, `uploader`, `thumbnail`, `views`, `description`), enabling `noPlaylist: true` only for direct YouTube URLs (never `ytsearch1:`) and returning `null` if no valid HTTP video URL is resolved.
 - **`downloadYoutubeMedia(queryOrUrl: string, type: "video" | "audio"): Promise<YoutubeDownloadResult>`**:
   1. Converts non-URL queries to `ytsearch1:${clean}` and calls `fetchYoutubeMetadata()`.
   2. Throws `"Video duration too long (...). Maximum allowed is 20 minutes."` if `durationSeconds > 1200`.

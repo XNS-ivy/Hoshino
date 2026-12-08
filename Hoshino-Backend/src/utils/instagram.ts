@@ -228,7 +228,6 @@ async function extractInstagramWithYtdlp(
 	const ytdlOpts = await withYtdlpCookies("instagram", {
 		dumpSingleJson: true,
 		noWarnings: true,
-		noPlaylist: true,
 		socketTimeout: 10,
 		retries: 2,
 		format: "b[ext=mp4]/b",
