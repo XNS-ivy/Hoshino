@@ -40,6 +40,7 @@ import {
 	resolveStoredProtoMessage,
 } from "./utils/interactiveMessages"
 import { parseOutgoingContent } from "./utils/messageParser"
+import { attachOfflineBatchDrainer } from "./utils/offlineBatchDrain"
 import { handleIncomingCalls } from "./utils/socketAutomations"
 import { installSoundStickerCodec } from "./utils/soundSticker"
 import {
@@ -236,6 +237,7 @@ export class SocketManager {
 			payload: { status: "connecting" },
 		})
 
+		let sockRef: WASocket | undefined
 		const sock = makeWASocket({
 			version,
 			logger: agentBaileysLogger,
@@ -270,11 +272,24 @@ export class SocketManager {
 					key.remoteJid,
 					key.id,
 					messageStore,
+					key.fromMe === false
+						? undefined
+						: {
+								requireFromMe: true,
+								ownJids: [
+									state.creds.me?.id,
+									state.creds.me?.lid,
+									sockRef?.user?.id,
+									sockRef?.user?.lid,
+								],
+							},
 				),
 			cachedGroupMetadata: async (jid) =>
 				groupCache.get(jid) as GroupMetadata | undefined,
 		})
 
+		sockRef = sock
+		attachOfflineBatchDrainer(sock, safeAgentId)
 		sessionInfo.socket = sock
 		this.sessions.set(safeAgentId, sock)
 
@@ -774,7 +789,7 @@ export class SocketManager {
 		const sock = this.getSock(safeAgentId)
 		if (!sock) return null
 		try {
-			const url = await sock.profilePictureUrl(jid, "preview")
+			const url = await sock.profilePictureUrl(jid, "preview", 8_000)
 			return url || null
 		} catch {
 			return null

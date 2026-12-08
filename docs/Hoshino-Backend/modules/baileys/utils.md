@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, utils, index]
 aliases: [Baileys Utils Overview]
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # 🛠️ Baileys Internal Helpers Overview (`utils/`)
@@ -18,6 +18,7 @@ updated: 2026-12-08
 - [[Hoshino-Backend/modules/baileys/utils/groupModeration|groupModeration.ts]] — `extractMessageText()`, `containsExternalLink()`, `handleGroupModeration()` (Anti-Link & Anti-ViewOnce).
 - [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages.ts]] — `extractInteractiveMeta()`, `cacheAndPersistInteractiveMessage()`, `resolveStoredProtoMessage()`, `handleIncomingPollVote()`, `handleMessagesUpdateEvents()`, `formatPollResultText()`, `formatEventResultText()`, `parsePollInput()`, `parseEventDateTime()`, `resolveInteractiveTarget()`, `executePinMessageAction()`.
 - [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser.ts]] — `parseIncomingMessage()`, `extractQuotedContext()`, `parseOutgoingContent()` (supports polls, events, albums, pins, edits).
+- [[Hoshino-Backend/modules/baileys/utils/offlineBatchDrain|offlineBatchDrain.ts]] — `attachOfflineBatchDrainer()` draining `>100` WhatsApp offline stanzas across sequential `offline_batch` requests until `CB:ib,,offline` arrives.
 - [[Hoshino-Backend/modules/baileys/utils/progressMessage|progressMessage.ts]] — `createProgressReporter()` for in-place `{ text, edit }` progress bubbles.
 - [[Hoshino-Backend/modules/baileys/utils/socketAutomations|socketAutomations.ts]] — `handleIncomingCalls()`, `handleIncomingStatusBroadcast()`, `maybeAutoReadMessage()`, `withCommandPresence()`, `syncWhatsAppBlockStatus()`, `executePrivacyOrAutomationUpdate()`, `publishWhatsAppStory()`.
 - [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker.ts]] — `installSoundStickerCodec()`, `buildSoundStickerWrapper()`, `readSoundSticker()`, `sendSoundSticker()`.

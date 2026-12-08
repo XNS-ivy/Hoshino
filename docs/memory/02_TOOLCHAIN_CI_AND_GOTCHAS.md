@@ -1,7 +1,7 @@
 ---
 tags: [memory, toolchain, ci-cd, gotchas, hoshino]
 aliases: [Toolchain CI and Gotchas Memory]
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # Toolchain, CI/CD & Known Gotchas (`02`)
@@ -11,7 +11,13 @@ updated: 2026-12-08
 ---
 
 ## 1. Verified Dependency & Runtime Gotchas
-- **Baileys `^7.0.1` (`Hoshino-Backend`)**:
+- **Baileys `7.0.2` (`Hoshino-Backend`)**:
+  - Pinned to exact `baileys@7.0.2` (security release fixing Noise cert validation, SSRF media/link preview checks, media MAC verification, and `libsignal 6.0.1` without breaking `protobufjs`/`soundSticker.ts`; avoid jumping blindly to `7.1.x` without re-auditing `protococktail` & field `134`).
+  - `getMessage` retry-receipt guard (`GHSA-mchp-4q3r-rw7m`): [[Hoshino-Backend/modules/baileys/socket|socket.ts]] enforces `requireFromMe: true` + `ownJids` on `resolveStoredProtoMessage()` whenever `key.fromMe !== false` (filtering out third-party incoming messages in `messageStore`), while still allowing `fromMe === false` event-creation lookups.
+  - **Offline Queue `offline_batch` Drain (`URGENT-002` Resolved `2026-12-09`)**:
+    - Baileys `7.0.x` only requests `<ib><offline_batch count="100"/></ib>` once on `CB:ib,,offline_preview` (`socket.js`), stalling queues with `>100` stanzas and causing 30s `Buffer timeout reached, auto-flushing` slices. Root attributes live on the child node `getBinaryNodeChild(node, "offline_preview")?.attrs.count`, **not** root `node.attrs`.
+    - Resolved via [[Hoshino-Backend/modules/baileys/utils/offlineBatchDrain|offlineBatchDrain.ts]] (`attachOfflineBatchDrainer`), which counts incoming `attrs.offline` binary frames to pace extra `offline_batch(100)` requests, runs bounded idle fallback probes, and stops/cleans up on `CB:ib,,offline` or socket close.
+    - Bounded `sock.profilePictureUrl(jid, "preview", 8_000)` in [[Hoshino-Backend/modules/baileys/socket|socket.ts]] to eliminate 60s `defaultQueryTimeoutMs` hangs on `/api/agents/:id/avatar`.
   - Import `type CacheStore` from root `"baileys"` rather than internal `baileys/lib/Types`.
   - `node_modules/baileys/lib/Utils/process-message.js` leaves `pollUpdateMessage` commented out, so custom `handleIncomingPollVote` in [[Hoshino-Backend/modules/baileys/handlers/message.handler|message.handler.ts]] MUST remain active.
   - `WAProto.proto` highest `Message` field is `114` (`pollResultSnapshotMessageV3`), leaving field `134` clear for [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker.ts]].
