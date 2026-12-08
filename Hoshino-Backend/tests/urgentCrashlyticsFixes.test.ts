@@ -4,6 +4,7 @@ import os from "node:os"
 import path from "node:path"
 import { isExpectedUnavailableViewOnceError } from "../src/modules/baileys/utils/viewOnceHelper"
 import { toPgTextArrayLiteral } from "../src/repositories/command.repository"
+import { buildYoutubeSearchTarget } from "../src/utils/youtube"
 import { resolveDownloadedMediaFile } from "../src/utils/ytdlp"
 
 describe("Urgent Crashlytics Fixes (TASK-022 / TASK-023 / TASK-024)", () => {
@@ -91,5 +92,17 @@ describe("Urgent Crashlytics Fixes (TASK-022 / TASK-023 / TASK-024)", () => {
 				new Error("Unexpected socket decryption panic"),
 			),
 		).toBe(false)
+	})
+
+	test("TASK-023: buildYoutubeSearchTarget never double-prefixes ytsearch1:", () => {
+		expect(buildYoutubeSearchTarget("Through Patches Of Violet")).toBe(
+			"ytsearch1:Through Patches Of Violet",
+		)
+		expect(
+			buildYoutubeSearchTarget("ytsearch1:Through Patches Of Violet"),
+		).toBe("ytsearch1:Through Patches Of Violet")
+		expect(
+			buildYoutubeSearchTarget("https://www.youtube.com/watch?v=G_JfKOjwzwo"),
+		).toBe("https://www.youtube.com/watch?v=G_JfKOjwzwo")
 	})
 })

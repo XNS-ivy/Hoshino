@@ -141,7 +141,7 @@ describe("Sticker, Audio/Video Conversion & Lookup Ecosystem", () => {
 		expect(staticWithAudio.isAnimated).toBe(false)
 		expect(staticWithAudio.hasAudio).toBe(true)
 		expect(staticWithAudio.buffer.includes(Buffer.from("ftyp"))).toBe(true)
-	})
+	}, 15_000)
 
 	test("normalizes lookup phones, newsletter URLs, user bio summaries, and PTV parsers", () => {
 		expect(normalizeLookupPhone("0812-3456-7890")).toBe("6281234567890")

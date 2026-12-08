@@ -126,7 +126,6 @@ export async function downloadFacebookMedia(
 			dumpSingleJson: true,
 			noWarnings: true,
 			noCheckCertificates: true,
-			noPlaylist: true,
 			socketTimeout: 10,
 			retries: 2,
 		})
@@ -152,7 +151,6 @@ export async function downloadFacebookMedia(
 				"bestvideo[vcodec^=avc1][height<=720]+bestaudio[acodec^=mp4a]/best[height<=720][ext=mp4]/best[ext=mp4]/best",
 			noWarnings: true,
 			noCheckCertificates: true,
-			noPlaylist: true,
 			socketTimeout: 10,
 			retries: 2,
 		})

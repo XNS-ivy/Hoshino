@@ -89,13 +89,27 @@ export function sanitizeFileName(name: string): string {
 }
 
 /**
+ * Builds an idempotent `yt-dlp` target from a YouTube URL or search query
+ * without double-prefixing `ytsearch1:`.
+ */
+export function buildYoutubeSearchTarget(queryOrUrl: string): string {
+	const clean = queryOrUrl.trim()
+	if (isValidYoutubeUrl(clean) || /^ytsearch\d*:/i.test(clean)) {
+		return clean
+	}
+	return `ytsearch1:${clean}`
+}
+
+/**
  * Fetches YouTube video metadata from a direct URL or search query.
  */
 export async function fetchYoutubeMetadata(
 	queryOrUrl: string,
 ): Promise<YoutubeMetadata | null> {
 	const clean = queryOrUrl.trim()
-	const target = isValidYoutubeUrl(clean) ? clean : `ytsearch1:${clean}`
+	if (!clean) return null
+	const target = buildYoutubeSearchTarget(clean)
+	const isDirectUrl = isValidYoutubeUrl(target)
 
 	try {
 		const ytdlOpts = await withYtdlpCookies("youtube", {
@@ -103,7 +117,7 @@ export async function fetchYoutubeMetadata(
 			noWarnings: true,
 			noCheckCertificates: true,
 			preferFreeFormats: true,
-			noPlaylist: true,
+			...(isDirectUrl ? { noPlaylist: true } : {}),
 			socketTimeout: 10,
 			retries: 2,
 		})
@@ -115,6 +129,9 @@ export async function fetchYoutubeMetadata(
 		)
 
 		const entries = rawInfo.entries as Record<string, unknown>[] | undefined
+		if (rawInfo._type === "playlist" && (!entries || entries.length === 0)) {
+			return null
+		}
 		const info = entries?.[0] ?? rawInfo
 
 		const id = (info.id as string) || ""
@@ -122,7 +139,10 @@ export async function fetchYoutubeMetadata(
 		const url =
 			(info.webpage_url as string) ||
 			(info.url as string) ||
-			(id ? `https://www.youtube.com/watch?v=${id}` : clean)
+			(id ? `https://www.youtube.com/watch?v=${id}` : "")
+		if (!/^https?:\/\//i.test(url)) {
+			return null
+		}
 		const durationSeconds = Number(info.duration) || 0
 		const duration =
 			(info.duration_string as string) || formatDuration(durationSeconds)
@@ -157,11 +177,9 @@ export async function downloadYoutubeMedia(
 	type: "video" | "audio",
 ): Promise<YoutubeDownloadResult> {
 	const clean = queryOrUrl.trim()
-	const isUrl = isValidYoutubeUrl(clean)
-	const target = isUrl ? clean : `ytsearch1:${clean}`
 
 	// 1. Fetch metadata first
-	const meta = await fetchYoutubeMetadata(target)
+	const meta = await fetchYoutubeMetadata(clean)
 	if (!meta) {
 		throw new Error("Video not found or is inaccessible.")
 	}

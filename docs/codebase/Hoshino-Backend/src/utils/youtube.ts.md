@@ -8,8 +8,8 @@ updated: 2026-12-08
 **Source**: [youtube.ts](../../../../../Hoshino-Backend/src/utils/youtube.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 246
-- **Symbols**: 9
+- **Lines**: 264
+- **Symbols**: 10
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
@@ -20,5 +20,6 @@ updated: 2026-12-08
 | `formatViews` | `function` | [L50-L62](../../../../../Hoshino-Backend/src/utils/youtube.ts#L50-L62) | Formats view count into human-readable string (e.g. 1.2M, 450K). |
 | `formatDuration` | `function` | [L67-L79](../../../../../Hoshino-Backend/src/utils/youtube.ts#L67-L79) | Formats duration in seconds to MM:SS or HH:MM:SS. |
 | `sanitizeFileName` | `function` | [L84-L89](../../../../../Hoshino-Backend/src/utils/youtube.ts#L84-L89) | Sanitizes a title for use in filenames. |
-| `fetchYoutubeMetadata` | `function` | [L94-L150](../../../../../Hoshino-Backend/src/utils/youtube.ts#L94-L150) | Fetches YouTube video metadata from a direct URL or search query. |
-| `downloadYoutubeMedia` | `function` | [L155-L245](../../../../../Hoshino-Backend/src/utils/youtube.ts#L155-L245) | Downloads a YouTube video (MP4) or audio (MP3) into a buffer with automated cleanup. |
+| `buildYoutubeSearchTarget` | `function` | [L95-L101](../../../../../Hoshino-Backend/src/utils/youtube.ts#L95-L101) | Builds an idempotent 'yt-dlp' target from a YouTube URL or search query without double-prefixing 'ytsearch1:'. |
+| `fetchYoutubeMetadata` | `function` | [L106-L166](../../../../../Hoshino-Backend/src/utils/youtube.ts#L106-L166) | Fetches YouTube video metadata from a direct URL or search query. |
+| `downloadYoutubeMedia` | `function` | [L175-L263](../../../../../Hoshino-Backend/src/utils/youtube.ts#L175-L263) | Downloads a YouTube video (MP4) or audio (MP3) into a buffer with automated cleanup. |

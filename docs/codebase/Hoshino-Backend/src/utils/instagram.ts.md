@@ -8,7 +8,7 @@ updated: 2026-12-08
 **Source**: [instagram.ts](../../../../../Hoshino-Backend/src/utils/instagram.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 594
+- **Lines**: 593
 - **Symbols**: 16
 
 | Symbol | Kind | Lines | Summary / Signature |
@@ -25,7 +25,7 @@ updated: 2026-12-08
 | `YtdlpMediaNode` | `interface` | [L158-L163](../../../../../Hoshino-Backend/src/utils/instagram.ts#L158-L163) | `export interface YtdlpMediaNode {` |
 | `pickYtdlpEntryUrl` | `function` | [L168-L171](../../../../../Hoshino-Backend/src/utils/instagram.ts#L168-L171) | Resolves a playable progressive MP4/image URL from a yt-dlp item when top-level '.url' is omitted for DASH streams. |
 | `YtdlpExtractionOutput` | `interface` | [L219-L223](../../../../../Hoshino-Backend/src/utils/instagram.ts#L219-L223) | `interface YtdlpExtractionOutput {` |
-| `extractInstagramWithYtdlp` | `function` | [L225-L274](../../../../../Hoshino-Backend/src/utils/instagram.ts#L225-L274) | `async function extractInstagramWithYtdlp(` |
-| `fetchAndSniffMedia` | `function` | [L276-L300](../../../../../Hoshino-Backend/src/utils/instagram.ts#L276-L300) | `async function fetchAndSniffMedia(item: InstagramMediaItem) {` |
-| `extractInstagramOrThreadsMedia` | `function` | [L305-L477](../../../../../Hoshino-Backend/src/utils/instagram.ts#L305-L477) | Extracts public Instagram (Posts, Reels, Carousels) or Threads media URLs cleanly. |
-| `deliverInstagramOrThreadsMedia` | `function` | [L482-L487](../../../../../Hoshino-Backend/src/utils/instagram.ts#L482-L487) | Downloads and delivers a single or multi-slide Instagram/Threads post into a WhatsApp chat. |
+| `extractInstagramWithYtdlp` | `function` | [L225-L273](../../../../../Hoshino-Backend/src/utils/instagram.ts#L225-L273) | `async function extractInstagramWithYtdlp(` |
+| `fetchAndSniffMedia` | `function` | [L275-L299](../../../../../Hoshino-Backend/src/utils/instagram.ts#L275-L299) | `async function fetchAndSniffMedia(item: InstagramMediaItem) {` |
+| `extractInstagramOrThreadsMedia` | `function` | [L304-L476](../../../../../Hoshino-Backend/src/utils/instagram.ts#L304-L476) | Extracts public Instagram (Posts, Reels, Carousels) or Threads media URLs cleanly. |
+| `deliverInstagramOrThreadsMedia` | `function` | [L481-L486](../../../../../Hoshino-Backend/src/utils/instagram.ts#L481-L486) | Downloads and delivers a single or multi-slide Instagram/Threads post into a WhatsApp chat. |
