@@ -53,7 +53,7 @@ export interface AgentDbRecord {
 ## 🛠️ Complete Method Reference
 
 ### 1. `initDatabase(): Promise<void>`
-- Ensures [[Hoshino-Backend/utils/db#initAuthDatabase|initAuthDatabase()]] is executed idempotently on server startup.
+- Ensures [[Hoshino-Backend/utils/db#Exports|initAuthDatabase()]] is executed idempotently on server startup.
 
 ### 2. `upsertAgentStatus(agentId, agentName, status, phoneNumber?): Promise<void>`
 - Performs an `INSERT ... ON CONFLICT (id) DO UPDATE` query on `public.agents` to update connection state (`connecting`, `connected`, `disconnected`, `qr_code`, `pairing_code`).

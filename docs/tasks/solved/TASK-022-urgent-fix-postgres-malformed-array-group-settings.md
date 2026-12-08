@@ -1,8 +1,8 @@
 ---
 id: TASK-022
-status: pending
+status: solved
 priority: P0-urgent
-tags: [task, pending, urgent, p0, crashlytics, postgres, backend, groups]
+tags: [task, solved, urgent, p0, crashlytics, postgres, backend, groups]
 aliases: [TASK-022, Fix Postgres malformed array literal in updateGroupSettings]
 created: 2026-12-08
 updated: 2026-12-08
@@ -10,8 +10,8 @@ updated: 2026-12-08
 
 # 🚨 `TASK-022` (P0 Urgent): Fix `PostgresError: malformed array literal: ""` in `updateGroupSettings()`
 
-> **Status**: ⏳ Pending (Urgent P0 — Active Production Failure)
-> **Stage Hub**: [[tasks/pending/README|Pending Tasks]] · **Tracker**: [[tasks/README|Task Tracker Hub]]
+> **Status**: ✅ Solved (Code & DB Verified — Awaiting Production Crashlytics Resolution)
+> **Stage Hub**: [[tasks/solved/README|Solved Tasks]] · **Tracker**: [[tasks/README|Task Tracker Hub]]
 > **Telemetry Source**: Self-Hosted Hoshino Crashlytics (`http://localhost:3040/api/crashlytics`)
 
 ## 🔥 Crashlytics Evidence (Snapshot: `2026-12-08`)
@@ -48,8 +48,8 @@ In [[Hoshino-Backend/repositories/command.repository|command.repository.ts]] (`u
    - After deploying and verifying `.bot on` / `.bot off` and `PATCH /api/agents/:id/groups/:jid`, resolve issues `#15`, `#17`, `#18`, `#19`, `#20` via `PATCH /api/crashlytics/issues/:id/status`.
 
 ## ✅ Acceptance & Verification Criteria
-- [ ] `bun run typecheck` and `bunx biome lint .` pass in `Hoshino-Backend`.
-- [ ] `bun test` passes including new `toxicWords` PostgreSQL array serialization tests.
-- [ ] `updateGroupSettings()` succeeds against PostgreSQL with `toxicWords: []` and non-empty `toxicWords`.
-- [ ] Live `.bot` / `.listen` and Dashboard Group Settings `PATCH` return HTTP `200` without `PostgresError`.
-- [ ] Crashlytics issues `#15`, `#17`, `#18`, `#19`, `#20` marked `resolved`.
+- [x] `bun run typecheck` and `bunx biome lint .` pass in `Hoshino-Backend`.
+- [x] `bun test` passes (`57` tests across `12` suites) including `toPgTextArrayLiteral` tests in `tests/urgentCrashlyticsFixes.test.ts`.
+- [x] `updateGroupSettings()` verified against local PostgreSQL with `toxicWords: []` and escaped special characters (`["spam","bad\"word","a\\b"]`).
+- [ ] Live `.bot` / `.listen` and Dashboard Group Settings `PATCH` verified on running backend without `PostgresError`.
+- [ ] Crashlytics issues `#15`, `#17`, `#18`, `#19`, `#20` marked `resolved` on running instance.

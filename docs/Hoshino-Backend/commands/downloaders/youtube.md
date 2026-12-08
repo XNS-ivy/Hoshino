@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, downloaders, youtube]
 aliases: [youtube command, yt command, play command, ytmp3, ytmp4, ytdl]
-updated: 2026-12-02
+updated: 2026-12-08
 ---
 
 # ▶️ `youtube` (`youtube.ts`)
@@ -14,7 +14,7 @@ updated: 2026-12-02
 ## 📋 Command Metadata (`ICommand`)
 - **Triggers**: `youtube`, `yt`, `ytdl`, `ytmp4`, `ytmp3`, `play`
 - **Category**: `downloaders`
-- **Flags**: `textOnly: true` (default 60s timeout)
+- **Flags**: `textOnly: true`, `executionTimeout: 90000`
 - **Usage**: `yt <youtube-link>`, `ytmp4 <youtube-link>`, `ytmp3 <youtube-link>`, `play <song title / video>`, `yt <song title / video>`
 
 ## ⚙️ Execution Logic & Flags

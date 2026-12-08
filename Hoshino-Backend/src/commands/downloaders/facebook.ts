@@ -14,6 +14,7 @@ const command: ICommand = {
 		"fbdl <facebook link>",
 	],
 	textOnly: true,
+	executionTimeout: 90_000,
 	execute: async (args: string[], ctx: CommandContext) => {
 		const targetUrl = (args[0] || "").trim()
 

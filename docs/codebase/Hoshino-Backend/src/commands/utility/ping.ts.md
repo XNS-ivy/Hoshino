@@ -1,0 +1,16 @@
+---
+tags: [codebase-mirror, auto-generated, backend-source]
+updated: 2026-12-08
+---
+
+# `Hoshino-Backend/src/commands/utility/ping.ts`
+
+**Source**: [ping.ts](../../../../../../Hoshino-Backend/src/commands/utility/ping.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
+
+- **Category**: Backend Source
+- **Lines**: 28
+- **Symbols**: 1
+
+| Symbol | Kind | Lines | Summary / Signature |
+| :--- | :--- | :--- | :--- |
+| `command` | `command` | [L4-L25](../../../../../../Hoshino-Backend/src/commands/utility/ping.ts#L4-L25) | `const command: ICommand = {` |

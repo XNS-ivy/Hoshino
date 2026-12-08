@@ -24,7 +24,7 @@ Configures Sensei's tactical formation (up to 4 `Main` Strikers + 2 `Special` un
 
 ## Execution Logic (`execute(ctx)`)
 1. Resolves canonical Sensei identity via `resolveCanonicalSensei(ctx)`.
-2. **`auto` / `reset` / `clear`**: Clears custom squad slots in `gachaRepository.setSquad()` so [[Hoshino-Backend/commands/bluearchive/upgrade#resolvesenseisquad|resolveSenseiSquad()]] falls back to auto-best formation.
+2. **`auto` / `reset` / `clear`**: Clears custom squad slots in `gachaRepository.setSquad()` so [[Hoshino-Backend/commands/bluearchive/upgrade#Exports & Interfaces|resolveSenseiSquad()]] falls back to auto-best formation.
 3. **`set` (or direct unlisted args)**:
    - Supports delimiter-separated tokens (`[,|/;]`) or greedy 1..4-word n-gram phrase matching against Sensei's owned roster via `findOwnedStudentByQuery()` ([[Hoshino-Backend/commands/bluearchive/upgrade|upgrade]]).
    - Assigns up to 4 `Main` Striker slots and up to 2 `Special` slots.

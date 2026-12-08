@@ -223,9 +223,6 @@ export async function transcodeForWhatsapp(
 
 	try {
 		const ffmpegArgs = [
-			"ffmpeg",
-			"-loglevel",
-			"error",
 			"-i",
 			inPath,
 			"-c:v",
@@ -254,14 +251,9 @@ export async function transcodeForWhatsapp(
 
 		ffmpegArgs.push("-y", outPath)
 
-		const proc = Bun.spawn({
-			cmd: ffmpegArgs,
-			stdout: "ignore",
-			stderr: "ignore",
-		})
-		const exitCode = await proc.exited
+		const res = await runFfmpegCommand(ffmpegArgs, 30_000)
 
-		if (exitCode === 0) {
+		if (res.ok) {
 			const outBuf = await fs.readFile(outPath)
 			if (outBuf.length > 0) {
 				return outBuf
@@ -270,7 +262,7 @@ export async function transcodeForWhatsapp(
 
 		logger.warn(
 			"/utils/media.ts",
-			`ffmpeg exited with code ${exitCode}, falling back to original buffer`,
+			`ffmpeg exited with code ${res.exitCode}${res.stderr ? ` (${res.stderr})` : ""}, falling back to original buffer`,
 		)
 		return inputBuffer
 	} catch (err) {
@@ -582,6 +574,9 @@ export async function convertStickerWebpToMp4(
 			throw new Error(res.stderr || `ffmpeg exited with code ${res.exitCode}`)
 		}
 		const mp4Buf = await fs.readFile(outPath)
+		if (mp4Buf.length === 0) {
+			throw new Error("Converted sticker MP4 buffer is empty.")
+		}
 		return { buffer: mp4Buf, isAnimated: true, hasAudio: true }
 	} finally {
 		await fs.unlink(visualPath).catch(() => {})

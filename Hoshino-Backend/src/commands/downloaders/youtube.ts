@@ -19,6 +19,7 @@ const command: ICommand = {
 		"yt <song title / video>",
 	],
 	textOnly: true,
+	executionTimeout: 90_000,
 	execute: async (args: string[], ctx: CommandContext) => {
 		const cmd = ctx.commandName.toLowerCase()
 

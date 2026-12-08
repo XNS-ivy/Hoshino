@@ -2,11 +2,11 @@ import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 import { getLinkPreview } from "link-preview-js"
-import youtubedl from "youtube-dl-exec"
 import { withYtdlpCookies } from "./cookies"
 import { logger } from "./logger"
 import { transcodeForWhatsapp } from "./media"
 import { fetchBoundedBuffer, withTimeout } from "./networkGuard"
+import { runYtdlpDownload, runYtdlpJson } from "./ytdlp"
 
 export interface TwitterMediaResult {
 	type: "video" | "image" | "images" | "gif"
@@ -59,24 +59,23 @@ export async function downloadTwitterMedia(
 	// ──────────────────────────────────────────
 	// Step 1: Try downloading Video / GIF with yt-dlp
 	// ──────────────────────────────────────────
-	const tempDir = os.tmpdir()
-	const outputPath = path.join(
-		tempDir,
-		`hoshino_tw_${tweetId}_${Math.random().toString(36).slice(2, 7)}.mp4`,
-	)
+	const workDir = await fs.mkdtemp(path.join(os.tmpdir(), "hoshino_tw_"))
 
 	try {
 		const infoOpts = await withYtdlpCookies("twitter", {
 			dumpSingleJson: true,
 			noWarnings: true,
 			noCheckCertificates: true,
+			noPlaylist: true,
+			socketTimeout: 10,
+			retries: 2,
 		})
-		const rawInfo = (await withTimeout(
-			youtubedl(clean, infoOpts),
-			20_000,
+		const rawInfo = await runYtdlpJson<Record<string, unknown>>(
+			clean,
+			infoOpts,
+			15_000,
 			"Twitter metadata extraction timed out",
-			"DownloaderError",
-		)) as Record<string, unknown>
+		)
 
 		const title =
 			(rawInfo.title as string) ||
@@ -94,21 +93,24 @@ export async function downloadTwitterMedia(
 
 		// Force H.264 AVC1 + AAC for 100% WhatsApp compatibility
 		const dlOpts = await withYtdlpCookies("twitter", {
-			output: outputPath,
 			format:
 				"bestvideo[vcodec^=avc1][height<=720]+bestaudio[acodec^=mp4a]/best[height<=720][ext=mp4]/best[ext=mp4]/best",
 			noWarnings: true,
 			noCheckCertificates: true,
+			noPlaylist: true,
+			socketTimeout: 10,
+			retries: 2,
 		})
-		await withTimeout(
-			youtubedl(clean, dlOpts),
+		const downloaded = await runYtdlpDownload(
+			clean,
+			dlOpts,
+			workDir,
+			["mp4", "mkv", "webm"],
 			25_000,
 			"Twitter video download timed out",
-			"DownloaderError",
 		)
 
-		const rawBuffer = await fs.readFile(outputPath)
-		const finalBuffer = await transcodeForWhatsapp(rawBuffer, isGif)
+		const finalBuffer = await transcodeForWhatsapp(downloaded.buffer, isGif)
 
 		return {
 			type: isGif ? "gif" : "video",
@@ -131,13 +133,18 @@ export async function downloadTwitterMedia(
 		// Step 2: Fallback to Photo / Image Extraction
 		// ──────────────────────────────────────────
 		try {
-			const preview = (await getLinkPreview(clean, {
-				followRedirects: "follow",
-				headers: {
-					"User-Agent":
-						"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-				},
-			})) as Record<string, unknown>
+			const preview = (await withTimeout(
+				getLinkPreview(clean, {
+					followRedirects: "follow",
+					headers: {
+						"User-Agent":
+							"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+					},
+				}),
+				12_000,
+				"Twitter photo metadata lookup timed out",
+				"DownloaderError",
+			)) as Record<string, unknown>
 
 			const rawImages = (preview.images as string[]) || []
 			const title =
@@ -196,7 +203,7 @@ export async function downloadTwitterMedia(
 			"No media (video, GIF, or photo) found in this Twitter/X post.",
 		)
 	} finally {
-		void fs.unlink(outputPath).catch(() => {})
+		await fs.rm(workDir, { recursive: true, force: true }).catch(() => {})
 	}
 }
 

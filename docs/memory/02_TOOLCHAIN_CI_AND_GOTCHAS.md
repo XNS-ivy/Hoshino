@@ -1,0 +1,43 @@
+---
+tags: [memory, toolchain, ci-cd, gotchas, hoshino]
+aliases: [Toolchain CI and Gotchas Memory]
+updated: 2026-12-08
+---
+
+# Toolchain, CI/CD & Known Gotchas (`02`)
+
+> **Parent Hub**: [[MEMORY|Project Memory]] · **Vault Root**: [[README|Internal Memory Hub]] · **Registry**: [[FILE_REGISTRY|File Registry]]
+
+---
+
+## 1. Verified Dependency & Runtime Gotchas
+- **Baileys `^7.0.1` (`Hoshino-Backend`)**:
+  - Import `type CacheStore` from root `"baileys"` rather than internal `baileys/lib/Types`.
+  - `node_modules/baileys/lib/Utils/process-message.js` leaves `pollUpdateMessage` commented out, so custom `handleIncomingPollVote` in [[Hoshino-Backend/modules/baileys/handlers/message.handler|message.handler.ts]] MUST remain active.
+  - `WAProto.proto` highest `Message` field is `114` (`pollResultSnapshotMessageV3`), leaving field `134` clear for [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker.ts]].
+- **`youtube-dl-exec` Postinstall Rate Limits (`.github/workflows/`)**:
+  - CI ([ci.yml](../../.github/workflows/ci.yml)) sets `YOUTUBE_DL_SKIP_DOWNLOAD: "true"` during `bun install` because typecheck/lint jobs do not execute `yt-dlp`.
+  - VPS CD ([deploy.yml](../../.github/workflows/deploy.yml)) scopes `GITHUB_TOKEN` strictly to `bun install` so `pm2 startOrReload --update-env` never inherits the workflow token.
+- **Downloader Cookies Privacy**: `Hoshino-Backend/.gitignore` ignores `cookies/*` while tracking `cookies/.gitkeep`. Never commit real `*-cookie.txt` files.
+- **`Bun.SQL` Array Literals (`TEXT[]` / `INT[]`)**: Passing a bare JS `[]` into a `sql\`...\`` tagged template serializes as `""` and fails with `PostgresError: malformed array literal: ""`. Always format explicitly (e.g., `toPgTextArrayLiteral()` in [[Hoshino-Backend/repositories/command.repository|command.repository.ts]]) and cast with `::text[]` / `::int[]`.
+- **Cancellable `yt-dlp` & `ffmpeg` Subprocesses**: Never rely on JS `Promise.race` timeouts alone for `youtube-dl-exec` or `ffmpeg` — always use `runYtdlpJson()` / `runYtdlpDownload()` in [[Hoshino-Backend/utils/ytdlp|ytdlp.ts]] (kills child processes on timeout + resolves `media.%(ext)s` inside `fs.mkdtemp`) and `runCommandWithTimeout()` in [[Hoshino-Backend/utils/networkGuard|networkGuard.ts]].
+- **Frontend Oxlint Baseline**: `bun run lint` (`oxlint`) passes with `0` errors (`9` preexisting React hook warnings). Keep `react/only-export-components` clean by putting non-component helpers in `.ts` files.
+- **Android Host Constraint**: The Windows workstation currently has no JDK / Android SDK / Gradle CLI installed; Android edits require strict static cross-checking until verified in Android Studio.
+
+---
+
+## 2. Agentic Workflow & Documentation Upgrade (`2026-12-08`)
+- Added root [AGENTS.md](../../AGENTS.md) as the top-level operational directive hub.
+- Converted domain-heavy MCP rules ([baileys-mcp-rule.md](../../.agents/rules/baileys-mcp-rule.md), [figcraft-rule.md](../../.agents/rules/figcraft-rule.md)) and added [android-container-rule.md](../../.agents/rules/android-container-rule.md) with `trigger: model_decision` to reduce always-on context bloat.
+- Fixed stale rule versions (`baileys ^7.0.1`, `typescript 7.0.2`, `vite 8.4.1`) and removed the dangling `markdown-rule.md` reference in [internal-docs-memory.md](../../.agents/rules/internal-docs-memory.md).
+- Added core rules (`code-modularization-rule.md`, `code-search-and-comments-rule.md`, `scratch-files-rule.md`, `skill-auto-selection-rule.md`, `urgent-tasks-rule.md`).
+- Expanded skills from `3` to `11` by adding `code-search` (Bun TypeScript TF-IDF + auto-mirrored `docs/codebase/`), `commit`, `project-memory`, `urgent-tasks`, `skill-router`, `hoshino-backend`, `hoshino-frontend`, and `android-container`.
+- Upgraded [resolve-path.ts](../../.agents/skills/path-resolver/scripts/resolve-path.ts) to validate `#Heading` anchors, `#Lstart-Lend` source line ranges, and workspace-wide links (`docs/`, `.agents/`, `AGENTS.md`, `README.md`).
+- Added [[MEMORY|docs/MEMORY.md]], [[URGENT_TASKS|docs/URGENT_TASKS.md]], [[FILE_REGISTRY|docs/FILE_REGISTRY.md]], and [[codebase/INDEX|docs/codebase/INDEX.md]].
+
+---
+
+## 3. Incremental Modularization Watch List (`> 800` Lines)
+Tracked under [code-modularization-rule.md](../../.agents/rules/code-modularization-rule.md) — split opportunistically when making substantial changes to these areas:
+- **Backend**: `src/services/analytics.ts` (~2,016 lines), `src/repositories/gacha.repository.ts` (~1,922 lines), `src/routes/agents.ts` (~1,421 lines), `src/services/commandLoader.ts` (~1,141 lines), `src/services/contextBuilder.ts` (~1,114 lines), `src/utils/schaledb.ts` (~1,088 lines), `src/utils/expressions.ts` (~975 lines), `src/utils/ai.ts` (~877 lines), `src/modules/baileys/utils/interactiveMessages.ts` (~876 lines), `src/commands/bluearchive/upgrade.ts` (~874 lines).
+- **Frontend**: `src/components/settings/SenseiTab.tsx` (~1,414 lines), `src/components/modals/DatabaseModal.tsx` (~1,188 lines), `src/components/settings/BlueArchiveSettingsTab.tsx` (~1,162 lines), `src/components/modals/CrashlyticsModal.tsx` (~1,080 lines), `src/components/modals/MigrateAgentModal.tsx` (~994 lines), `src/components/settings/InGroupCommandModal.tsx` (~948 lines), `src/components/AgentSettingsModal.tsx` (~869 lines), `src/components/chat/ChatInputFooter.tsx` (~827 lines).

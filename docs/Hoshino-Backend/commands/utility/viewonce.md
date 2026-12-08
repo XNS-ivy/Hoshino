@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, utility, viewonce]
 aliases: [viewonce command, rvo command, unblur]
-updated: 2026-12-02
+updated: 2026-12-08
 ---
 
 # 🔓 `viewonce` (`viewonce.ts`)
@@ -19,5 +19,5 @@ updated: 2026-12-02
 
 ## ⚙️ Execution Logic
 1. Verifies `ctx.getQuotedMessage()` exists and calls `revealViewOnceMedia(..., strictViewOnceOnly: false)`.
-2. Logs download/expired errors via `logger.error`.
+2. Classifies expected missing/expired WhatsApp media descriptors via `isExpectedUnavailableViewOnceError()` as `logger.warn` (preventing false-positive Crashlytics errors), while logging unexpected failures via `logger.error`.
 - **Dependencies**: [[Hoshino-Backend/modules/baileys/utils/viewOnceHelper|viewOnceHelper.ts]], [[Hoshino-Backend/utils/logger|logger.ts]]

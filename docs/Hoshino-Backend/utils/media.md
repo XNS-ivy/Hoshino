@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, utils, media, ffmpeg, transcoder]
 aliases: [MediaTranscoder, transcodeForWhatsapp]
-updated: 2026-12-04
+updated: 2026-12-08
 ---
 
 # 🎞️ WhatsApp Media Transcoder (`media.ts`)
@@ -14,8 +14,8 @@ updated: 2026-12-04
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/utils/sticker|probeMediaStreams()]]
-- **External**: `node:crypto`, `node:fs/promises`, `node:os`, `node:path`, `sharp`, `ffmpeg` CLI (`Bun.spawn`)
+- **Internal**: [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/utils/networkGuard|runCommandWithTimeout()]], [[Hoshino-Backend/utils/sticker|probeMediaStreams()]]
+- **External**: `node:crypto`, `node:fs/promises`, `node:os`, `node:path`, `sharp`, `ffmpeg` CLI (`runCommandWithTimeout`)
 - **Consumers**: [[Hoshino-Backend/utils/facebook|facebook.ts]], [[Hoshino-Backend/utils/instagram|instagram.ts]], [[Hoshino-Backend/utils/twitter|twitter.ts]], [[Hoshino-Backend/utils/youtube|youtube.ts]], [[Hoshino-Backend/modules/baileys/utils/albumHelper|albumHelper.ts]], [[Hoshino-Backend/commands/downloaders/pinterest|pinterest command]], [[Hoshino-Backend/commands/utility/tovideo|tovideo.ts]], [[Hoshino-Backend/commands/utility/toaudio|toaudio.ts]], [[Hoshino-Backend/commands/utility/tovn|tovn.ts]], [[Hoshino-Backend/commands/utility/toptv|toptv.ts]]
 
 ---
@@ -29,7 +29,7 @@ Inspects binary magic bytes (`JPEG`, `PNG`, `GIF`, `WebP`, `AVIF`/`HEIC` vs ISO 
 Inspects binary magic bytes (`gif`, `png`, `jpg`, `ogg`, `mp3`, `wav`, `webp`, defaulting `mp4`) to determine temporary file extensions before spawning `ffmpeg`.
 
 ### `transcodeForWhatsapp(inputBuffer: Buffer, isGif = false): Promise<Buffer>`
-Transcodes an arbitrary video or GIF buffer (when `isGif = true`, produces looping silent MP4 for `gifPlayback`) using `libx264` Baseline Level 3.0, `yuv420p`, even dimensions (`trunc(iw/2)*2`), and `+faststart` moov atom placement for mobile streaming.
+Transcodes an arbitrary video or GIF buffer (when `isGif = true`, produces looping silent MP4 for `gifPlayback`) via `runFfmpegCommand(..., 30_000)` using `libx264` Baseline Level 3.0, `yuv420p`, even dimensions (`trunc(iw/2)*2`), and `+faststart` moov atom placement for mobile streaming, killing stalled `ffmpeg` processes cleanly on timeout and falling back to `inputBuffer` on error.
 
 ### `convertToMp3(inputBuffer: Buffer): Promise<Buffer>`
 Probes audio streams and converts video/audio/Ogg inputs to `192kbps` `audio/mpeg` (`libmp3lame`).

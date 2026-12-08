@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, backend, utils]
 aliases: [Backend Utilities MOC, Utils MOC]
-updated: 2026-12-04
+updated: 2026-12-08
 ---
 
 # 🧰 Hoshino Backend - Utilities MOC
@@ -16,6 +16,7 @@ updated: 2026-12-04
 - [[Hoshino-Backend/utils/logger|Logger (`logger.ts`)]] — ANSI console + rotating daily `.log` file logger, semantic error naming, secret redaction, crash/breadcrumb hooks, and log flush APIs.
 - [[Hoshino-Backend/utils/media|Media Transcoder (`media.ts`)]] — `transcodeForWhatsapp()` H.264/AAC MP4 & GIF transcoder with bounded subprocess timeouts.
 - [[Hoshino-Backend/utils/networkGuard|SSRF & Timeout Guard (`networkGuard.ts`)]] — SSRF private-IP filtering, `fetchBoundedBuffer()`, `withTimeout()`, and `runCommandWithTimeout()`.
+- [[Hoshino-Backend/utils/ytdlp|Cancellable yt-dlp Runner (`ytdlp.ts`)]] — Subprocess-killing `yt-dlp` timeout wrapper (`execYtdlpWithTimeout`, `runYtdlpJson`, `runYtdlpDownload`) & isolated temp file resolver.
 - [[Hoshino-Backend/utils/sticker|Sticker Engine (`sticker.ts`)]] — Static `sharp` WebP, 6-tier `ffmpeg` animated WebP compressor, and EXIF metadata writer.
 - [[Hoshino-Backend/utils/quoteSticker|Quote & Brat Stickers (`quoteSticker.ts`)]] — Headless SVG + `sharp` renderer for Quote Chat Bubble (`.qc`) and `.brat` WebP stickers.
 

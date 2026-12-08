@@ -24,6 +24,27 @@ export interface RevealViewOnceOptions {
 }
 
 /**
+ * Identifies expected WhatsApp server-side ViewOnce media absence/expiry errors
+ * (stripped `url`/`directPath`, expired CDN stream, HTTP 404/410) so commands
+ * can warn gracefully without polluting Crashlytics error KPIs.
+ */
+export function isExpectedUnavailableViewOnceError(error: unknown): boolean {
+	const msg = (
+		error instanceof Error ? error.message : String(error ?? "")
+	).toLowerCase()
+	if (!msg) return false
+	return (
+		msg.includes("media locator missing") ||
+		msg.includes("no valid media url or directpath") ||
+		msg.includes("media stream could not be downloaded") ||
+		msg.includes("status code 404") ||
+		msg.includes("status code 410") ||
+		msg.includes("404 not found") ||
+		msg.includes("410 gone")
+	)
+}
+
+/**
  * Unwraps ephemeral and ViewOnce containers from a WhatsApp message payload.
  */
 export function unwrapViewOnceContainer(

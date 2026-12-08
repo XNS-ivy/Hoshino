@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, downloaders, twitter]
 aliases: [twitter command, tw command, twdl, xdl]
-updated: 2026-12-02
+updated: 2026-12-08
 ---
 
 # 🐦 `twitter` (`twitter.ts`)
@@ -14,7 +14,7 @@ updated: 2026-12-02
 ## 📋 Command Metadata (`ICommand`)
 - **Triggers**: `twitter`, `tw`, `twdl`, `x`, `xdl`
 - **Category**: `downloaders`
-- **Flags**: `textOnly: true` (default 60s timeout)
+- **Flags**: `textOnly: true`, `executionTimeout: 90000`
 - **Usage**: `tw <twitter/x link>`, `x <twitter/x link>`, `twdl <twitter/x link>`
 
 ## ⚙️ Execution Logic
