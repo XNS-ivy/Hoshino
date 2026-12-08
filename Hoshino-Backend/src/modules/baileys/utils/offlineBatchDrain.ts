@@ -1,5 +1,5 @@
 import { logger } from "@utils/logger"
-import { type BinaryNode, getBinaryNodeChild, type WASocket } from "baileys"
+import { type BinaryNode, getBinaryNodeChild } from "baileys"
 
 const DEFAULT_OFFLINE_BATCH_SIZE = 100
 const DEFAULT_MAX_EXTRA_BATCHES = 100
@@ -15,8 +15,53 @@ export interface OfflineBatchDrainOptions {
 	maxIdleProbes?: number
 }
 
+export interface OfflineBatchWs {
+	readonly isOpen: boolean
+	on(
+		event: "CB:ib,,offline_preview",
+		listener: (node: BinaryNode) => void,
+	): unknown
+	on(event: "CB:ib,,offline", listener: () => void): unknown
+	on(
+		event: "frame",
+		listener: (frame: BinaryNode | Uint8Array) => void,
+	): unknown
+	on(event: "close", listener: () => void): unknown
+	off(
+		event: "CB:ib,,offline_preview",
+		listener: (node: BinaryNode) => void,
+	): unknown
+	off(event: "CB:ib,,offline", listener: () => void): unknown
+	off(
+		event: "frame",
+		listener: (frame: BinaryNode | Uint8Array) => void,
+	): unknown
+	off(event: "close", listener: () => void): unknown
+}
+
+export interface OfflineBatchWs {
+	readonly isOpen: boolean
+	on(
+		event: "CB:ib,,offline_preview",
+		listener: (node: BinaryNode) => void,
+	): unknown
+	on(event: "CB:ib,,offline", listener: () => void): unknown
+	on(event: "frame", listener: (frame: BinaryNode | Uint8Array) => void): unknown
+	on(event: "close", listener: () => void): unknown
+	off(
+		event: "CB:ib,,offline_preview",
+		listener: (node: BinaryNode) => void,
+	): unknown
+	off(event: "CB:ib,,offline", listener: () => void): unknown
+	off(
+		event: "frame",
+		listener: (frame: BinaryNode | Uint8Array) => void,
+	): unknown
+	off(event: "close", listener: () => void): unknown
+}
+
 export interface OfflineBatchSocket {
-	ws: Pick<WASocket["ws"], "isOpen" | "on" | "off">
+	ws: OfflineBatchWs
 	sendNode(frame: BinaryNode): Promise<void>
 	registerSocketEndHandler?: (
 		handler: (error: Error | undefined) => void | Promise<void>,
