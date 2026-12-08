@@ -1,4 +1,4 @@
-import React from "react"
+import type React from "react"
 import { Pencil, Reply, X } from "lucide-react"
 
 export interface QuotedTarget {
@@ -19,6 +19,7 @@ interface QuotedPreviewBarProps {
 	onCancelEdit?: () => void
 }
 
+/** Active reply or edit banner anchored above the chat composer input. */
 export const QuotedPreviewBar: React.FC<QuotedPreviewBarProps> = ({
 	quotedTarget,
 	editingTarget,
@@ -28,37 +29,43 @@ export const QuotedPreviewBar: React.FC<QuotedPreviewBarProps> = ({
 	if (!quotedTarget && !editingTarget) return null
 
 	const isEditing = Boolean(editingTarget)
-	const accentColor = isEditing ? "#f59e0b" : "var(--primary-cyan)"
-	const bgColor = isEditing ? "rgba(245, 158, 11, 0.1)" : "rgba(0, 242, 254, 0.08)"
+	const accentColor = isEditing
+		? "var(--color-status-amber)"
+		: "var(--color-primary-pink)"
 
 	return (
 		<div
-			style={{
-				padding: "8px 14px",
-				background: bgColor,
-				borderLeft: `4px solid ${accentColor}`,
-				borderTop: "1px solid var(--border-color)",
-				display: "flex",
-				alignItems: "center",
-				justifyContent: "space-between",
-				fontSize: "0.82rem",
-			}}
+			className={`chat-quoted-banner ${isEditing ? "chat-quoted-banner--edit" : "chat-quoted-banner--reply"}`}
 		>
-			<div style={{ display: "flex", alignItems: "center", gap: "8px", overflow: "hidden" }}>
+			<div
+				style={{
+					display: "flex",
+					alignItems: "center",
+					gap: "8px",
+					minWidth: 0,
+				}}
+			>
 				{isEditing ? (
-					<Pencil size={16} color={accentColor} />
+					<Pencil size={15} color={accentColor} style={{ flexShrink: 0 }} />
 				) : (
-					<Reply size={16} color={accentColor} />
+					<Reply size={15} color={accentColor} style={{ flexShrink: 0 }} />
 				)}
-				<div style={{ overflow: "hidden" }}>
-					<span style={{ fontWeight: 600, color: accentColor, display: "block" }}>
+				<div style={{ minWidth: 0 }}>
+					<span
+						style={{
+							fontWeight: 700,
+							color: accentColor,
+							display: "block",
+							fontSize: "12px",
+						}}
+					>
 						{isEditing
 							? "Editing message"
 							: `Replying to ${quotedTarget?.senderName || "User"}`}
 					</span>
 					<span
 						style={{
-							color: "var(--text-muted)",
+							color: "var(--color-text-muted)",
 							whiteSpace: "nowrap",
 							overflow: "hidden",
 							textOverflow: "ellipsis",
@@ -73,16 +80,11 @@ export const QuotedPreviewBar: React.FC<QuotedPreviewBarProps> = ({
 			<button
 				type="button"
 				onClick={isEditing ? onCancelEdit : onCancelReply}
-				style={{
-					background: "none",
-					border: "none",
-					color: "var(--text-muted)",
-					cursor: "pointer",
-					padding: "4px",
-				}}
+				className="chat-action-btn"
 				title={isEditing ? "Cancel editing" : "Cancel reply"}
+				aria-label={isEditing ? "Cancel editing" : "Cancel reply"}
 			>
-				<X size={16} />
+				<X size={14} />
 			</button>
 		</div>
 	)

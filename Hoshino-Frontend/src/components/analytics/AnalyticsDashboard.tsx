@@ -1,17 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react"
+import type React from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import {
 	ArrowLeft,
 	BarChart3,
 	Code2,
 	Download,
 	FlaskConical,
-	Maximize2,
 	Radio,
 	RefreshCw,
 	Terminal,
 	Trash2,
 	Users,
-	X,
 } from "lucide-react"
 import {
 	clearAnalyticsEvents,
@@ -41,6 +40,14 @@ import type {
 	AnalyticsRealtime,
 	AnalyticsUsersRetention,
 } from "../../types"
+import { EyebrowTag } from "../ui/EyebrowTag"
+import { HoshinoMark } from "../ui/HoshinoMark"
+import { SharpButton } from "../ui/SharpButton"
+import { SharpTabs } from "../ui/SharpTabs"
+import { SharpTag } from "../ui/SharpTag"
+import { ThemeToggle } from "../ui/ThemeToggle"
+import { ToastBanner } from "../ui/ToastBanner"
+import type { SharpTabOption } from "../ui/uiTypes"
 import { AnalyticsEventsCommandsTab } from "./AnalyticsEventsCommandsTab"
 import { AnalyticsOverviewTab } from "./AnalyticsOverviewTab"
 import { AnalyticsRealtimeTab } from "./AnalyticsRealtimeTab"
@@ -57,10 +64,9 @@ interface AnalyticsDashboardProps {
 	onRealtimeCountChanged?: (activeUsers30m: number) => void
 }
 
+/** Multi-tab self-hosted analytics suite aligned to Page 3 of `designs/webui.figcraft`. */
 export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 	mode,
-	onClose,
-	onExpandFullPage,
 	onBackToHome,
 	onRealtimeCountChanged,
 }) => {
@@ -76,7 +82,9 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 	const [realtime, setRealtime] = useState<AnalyticsRealtime | null>(null)
 	const [events, setEvents] = useState<AnalyticsEventSummary[]>([])
 	const [commands, setCommands] = useState<AnalyticsCommandStats | null>(null)
-	const [blueArchive, setBlueArchive] = useState<AnalyticsBlueArchiveStats | null>(null)
+	const [blueArchive, setBlueArchive] = useState<AnalyticsBlueArchiveStats | null>(
+		null,
+	)
 	const [users, setUsers] = useState<AnalyticsUsersRetention | null>(null)
 	const [httpStats, setHttpStats] = useState<AnalyticsHttpStats | null>(null)
 
@@ -197,7 +205,10 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 		setActionBusy("test")
 		try {
 			const res = await triggerTestAnalytics()
-			showToast("success", `Emitted ${res.emitted} simulated events into Hoshino Analytics`)
+			showToast(
+				"success",
+				`Emitted ${res.emitted} simulated events into Hoshino Analytics`,
+			)
 			await Promise.all([loadTabData(false), loadAppsAndAgents()])
 		} catch (err) {
 			showToast("error", err instanceof Error ? err.message : String(err))
@@ -229,13 +240,78 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 		}
 	}
 
-	const tabs: Array<{ id: AnalyticsTab; label: string; icon: React.ReactNode }> = [
+	const tabs: Array<SharpTabOption<AnalyticsTab>> = [
 		{ id: "overview", label: "Overview", icon: <BarChart3 size={14} /> },
-		{ id: "realtime", label: "Realtime (30m)", icon: <Radio size={14} color="#34d399" /> },
-		{ id: "events", label: "Events, Commands & API", icon: <Terminal size={14} /> },
-		{ id: "users", label: "Users, Retention & BA", icon: <Users size={14} /> },
-		{ id: "sdk", label: "Measurement SDK & Keys", icon: <Code2 size={14} /> },
+		{
+			id: "realtime",
+			label: "Realtime (30m)",
+			icon: <Radio size={14} color="var(--color-status-green)" />,
+		},
+		{ id: "events", label: "Events & API", icon: <Terminal size={14} /> },
+		{ id: "users", label: "Users & BA", icon: <Users size={14} /> },
+		{ id: "sdk", label: "SDK & Keys", icon: <Code2 size={14} /> },
 	]
+
+	const actionControls = (
+		<div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+			<SharpButton
+				variant="surface"
+				size="sm"
+				onClick={() => void handleTestEvents()}
+				disabled={actionBusy !== null}
+				title="Emit safe simulated events across platforms"
+			>
+				<FlaskConical size={13} color="var(--color-status-amber)" />
+				<span>Test Event</span>
+			</SharpButton>
+
+			<span className="sharp-focus-wrap">
+				<a
+					href={getAnalyticsExportUrl("csv", filters)}
+					download
+					className="sharp-btn sharp-btn--surface sharp-btn--sm"
+					title="Export filtered events as CSV"
+				>
+					<Download size={13} color="var(--color-primary-pink)" />
+					<span>CSV</span>
+				</a>
+			</span>
+
+			<span className="sharp-focus-wrap">
+				<a
+					href={getAnalyticsExportUrl("json", filters)}
+					download
+					className="sharp-btn sharp-btn--surface sharp-btn--sm"
+					title="Export filtered events as JSON"
+				>
+					<Download size={13} color="var(--color-accent-lavender)" />
+					<span>JSON</span>
+				</a>
+			</span>
+
+			<SharpButton
+				variant="danger"
+				size="sm"
+				onClick={() => void handlePurge()}
+				disabled={actionBusy !== null}
+			>
+				<Trash2 size={13} />
+				<span>Purge</span>
+			</SharpButton>
+
+			<SharpButton
+				variant="surface"
+				size="sm"
+				onClick={() => void loadTabData(false)}
+				disabled={loading}
+			>
+				<RefreshCw size={13} className={loading ? "spin" : ""} />
+				<span>Refresh</span>
+			</SharpButton>
+
+			{mode === "page" && <ThemeToggle />}
+		</div>
+	)
 
 	return (
 		<div
@@ -244,173 +320,61 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 				flexDirection: "column",
 				height: "100%",
 				minHeight: 0,
-				gap: "14px",
+				gap: "16px",
 			}}
 		>
-			{/* Header */}
-			<div
-				style={{
-					display: "flex",
-					justifyContent: "space-between",
-					alignItems: "center",
-					gap: "12px",
-					paddingBottom: "14px",
-					borderBottom: "1px solid var(--border-color)",
-					flexWrap: "wrap",
-				}}
-			>
-				<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-					{mode === "page" && onBackToHome && (
-						<button
-							type="button"
-							onClick={onBackToHome}
-							className="secondary-btn"
-							style={{ padding: "7px 10px", fontSize: "0.78rem" }}
-						>
-							<ArrowLeft size={14} />
-							Back
-						</button>
-					)}
+			{mode === "page" ? (
+				<>
 					<div
+						className="hoshino-navbar"
 						style={{
-							width: "40px",
-							height: "40px",
-							borderRadius: "10px",
-							background: "rgba(0, 242, 254, 0.14)",
-							border: "1px solid rgba(0, 242, 254, 0.35)",
-							display: "flex",
-							alignItems: "center",
-							justifyContent: "center",
+							paddingBottom: "14px",
+							borderBottom: "1px solid var(--color-border-subtle)",
+							flexWrap: "wrap",
 						}}
 					>
-						<BarChart3 size={20} color="#00f2fe" />
-					</div>
-					<div>
-						<div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-							<h3 style={{ fontSize: "1.18rem", fontWeight: 700 }}>Hoshino Analytics</h3>
-							<span
-								style={{
-									fontSize: "0.7rem",
-									padding: "2px 8px",
-									borderRadius: "999px",
-									background: "rgba(16, 185, 129, 0.14)",
-									border: "1px solid rgba(16, 185, 129, 0.35)",
-									color: "#34d399",
-									fontWeight: 600,
-								}}
-							>
-								Self-Hosted • Firebase-Style
-							</span>
+						<div style={{ display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap" }}>
+							{onBackToHome && (
+								<SharpButton variant="surface" size="sm" onClick={onBackToHome}>
+									<ArrowLeft size={14} />
+									<span>Back</span>
+								</SharpButton>
+							)}
+							<HoshinoMark tag="ANALYTICS" onClick={onBackToHome} />
+							<SharpTag tone="pink">SELF-HOSTED</SharpTag>
 						</div>
-						<p style={{ fontSize: "0.79rem", color: "var(--text-muted)" }}>
-							WhatsApp Bot, Command Latency, Blue Archive Economy, Web Console, HTTP API & Measurement Protocol
-						</p>
+						{actionControls}
 					</div>
-				</div>
 
-				<div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-					<button
-						type="button"
-						onClick={() => void handleTestEvents()}
-						disabled={actionBusy !== null}
-						className="secondary-btn"
-						style={{ fontSize: "0.76rem", padding: "6px 10px" }}
-						title="Emit safe simulated events across platforms"
+					<div
+						style={{
+							display: "flex",
+							alignItems: "center",
+							justifyContent: "space-between",
+							gap: "12px",
+							flexWrap: "wrap",
+						}}
 					>
-						<FlaskConical size={14} color="#fbbf24" />
-						Test Event
-					</button>
-					<a
-						href={getAnalyticsExportUrl("csv", filters)}
-						download
-						className="secondary-btn"
-						style={{ fontSize: "0.76rem", padding: "6px 10px", textDecoration: "none" }}
-						title="Export filtered events as CSV"
-					>
-						<Download size={14} color="#38bdf8" />
-						CSV
-					</a>
-					<a
-						href={getAnalyticsExportUrl("json", filters)}
-						download
-						className="secondary-btn"
-						style={{ fontSize: "0.76rem", padding: "6px 10px", textDecoration: "none" }}
-						title="Export filtered events as JSON"
-					>
-						<Download size={14} color="#c084fc" />
-						JSON
-					</a>
-					<button
-						type="button"
-						onClick={() => void handlePurge()}
-						disabled={actionBusy !== null}
-						className="danger-btn"
-						style={{ fontSize: "0.76rem", padding: "6px 10px" }}
-					>
-						<Trash2 size={14} />
-						Purge
-					</button>
-					<button
-						type="button"
-						onClick={() => void loadTabData(false)}
-						disabled={loading}
-						className="secondary-btn"
-						style={{ fontSize: "0.76rem", padding: "6px 10px" }}
-					>
-						<RefreshCw size={14} className={loading ? "spin" : ""} />
-						Refresh
-					</button>
-					{mode === "modal" && onExpandFullPage && (
-						<button
-							type="button"
-							onClick={onExpandFullPage}
-							className="secondary-btn"
-							style={{ fontSize: "0.76rem", padding: "6px 10px" }}
-							title="Open full page /analytics"
-						>
-							<Maximize2 size={14} color="#00f2fe" />
-							Full Page
-						</button>
-					)}
-					{mode === "modal" && onClose && (
-						<button
-							type="button"
-							onClick={onClose}
-							style={{
-								background: "none",
-								border: "none",
-								color: "var(--text-muted)",
-								cursor: "pointer",
-								padding: "4px",
-							}}
-						>
-							<X size={20} />
-						</button>
-					)}
-				</div>
-			</div>
-
-			{/* Toast */}
-			{toast && (
+						<EyebrowTag
+							index="04"
+							label="TELEMETRY ENGINE  //  SELF-HOSTED ANALYTICS"
+						/>
+					</div>
+				</>
+			) : (
 				<div
 					style={{
-						padding: "8px 14px",
-						borderRadius: "8px",
-						fontSize: "0.82rem",
-						background:
-							toast.type === "success"
-								? "rgba(16, 185, 129, 0.14)"
-								: "rgba(239, 68, 68, 0.14)",
-						border:
-							toast.type === "success"
-								? "1px solid rgba(16, 185, 129, 0.35)"
-								: "1px solid rgba(239, 68, 68, 0.35)",
-						color: toast.type === "success" ? "#34d399" : "#fca5a5",
+						display: "flex",
+						justifyContent: "flex-end",
+						paddingBottom: "8px",
+						borderBottom: "1px solid var(--color-border-subtle)",
 					}}
 				>
-					{toast.message}
+					{actionControls}
 				</div>
 			)}
+
+			{toast && <ToastBanner type={toast.type} message={toast.message} />}
 
 			{/* Tabs + Global Filter Strip */}
 			<div
@@ -418,51 +382,22 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 					display: "flex",
 					justifyContent: "space-between",
 					alignItems: "center",
-					gap: "10px",
+					gap: "12px",
 					flexWrap: "wrap",
 				}}
 			>
-				<div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-					{tabs.map((tab) => {
-						const isActive = activeTab === tab.id
-						return (
-							<button
-								key={tab.id}
-								type="button"
-								onClick={() => setActiveTab(tab.id)}
-								className={isActive ? "gradient-btn" : "secondary-btn"}
-								style={{
-									padding: "7px 12px",
-									fontSize: "0.78rem",
-									borderRadius: "9px",
-								}}
-							>
-								{tab.icon}
-								{tab.label}
-							</button>
-						)
-					})}
-				</div>
+				<SharpTabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 
 				{activeTab !== "sdk" && (
-					<div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
+					<div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
 						{activeTab !== "realtime" && (
-							<div style={{ display: "inline-flex", background: "rgba(255,255,255,0.04)", borderRadius: "8px", padding: "2px", border: "1px solid var(--border-color)" }}>
+							<div className="analytics-range-group">
 								{(["24h", "7d", "30d", "90d"] as AnalyticsRange[]).map((r) => (
 									<button
 										key={r}
 										type="button"
 										onClick={() => setRange(r)}
-										style={{
-											padding: "4px 9px",
-											borderRadius: "6px",
-											border: "none",
-											cursor: "pointer",
-											fontSize: "0.73rem",
-											fontWeight: 600,
-											background: range === r ? "rgba(0, 242, 254, 0.2)" : "transparent",
-											color: range === r ? "#00f2fe" : "var(--text-muted)",
-										}}
+										className={`analytics-range-btn ${range === r ? "analytics-range-btn--active" : ""}`}
 									>
 										{r.toUpperCase()}
 									</button>
@@ -473,14 +408,8 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 						<select
 							value={agentId}
 							onChange={(e) => setAgentId(e.target.value)}
-							style={{
-								padding: "5px 9px",
-								borderRadius: "8px",
-								border: "1px solid var(--border-color)",
-								background: "var(--bg-card)",
-								color: "var(--text-main)",
-								fontSize: "0.75rem",
-							}}
+							className="sharp-select"
+							aria-label="Filter by agent"
 						>
 							<option value="all">All Agents</option>
 							{agents.map((ag) => (
@@ -493,14 +422,8 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 						<select
 							value={platform}
 							onChange={(e) => setPlatform(e.target.value as AnalyticsPlatform | "all")}
-							style={{
-								padding: "5px 9px",
-								borderRadius: "8px",
-								border: "1px solid var(--border-color)",
-								background: "var(--bg-card)",
-								color: "var(--text-main)",
-								fontSize: "0.75rem",
-							}}
+							className="sharp-select"
+							aria-label="Filter by platform"
 						>
 							<option value="all">All Platforms</option>
 							<option value="whatsapp">WhatsApp</option>
@@ -514,14 +437,8 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 							<select
 								value={appId}
 								onChange={(e) => setAppId(e.target.value)}
-								style={{
-									padding: "5px 9px",
-									borderRadius: "8px",
-									border: "1px solid var(--border-color)",
-									background: "var(--bg-card)",
-									color: "var(--text-main)",
-									fontSize: "0.75rem",
-								}}
+								className="sharp-select"
+								aria-label="Filter by analytics app"
 							>
 								<option value="all">All Apps</option>
 								{apps.map((a) => (
@@ -536,7 +453,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 			</div>
 
 			{/* Active Tab Content */}
-			<div style={{ flex: 1, overflowY: "auto", paddingRight: "4px", minHeight: 0 }}>
+			<div style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
 				{activeTab === "overview" && (
 					<AnalyticsOverviewTab overview={overview} loading={loading} />
 				)}

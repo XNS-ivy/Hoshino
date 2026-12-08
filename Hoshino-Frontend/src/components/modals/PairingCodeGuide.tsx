@@ -1,66 +1,71 @@
-import React, { useState } from "react"
+import type React from "react"
+import { useState } from "react"
 import { Check, Copy } from "lucide-react"
+import { SharpButton } from "../ui/SharpButton"
 
 interface PairingCodeGuideProps {
 	pairingCode: string
 }
 
+/** Step-by-step WhatsApp Linked Devices guide displaying a copyable 8-character pairing code. */
 export const PairingCodeGuide: React.FC<PairingCodeGuideProps> = ({
 	pairingCode,
 }) => {
 	const [copied, setCopied] = useState(false)
 
-	const copyToClipboard = () => {
+	const handleCopy = () => {
 		navigator.clipboard.writeText(pairingCode)
 		setCopied(true)
-		setTimeout(() => setCopied(false), 2000)
+		window.setTimeout(() => setCopied(false), 2000)
 	}
 
 	return (
-		<div>
-			<p style={{ fontSize: "0.9rem", color: "var(--text-muted)", marginBottom: "16px" }}>
-				Enter the following 8-digit code in WhatsApp on your phone:
+		<div
+			style={{
+				display: "flex",
+				flexDirection: "column",
+				alignItems: "center",
+				gap: "16px",
+			}}
+		>
+			<p
+				style={{
+					fontSize: "13px",
+					color: "var(--color-text-muted)",
+					textAlign: "center",
+				}}
+			>
+				Enter this pairing code directly on your WhatsApp mobile app:
 			</p>
 
-			<div
-				style={{
-					display: "flex",
-					alignItems: "center",
-					justifyContent: "center",
-					gap: "12px",
-					marginBottom: "20px",
-				}}
-			>
-				<div className="pairing-code-box">{pairingCode}</div>
-				<button
-					type="button"
-					onClick={copyToClipboard}
-					className="secondary-btn"
-					style={{ padding: "14px" }}
-					title="Copy Pairing Code"
-				>
-					{copied ? <Check size={18} color="var(--status-green)" /> : <Copy size={18} />}
-				</button>
-			</div>
+			<div className="pairing-code-box">{pairingCode}</div>
 
-			<div
-				style={{
-					background: "rgba(255, 255, 255, 0.03)",
-					border: "1px solid var(--border-color)",
-					borderRadius: "12px",
-					padding: "14px",
-					textAlign: "left",
-					fontSize: "0.82rem",
-					color: "var(--text-muted)",
-				}}
-			>
-				<strong>How to Connect:</strong>
-				<ol style={{ paddingLeft: "18px", marginTop: "6px" }}>
-					<li>Open WhatsApp on your smartphone.</li>
-					<li>Go to <strong>Settings ➔ Linked Devices</strong>.</li>
-					<li>Tap <strong>Link a Device</strong>.</li>
-					<li>Tap <strong>Link with phone number instead</strong>.</li>
-					<li>Enter the 8-digit code shown above.</li>
+			<SharpButton variant="surface" size="sm" onClick={handleCopy}>
+				{copied ? (
+					<Check size={14} color="var(--color-status-green)" />
+				) : (
+					<Copy size={14} />
+				)}
+				{copied ? "Copied to clipboard" : "Copy Pairing Code"}
+			</SharpButton>
+
+			<div className="modal-guide-steps">
+				<strong style={{ color: "var(--color-text-main)" }}>
+					How to link using Pairing Code:
+				</strong>
+				<ol>
+					<li>Open WhatsApp on your primary mobile device.</li>
+					<li>
+						Go to <strong>Settings → Linked Devices</strong>.
+					</li>
+					<li>
+						Tap <strong>Link a Device</strong>.
+					</li>
+					<li>
+						Tap <strong>&quot;Link with phone number instead&quot;</strong> at
+						the bottom.
+					</li>
+					<li>Enter the code shown above.</li>
 				</ol>
 			</div>
 		</div>

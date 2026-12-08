@@ -1,0 +1,100 @@
+/* Hoshino Design System Tokens — Exported from webui.figcraft (Hoshino Tokens) */
+
+:root,
+[data-theme="dark"] {
+	--color-bg-main: #09070c;
+	--color-bg-card: #140f1b;
+	--color-bg-card-hover: #1e1629;
+	--color-bg-glass: rgba(20, 15, 27, 0.8);
+	--color-primary-pink: #ff6fa5;
+	--color-primary-rose: #f43f8e;
+	--color-accent-lavender: #c084fc;
+	--color-text-main: #fdf7fa;
+	--color-text-muted: #c4b5c9;
+	--color-text-dim: #93829b;
+	--color-border-subtle: rgba(255, 255, 255, 0.08);
+	--color-border-strong: rgba(255, 255, 255, 0.16);
+	--color-border-glow: rgba(255, 111, 165, 0.34);
+	--color-btn-secondary-bg: rgba(38, 28, 52, 0.78);
+	--color-btn-secondary-text: #fdf7fa;
+	--color-on-accent: #16050e;
+	--color-dot-grid: rgba(244, 114, 182, 0.16);
+	--color-backdrop: rgba(9, 7, 12, 0.84);
+	--color-surface-inset: rgba(9, 7, 12, 0.55);
+
+	--radius-showcase-frame: 0px;
+	--radius-button: 0px;
+	--radius-callout-chip: 0px;
+	--radius-card: 0px;
+	--radius-panel: 0px;
+
+	--spacing-grid-pitch: 24px;
+	--container-max: 1264px;
+
+	/* Semantic Status Tokens */
+	--color-status-green: #10b981;
+	--color-status-green-bg: rgba(16, 185, 129, 0.14);
+	--color-status-green-border: rgba(16, 185, 129, 0.35);
+	--color-status-amber: #f59e0b;
+	--color-status-amber-bg: rgba(245, 158, 11, 0.14);
+	--color-status-amber-border: rgba(245, 158, 11, 0.38);
+	--color-status-red: #ef4444;
+	--color-status-red-bg: rgba(239, 68, 68, 0.14);
+	--color-status-red-border: rgba(239, 68, 68, 0.35);
+
+	--shadow-card: 0 12px 32px rgba(0, 0, 0, 0.42);
+	--shadow-cta: 0 6px 16px rgba(0, 0, 0, 0.38);
+}
+
+[data-theme="light"] {
+	--color-bg-main: #fff7fa;
+	--color-bg-card: #ffffff;
+	--color-bg-card-hover: #fdf2f8;
+	--color-bg-glass: rgba(255, 255, 255, 0.88);
+	--color-primary-pink: #c81e69;
+	--color-primary-rose: #be185d;
+	--color-accent-lavender: #7e22ce;
+	--color-text-main: #2d1624;
+	--color-text-muted: #6b4c60;
+	--color-text-dim: #7a586e;
+	--color-border-subtle: rgba(45, 22, 36, 0.08);
+	--color-border-strong: rgba(45, 22, 36, 0.16);
+	--color-border-glow: rgba(255, 111, 165, 0.35);
+	--color-btn-secondary-bg: #71717a;
+	--color-btn-secondary-text: #ffffff;
+	--color-on-accent: #ffffff;
+	--color-dot-grid: rgba(244, 114, 182, 0.18);
+	--color-backdrop: rgba(45, 22, 36, 0.45);
+	--color-surface-inset: rgba(253, 242, 248, 0.72);
+
+	--radius-showcase-frame: 24px;
+	--radius-button: 10px;
+	--radius-callout-chip: 8px;
+	--radius-card: 14px;
+	--radius-panel: 18px;
+
+	--spacing-grid-pitch: 24px;
+	--container-max: 1264px;
+
+	/* Semantic Status Tokens (Light contrast-tuned) */
+	--color-status-green: #059669;
+	--color-status-green-bg: rgba(5, 150, 105, 0.1);
+	--color-status-green-border: rgba(5, 150, 105, 0.3);
+	--color-status-amber: #d97706;
+	--color-status-amber-bg: rgba(217, 119, 6, 0.12);
+	--color-status-amber-border: rgba(217, 119, 6, 0.32);
+	--color-status-red: #dc2626;
+	--color-status-red-bg: rgba(220, 38, 38, 0.1);
+	--color-status-red-border: rgba(220, 38, 38, 0.3);
+
+	--shadow-card: 0 10px 28px rgba(45, 22, 36, 0.08);
+	--shadow-cta: 0 6px 16px rgba(200, 30, 105, 0.22);
+}
+
+/* Shared Typography Scale */
+:root,
+[data-theme="dark"],
+[data-theme="light"] {
+	--font-sans: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+	--font-mono: "JetBrains Mono", monospace;
+}

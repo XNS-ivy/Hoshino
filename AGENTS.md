@@ -6,7 +6,7 @@ All agents operating in the **Hoshino** repository (`Hoshino-Backend/`, `Hoshino
 
 ## 1. Single Source of Truth (`docs/`)
 Inspect the relevant Obsidian Vault hub before reading broad source trees or editing code:
-* **Master Memory Hub (MOC):** [`docs/README.md`](./docs/README.md) *(1:1 mirrored notes for Backend `154` files, Frontend `52` files, Android)*
+* **Master Memory Hub (MOC):** [`docs/README.md`](./docs/README.md) *(1:1 mirrored notes across Backend, Frontend `src/` modules & Android)*
 * **Project Memory & Gotchas:** [`docs/MEMORY.md`](./docs/MEMORY.md) -> `./docs/memory/` (`01`..`02`)
 * **Active Urgent Queue:** [`docs/URGENT_TASKS.md`](./docs/URGENT_TASKS.md) *(ad-hoc urgent hotfixes; auto-cleared upon completion; mandatory read on every `/ask`)*
 * **Task Lifecycle Tracker:** [`docs/tasks/README.md`](./docs/tasks/README.md) *(`pending/`, `in-progress/`, `solved/` per-task blueprints)*

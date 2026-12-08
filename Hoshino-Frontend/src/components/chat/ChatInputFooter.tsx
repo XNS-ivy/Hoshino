@@ -1,23 +1,26 @@
-import React, { useEffect, useRef, useState } from "react"
+import type React from "react"
+import { useEffect, useRef, useState } from "react"
 import {
+	AlertCircle,
 	BarChart2,
 	FileText,
 	Image as ImageIcon,
-	Link2,
 	MapPin,
-	Mic,
 	Music,
 	Plus,
 	Send,
 	Smile,
-	Square,
 	Trash2,
-	Upload,
 	User,
 	Video,
 	X,
 } from "lucide-react"
 import type { ComposerMessageType, SendMessagePayload } from "../../types"
+import { SharpButton } from "../ui/SharpButton"
+import {
+	type AttachedFileState,
+	ChatAttachmentPanel,
+} from "./ChatAttachmentPanel"
 import {
 	type EditingTarget,
 	QuotedPreviewBar,
@@ -30,15 +33,10 @@ interface ChatInputFooterProps {
 	editingTarget?: EditingTarget | null
 	onCancelReply: () => void
 	onCancelEdit?: () => void
-	onSendMessage: (payload: Omit<SendMessagePayload, "recipient">) => Promise<void>
+	onSendMessage: (
+		payload: Omit<SendMessagePayload, "recipient">,
+	) => Promise<void>
 	onEditMessage?: (msgId: string, newText: string) => Promise<void>
-}
-
-interface AttachedFileState {
-	name: string
-	sizeBytes: number
-	mimetype: string
-	dataUrl: string
 }
 
 const MODE_ITEMS: Array<{
@@ -57,30 +55,7 @@ const MODE_ITEMS: Array<{
 	{ mode: "contact", label: "Contact", icon: <User size={12} /> },
 ]
 
-const ACCEPT_BY_MODE: Partial<Record<ComposerMessageType, string>> = {
-	image: "image/*",
-	video: "video/*,image/gif,.gif",
-	document: "*/*",
-	sticker: "image/*,video/*,.gif,.webp",
-	audio: "audio/*,.ogg,.opus,.mp3,.wav,.m4a,.webm",
-}
-
-const compactFieldStyle: React.CSSProperties = {
-	padding: "8px 12px",
-	background: "rgba(0, 0, 0, 0.35)",
-	border: "1px solid var(--border-color)",
-	borderRadius: "8px",
-	color: "var(--text-main)",
-	fontSize: "0.84rem",
-	outline: "none",
-}
-
-function formatDuration(sec: number): string {
-	const mins = Math.floor(sec / 60)
-	const rem = sec % 60
-	return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`
-}
-
+/** Bottom multi-mode composer supporting text, media upload/URL, voice note PTT, poll, location & contact. */
 export const ChatInputFooter: React.FC<ChatInputFooterProps> = ({
 	isSending,
 	quotedTarget,
@@ -92,10 +67,15 @@ export const ChatInputFooter: React.FC<ChatInputFooterProps> = ({
 }) => {
 	const [sendMode, setSendMode] = useState<ComposerMessageType>("text")
 	const [inputText, setInputText] = useState(editingTarget?.text ?? "")
-	const [mediaInputSource, setMediaInputSource] = useState<"upload" | "url">("upload")
+	const [composerError, setComposerError] = useState<string | null>(null)
+	const [mediaInputSource, setMediaInputSource] = useState<"upload" | "url">(
+		"upload",
+	)
 	const [mediaUrl, setMediaUrl] = useState("")
 	const [fileName, setFileName] = useState("")
-	const [attachedFile, setAttachedFile] = useState<AttachedFileState | null>(null)
+	const [attachedFile, setAttachedFile] = useState<AttachedFileState | null>(
+		null,
+	)
 	const [gifPlayback, setGifPlayback] = useState(false)
 	const [pttVoiceNote, setPttVoiceNote] = useState(true)
 	const [stickerPack, setStickerPack] = useState("")
@@ -150,14 +130,22 @@ export const ChatInputFooter: React.FC<ChatInputFooterProps> = ({
 
 	const startMicRecording = async () => {
 		if (isRecording) return
-		if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-			alert("Microphone recording is not supported in this browser context. You can upload an audio file instead.")
+		setComposerError(null)
+		if (
+			!navigator.mediaDevices?.getUserMedia ||
+			typeof MediaRecorder === "undefined"
+		) {
+			setComposerError(
+				"Microphone recording is not supported in this browser context. You can upload an audio file instead.",
+			)
 			return
 		}
 		try {
 			const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
 			mediaStreamRef.current = stream
-			const preferredMime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+			const preferredMime = MediaRecorder.isTypeSupported(
+				"audio/webm;codecs=opus",
+			)
 				? "audio/webm;codecs=opus"
 				: MediaRecorder.isTypeSupported("audio/ogg;codecs=opus")
 					? "audio/ogg;codecs=opus"
@@ -198,12 +186,15 @@ export const ChatInputFooter: React.FC<ChatInputFooterProps> = ({
 			}, 1000)
 		} catch (err) {
 			stopRecordingCleanup()
-			alert(`Unable to access microphone: ${err}`)
+			setComposerError(`Unable to access microphone: ${err}`)
 		}
 	}
 
 	const stopMicRecording = () => {
-		if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+		if (
+			mediaRecorderRef.current &&
+			mediaRecorderRef.current.state !== "inactive"
+		) {
 			mediaRecorderRef.current.stop()
 		} else {
 			stopRecordingCleanup()
@@ -213,8 +204,9 @@ export const ChatInputFooter: React.FC<ChatInputFooterProps> = ({
 	const handleFilePicked = (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0]
 		if (!file) return
+		setComposerError(null)
 		if (file.size > 24 * 1024 * 1024) {
-			alert("File size exceeds 24 MB Web Console upload limit.")
+			setComposerError("File size exceeds 24 MB Web Console upload limit.")
 			return
 		}
 		const reader = new FileReader()
@@ -257,6 +249,7 @@ export const ChatInputFooter: React.FC<ChatInputFooterProps> = ({
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault()
+		setComposerError(null)
 
 		if (editingTarget) {
 			if (!inputText.trim() || !onEditMessage) return
@@ -283,14 +276,12 @@ export const ChatInputFooter: React.FC<ChatInputFooterProps> = ({
 		} else if (isMediaMode) {
 			const hasBase64 = Boolean(attachedFile?.dataUrl)
 			const hasUrl = Boolean(mediaUrl.trim())
-			if (mediaInputSource === "upload" && !hasBase64) {
-				if (!hasUrl) {
-					alert("Please pick a file or switch to External URL.")
-					return
-				}
+			if (mediaInputSource === "upload" && !hasBase64 && !hasUrl) {
+				setComposerError("Please pick a file or switch to External URL.")
+				return
 			}
 			if (mediaInputSource === "url" && !hasUrl) {
-				alert("Please enter a valid http(s) media URL.")
+				setComposerError("Please enter a valid http(s) media URL.")
 				return
 			}
 			if (hasBase64 && (mediaInputSource === "upload" || !hasUrl)) {
@@ -324,7 +315,9 @@ export const ChatInputFooter: React.FC<ChatInputFooterProps> = ({
 		} else if (sendMode === "poll") {
 			const cleanOptions = pollOptions.map((o) => o.trim()).filter(Boolean)
 			if (!pollQuestion.trim() || cleanOptions.length < 2) {
-				alert("Please enter a poll question and at least 2 options.")
+				setComposerError(
+					"Please enter a poll question and at least 2 options.",
+				)
 				return
 			}
 			payload.poll = {
@@ -358,307 +351,98 @@ export const ChatInputFooter: React.FC<ChatInputFooterProps> = ({
 				}}
 			/>
 
-			<form
-				onSubmit={handleSubmit}
-				style={{
-					padding: "12px 20px",
-					borderTop: "1px solid var(--border-color)",
-					background: "rgba(0, 0, 0, 0.28)",
-					display: "flex",
-					flexDirection: "column",
-					gap: "10px",
-				}}
-			>
-				{/* Mode Selector Pills (Hidden while actively editing a text message) */}
-				{!editingTarget && (
-					<div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-						{MODE_ITEMS.map((item) => {
-							const active = sendMode === item.mode
-							return (
-								<button
-									key={item.mode}
-									type="button"
-									onClick={() => {
-										setSendMode(item.mode)
-										setAttachedFile(null)
-										setMediaUrl("")
-									}}
-									style={{
-										fontSize: "0.73rem",
-										padding: "4px 10px",
-										borderRadius: "6px",
-										cursor: "pointer",
-										border: "1px solid var(--border-color)",
-										background: active
-											? "var(--primary-cyan)"
-											: "rgba(255, 255, 255, 0.05)",
-										color: active ? "#040914" : "var(--text-muted)",
-										fontWeight: active ? 700 : 400,
-										display: "flex",
-										alignItems: "center",
-										gap: "5px",
-									}}
-								>
-									{item.icon} {item.label}
-								</button>
-							)
-						})}
-					</div>
-				)}
-
-				{/* Media Upload / URL Source Panel */}
-				{!editingTarget && isMediaMode && (
+			<form onSubmit={handleSubmit} className="chat-composer">
+				{composerError && (
 					<div
-						style={{
-							display: "flex",
-							flexDirection: "column",
-							gap: "8px",
-							padding: "10px 12px",
-							borderRadius: "10px",
-							background: "rgba(255, 255, 255, 0.03)",
-							border: "1px solid var(--border-color)",
-						}}
+						className="modal-alert modal-alert--error"
+						style={{ justifyContent: "space-between", alignItems: "center" }}
 					>
-						<div
+						<span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+							<AlertCircle size={15} /> {composerError}
+						</span>
+						<button
+							type="button"
+							onClick={() => setComposerError(null)}
 							style={{
-								display: "flex",
-								alignItems: "center",
-								justifyContent: "space-between",
-								flexWrap: "wrap",
-								gap: "8px",
+								background: "none",
+								border: "none",
+								color: "inherit",
+								cursor: "pointer",
+								padding: "2px",
 							}}
+							aria-label="Dismiss error"
 						>
-							<div style={{ display: "flex", gap: "6px" }}>
-								<button
-									type="button"
-									onClick={() => setMediaInputSource("upload")}
-									style={{
-										fontSize: "0.72rem",
-										padding: "4px 9px",
-										borderRadius: "6px",
-										cursor: "pointer",
-										border: "1px solid var(--border-color)",
-										background:
-											mediaInputSource === "upload"
-												? "rgba(0, 242, 254, 0.16)"
-												: "transparent",
-										color:
-											mediaInputSource === "upload"
-												? "var(--primary-cyan)"
-												: "var(--text-muted)",
-										display: "flex",
-										alignItems: "center",
-										gap: "5px",
-									}}
-								>
-									<Upload size={12} /> Local File
-								</button>
-								<button
-									type="button"
-									onClick={() => setMediaInputSource("url")}
-									style={{
-										fontSize: "0.72rem",
-										padding: "4px 9px",
-										borderRadius: "6px",
-										cursor: "pointer",
-										border: "1px solid var(--border-color)",
-										background:
-											mediaInputSource === "url"
-												? "rgba(0, 242, 254, 0.16)"
-												: "transparent",
-										color:
-											mediaInputSource === "url"
-												? "var(--primary-cyan)"
-												: "var(--text-muted)",
-										display: "flex",
-										alignItems: "center",
-										gap: "5px",
-									}}
-								>
-									<Link2 size={12} /> External URL
-								</button>
-							</div>
-
-							<div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-								{sendMode === "video" && (
-									<label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.76rem", color: "var(--text-muted)", cursor: "pointer" }}>
-										<input
-											type="checkbox"
-											checked={gifPlayback}
-											onChange={(e) => setGifPlayback(e.target.checked)}
-										/>
-										Loop as GIF
-									</label>
-								)}
-								{sendMode === "audio" && (
-									<label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.76rem", color: "var(--text-muted)", cursor: "pointer" }}>
-										<input
-											type="checkbox"
-											checked={pttVoiceNote}
-											onChange={(e) => setPttVoiceNote(e.target.checked)}
-										/>
-										Voice Note (Ogg/Opus PTT)
-									</label>
-								)}
-							</div>
-						</div>
-
-						{mediaInputSource === "upload" ? (
-							<div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-								<input
-									ref={fileInputRef}
-									type="file"
-									accept={ACCEPT_BY_MODE[sendMode] || "*/*"}
-									onChange={handleFilePicked}
-									style={{ display: "none" }}
-								/>
-								<button
-									type="button"
-									className="secondary-btn"
-									onClick={() => fileInputRef.current?.click()}
-									style={{ padding: "7px 12px", fontSize: "0.78rem", display: "flex", alignItems: "center", gap: "6px" }}
-								>
-									<Upload size={14} /> Choose File
-								</button>
-
-								{sendMode === "audio" && (
-									<button
-										type="button"
-										onClick={isRecording ? stopMicRecording : startMicRecording}
-										style={{
-											padding: "7px 12px",
-											fontSize: "0.78rem",
-											borderRadius: "8px",
-											cursor: "pointer",
-											border: "1px solid var(--border-color)",
-											background: isRecording
-												? "rgba(239, 68, 68, 0.25)"
-												: "rgba(16, 185, 129, 0.16)",
-											color: isRecording ? "#f87171" : "#34d399",
-											display: "flex",
-											alignItems: "center",
-											gap: "6px",
-											fontWeight: 600,
-										}}
-									>
-										{isRecording ? (
-											<>
-												<Square size={13} /> Stop ({formatDuration(recordSeconds)})
-											</>
-										) : (
-											<>
-												<Mic size={14} /> Record Voice Note
-											</>
-										)}
-									</button>
-								)}
-
-								{attachedFile ? (
-									<div
-										style={{
-											display: "flex",
-											alignItems: "center",
-											gap: "8px",
-											padding: "5px 10px",
-											borderRadius: "6px",
-											background: "rgba(0, 242, 254, 0.1)",
-											border: "1px solid rgba(0, 242, 254, 0.25)",
-											fontSize: "0.76rem",
-											color: "var(--text-main)",
-										}}
-									>
-										<span>
-											{attachedFile.name} ({(attachedFile.sizeBytes / 1024).toFixed(1)} KB)
-										</span>
-										<button
-											type="button"
-											onClick={clearMediaAttachment}
-											style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 0 }}
-											title="Clear attachment"
-										>
-											<X size={13} />
-										</button>
-									</div>
-								) : (
-									<span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
-										{sendMode === "sticker"
-											? "Pick image, GIF, or short video to convert to WebP sticker"
-											: sendMode === "audio"
-												? "Pick audio or record via microphone (auto-converts to Opus PTT)"
-												: "Max file size 24 MB"}
-									</span>
-								)}
-							</div>
-						) : (
-							<input
-								type="text"
-								placeholder="Direct http(s):// media URL..."
-								value={mediaUrl}
-								onChange={(e) => setMediaUrl(e.target.value)}
-								style={{ ...compactFieldStyle, width: "100%" }}
-							/>
-						)}
-
-						{sendMode === "audio" && attachedFile && (
-							<audio controls src={attachedFile.dataUrl} style={{ height: "34px", width: "100%" }} />
-						)}
-
-						{sendMode === "document" && (
-							<input
-								type="text"
-								placeholder="Document File Name (e.g. report.pdf)"
-								value={fileName}
-								onChange={(e) => setFileName(e.target.value)}
-								style={{ ...compactFieldStyle, width: "100%" }}
-							/>
-						)}
-
-						{sendMode === "sticker" && (
-							<div style={{ display: "flex", gap: "8px" }}>
-								<input
-									type="text"
-									placeholder="Pack Name (optional, default Hoshino Bot)"
-									value={stickerPack}
-									onChange={(e) => setStickerPack(e.target.value)}
-									style={{ ...compactFieldStyle, flex: 1 }}
-								/>
-								<input
-									type="text"
-									placeholder="Author / Publisher (optional)"
-									value={stickerAuthor}
-									onChange={(e) => setStickerAuthor(e.target.value)}
-									style={{ ...compactFieldStyle, flex: 1 }}
-								/>
-							</div>
-						)}
+							<X size={14} />
+						</button>
 					</div>
 				)}
 
-				{/* Poll Builder */}
+				{!editingTarget && (
+					<div className="chat-mode-strip">
+						{MODE_ITEMS.map((item) => (
+							<button
+								key={item.mode}
+								type="button"
+								onClick={() => {
+									setComposerError(null)
+									setSendMode(item.mode)
+									setAttachedFile(null)
+									setMediaUrl("")
+								}}
+								className={`chat-mode-pill ${sendMode === item.mode ? "chat-mode-pill--active" : ""}`}
+							>
+								{item.icon} {item.label}
+							</button>
+						))}
+					</div>
+				)}
+
+				{!editingTarget && isMediaMode && (
+					<ChatAttachmentPanel
+						sendMode={sendMode}
+						mediaInputSource={mediaInputSource}
+						onChangeMediaInputSource={setMediaInputSource}
+						mediaUrl={mediaUrl}
+						onChangeMediaUrl={setMediaUrl}
+						fileName={fileName}
+						onChangeFileName={setFileName}
+						attachedFile={attachedFile}
+						onClearAttachment={clearMediaAttachment}
+						fileInputRef={fileInputRef}
+						onFilePicked={handleFilePicked}
+						gifPlayback={gifPlayback}
+						onToggleGifPlayback={setGifPlayback}
+						pttVoiceNote={pttVoiceNote}
+						onTogglePttVoiceNote={setPttVoiceNote}
+						stickerPack={stickerPack}
+						onChangeStickerPack={setStickerPack}
+						stickerAuthor={stickerAuthor}
+						onChangeStickerAuthor={setStickerAuthor}
+						isRecording={isRecording}
+						recordSeconds={recordSeconds}
+						onStartMicRecording={() => void startMicRecording()}
+						onStopMicRecording={stopMicRecording}
+					/>
+				)}
+
 				{!editingTarget && sendMode === "poll" && (
-					<div
-						style={{
-							display: "flex",
-							flexDirection: "column",
-							gap: "8px",
-							padding: "10px 12px",
-							borderRadius: "10px",
-							background: "rgba(255, 255, 255, 0.03)",
-							border: "1px solid var(--border-color)",
-						}}
-					>
+					<div className="chat-subpanel">
 						<input
 							type="text"
+							className="sharp-input"
 							placeholder="Poll Question..."
 							value={pollQuestion}
 							onChange={(e) => setPollQuestion(e.target.value)}
-							style={{ ...compactFieldStyle, width: "100%" }}
 						/>
 						<div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
 							{pollOptions.map((opt, idx) => (
-								<div key={`poll-opt-input-${idx}`} style={{ display: "flex", gap: "6px" }}>
+								<div
+									key={`poll-opt-input-${idx}`}
+									style={{ display: "flex", gap: "6px" }}
+								>
 									<input
 										type="text"
+										className="sharp-input"
 										placeholder={`Option ${idx + 1}`}
 										value={opt}
 										onChange={(e) => {
@@ -666,32 +450,42 @@ export const ChatInputFooter: React.FC<ChatInputFooterProps> = ({
 											next[idx] = e.target.value
 											setPollOptions(next)
 										}}
-										style={{ ...compactFieldStyle, flex: 1 }}
 									/>
 									{pollOptions.length > 2 && (
-										<button
-											type="button"
+										<SharpButton
+											variant="danger"
+											size="sm"
+											iconOnly
 											onClick={() =>
-												setPollOptions((prev) => prev.filter((_, i) => i !== idx))
+												setPollOptions((prev) =>
+													prev.filter((_, i) => i !== idx),
+												)
 											}
-											style={{
-												background: "rgba(239, 68, 68, 0.14)",
-												border: "1px solid rgba(239, 68, 68, 0.3)",
-												borderRadius: "6px",
-												color: "#f87171",
-												cursor: "pointer",
-												padding: "0 8px",
-											}}
 											title="Remove option"
 										>
 											<Trash2 size={14} />
-										</button>
+										</SharpButton>
 									)}
 								</div>
 							))}
 						</div>
-						<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-							<label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.76rem", color: "var(--text-muted)", cursor: "pointer" }}>
+						<div
+							style={{
+								display: "flex",
+								justifyContent: "space-between",
+								alignItems: "center",
+							}}
+						>
+							<label
+								style={{
+									display: "flex",
+									alignItems: "center",
+									gap: "6px",
+									fontSize: "12px",
+									color: "var(--color-text-muted)",
+									cursor: "pointer",
+								}}
+							>
 								<input
 									type="checkbox"
 									checked={pollMultiSelect}
@@ -700,77 +494,87 @@ export const ChatInputFooter: React.FC<ChatInputFooterProps> = ({
 								Allow multiple answers
 							</label>
 							{pollOptions.length < 12 && (
-								<button
-									type="button"
-									className="secondary-btn"
+								<SharpButton
+									variant="surface"
+									size="sm"
 									onClick={() => setPollOptions((prev) => [...prev, ""])}
-									style={{ padding: "5px 10px", fontSize: "0.75rem", display: "flex", alignItems: "center", gap: "4px" }}
 								>
 									<Plus size={12} /> Add Option
-								</button>
+								</SharpButton>
 							)}
 						</div>
 					</div>
 				)}
 
-				{/* Location Inputs */}
 				{!editingTarget && sendMode === "location" && (
-					<div style={{ display: "flex", gap: "8px" }}>
+					<div
+						style={{
+							display: "grid",
+							gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+							gap: "8px",
+						}}
+					>
 						<input
 							type="number"
 							step="any"
+							className="sharp-input"
 							placeholder="Latitude (e.g. -6.2088)"
 							value={locLat}
 							onChange={(e) => setLocLat(e.target.value)}
-							style={{ ...compactFieldStyle, flex: 1 }}
 						/>
 						<input
 							type="number"
 							step="any"
+							className="sharp-input"
 							placeholder="Longitude (e.g. 106.8456)"
 							value={locLng}
 							onChange={(e) => setLocLng(e.target.value)}
-							style={{ ...compactFieldStyle, flex: 1 }}
 						/>
 						<input
 							type="text"
+							className="sharp-input"
 							placeholder="Location Name"
 							value={locName}
 							onChange={(e) => setLocName(e.target.value)}
-							style={{ ...compactFieldStyle, flex: 1 }}
 						/>
 					</div>
 				)}
 
-				{/* Contact Inputs */}
 				{!editingTarget && sendMode === "contact" && (
-					<div style={{ display: "flex", gap: "8px" }}>
+					<div className="modal-form-grid-2">
 						<input
 							type="text"
+							className="sharp-input"
 							placeholder="Display Name (e.g. Hoshino Bot)"
 							value={contactName}
 							onChange={(e) => setContactName(e.target.value)}
-							style={{ ...compactFieldStyle, flex: 1 }}
 						/>
 						<input
 							type="text"
+							className="sharp-input"
 							placeholder="Phone Number (62812...)"
 							value={contactPhone}
 							onChange={(e) => setContactPhone(e.target.value)}
-							style={{ ...compactFieldStyle, flex: 1 }}
 						/>
 					</div>
 				)}
 
-				{/* Main Text / Caption Row & Send Button */}
-				<div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-					{(sendMode === "text" ||
-						sendMode === "image" ||
-						sendMode === "video" ||
-						sendMode === "document" ||
-						Boolean(editingTarget)) && (
+				<div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+					{sendMode === "text" ||
+					sendMode === "image" ||
+					sendMode === "video" ||
+					sendMode === "document" ||
+					Boolean(editingTarget) ? (
 						<input
 							type="text"
+							className="sharp-input"
+							style={{
+								padding: "10px 14px",
+								fontSize: "14px",
+								borderColor: editingTarget
+									? "var(--color-status-amber)"
+									: undefined,
+							}}
 							placeholder={
 								editingTarget
 									? "Update message text..."
@@ -780,46 +584,30 @@ export const ChatInputFooter: React.FC<ChatInputFooterProps> = ({
 							}
 							value={inputText}
 							onChange={(e) => setInputText(e.target.value)}
+						/>
+					) : (
+						<span
 							style={{
 								flex: 1,
-								padding: "11px 16px",
-								background: "rgba(0, 0, 0, 0.35)",
-								border: editingTarget
-									? "1px solid rgba(245, 158, 11, 0.5)"
-									: "1px solid var(--border-color)",
-								borderRadius: "10px",
-								color: "var(--text-main)",
-								fontSize: "0.9rem",
-								outline: "none",
+								fontSize: "13px",
+								color: "var(--color-text-muted)",
 							}}
-						/>
+						>
+							Ready to send{" "}
+							<strong style={{ color: "var(--color-text-main)" }}>
+								{sendMode}
+							</strong>{" "}
+							message
+						</span>
 					)}
-					{!editingTarget &&
-						sendMode !== "text" &&
-						sendMode !== "image" &&
-						sendMode !== "video" &&
-						sendMode !== "document" && (
-							<span style={{ flex: 1, fontSize: "0.8rem", color: "var(--text-muted)" }}>
-								Ready to send{" "}
-								<strong style={{ color: "var(--text-main)" }}>{sendMode}</strong> message
-							</span>
-						)}
-					<button
+					<SharpButton
 						type="submit"
+						variant="primary"
 						disabled={isSending || isRecording}
-						className="gradient-btn"
-						style={{
-							padding: "0 20px",
-							height: "42px",
-							display: "flex",
-							alignItems: "center",
-							gap: "8px",
-							fontWeight: 600,
-						}}
 					>
-						<Send size={16} />{" "}
+						<Send size={15} />{" "}
 						{isSending ? "Sending..." : editingTarget ? "Save Edit" : "Send"}
-					</button>
+					</SharpButton>
 				</div>
 			</form>
 		</div>

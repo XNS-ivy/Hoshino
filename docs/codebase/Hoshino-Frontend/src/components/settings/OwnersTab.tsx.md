@@ -8,11 +8,10 @@ updated: 2026-12-08
 **Source**: [OwnersTab.tsx](../../../../../../Hoshino-Frontend/src/components/settings/OwnersTab.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 153
-- **Symbols**: 3
+- **Lines**: 161
+- **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `OwnerItem` | `interface` | [L5-L10](../../../../../../Hoshino-Frontend/src/components/settings/OwnersTab.tsx#L5-L10) | `export interface OwnerItem {` |
-| `OwnersTabProps` | `interface` | [L12-L17](../../../../../../Hoshino-Frontend/src/components/settings/OwnersTab.tsx#L12-L17) | `interface OwnersTabProps {` |
-| `OwnersTab` | `component` | [L19-L24](../../../../../../Hoshino-Frontend/src/components/settings/OwnersTab.tsx#L19-L24) | `export const OwnersTab: React.FC<OwnersTabProps> = ({` |
+| `OwnersTabProps` | `interface` | [L11-L16](../../../../../../Hoshino-Frontend/src/components/settings/OwnersTab.tsx#L11-L16) | `interface OwnersTabProps {` |
+| `OwnersTab` | `component` | [L19-L24](../../../../../../Hoshino-Frontend/src/components/settings/OwnersTab.tsx#L19-L24) | Per-agent RBAC owner and master privilege management panel. |

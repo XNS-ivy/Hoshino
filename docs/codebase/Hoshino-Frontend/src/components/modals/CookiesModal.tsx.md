@@ -8,13 +8,13 @@ updated: 2026-12-08
 **Source**: [CookiesModal.tsx](../../../../../../Hoshino-Frontend/src/components/modals/CookiesModal.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 791
+- **Lines**: 670
 - **Symbols**: 5
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `CookiesModalProps` | `interface` | [L25-L29](../../../../../../Hoshino-Frontend/src/components/modals/CookiesModal.tsx#L25-L29) | `interface CookiesModalProps {` |
-| `normalizePreviewSlug` | `function` | [L33-L40](../../../../../../Hoshino-Frontend/src/components/modals/CookiesModal.tsx#L33-L40) | `function normalizePreviewSlug(input: string): string {` |
-| `inferPlatformFromFilename` | `function` | [L42-L52](../../../../../../Hoshino-Frontend/src/components/modals/CookiesModal.tsx#L42-L52) | `function inferPlatformFromFilename(fileName: string): string {` |
-| `formatBytes` | `function` | [L54-L58](../../../../../../Hoshino-Frontend/src/components/modals/CookiesModal.tsx#L54-L58) | `function formatBytes(bytes: number): string {` |
-| `CookiesModal` | `component` | [L60-L64](../../../../../../Hoshino-Frontend/src/components/modals/CookiesModal.tsx#L60-L64) | `export const CookiesModal: React.FC<CookiesModalProps> = ({` |
+| `CookiesModalProps` | `interface` | [L27-L31](../../../../../../Hoshino-Frontend/src/components/modals/CookiesModal.tsx#L27-L31) | `interface CookiesModalProps {` |
+| `normalizePreviewSlug` | `function` | [L41-L48](../../../../../../Hoshino-Frontend/src/components/modals/CookiesModal.tsx#L41-L48) | `function normalizePreviewSlug(input: string): string {` |
+| `inferPlatformFromFilename` | `function` | [L50-L64](../../../../../../Hoshino-Frontend/src/components/modals/CookiesModal.tsx#L50-L64) | `function inferPlatformFromFilename(fileName: string): string {` |
+| `formatBytes` | `function` | [L66-L70](../../../../../../Hoshino-Frontend/src/components/modals/CookiesModal.tsx#L66-L70) | `function formatBytes(bytes: number): string {` |
+| `CookiesModal` | `component` | [L73-L77](../../../../../../Hoshino-Frontend/src/components/modals/CookiesModal.tsx#L73-L77) | Modal managing Netscape cookies.txt / JSON credential files hot-loaded by yt-dlp downloaders. |

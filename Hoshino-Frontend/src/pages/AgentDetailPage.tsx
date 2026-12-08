@@ -1,12 +1,94 @@
-import React, { useEffect, useState } from "react"
-import { ArrowLeft, Bot, MessageSquare, RefreshCw, Settings } from "lucide-react"
+import type React from "react"
+import { useEffect, useState } from "react"
+import {
+	ArrowLeft,
+	Bot,
+	Crown,
+	Gamepad2,
+	MessageSquare,
+	RefreshCw,
+	Settings,
+	ShieldAlert,
+	Sliders,
+	Sparkles,
+	Terminal,
+	Trash2,
+	Users,
+} from "lucide-react"
 import { useNavigate, useParams } from "react-router-dom"
 import { AgentSettingsModal } from "../components/AgentSettingsModal"
 import { ChatConsoleModal } from "../components/ChatConsoleModal"
+import type { AgentSettingsTabId } from "../components/settings/settingsTypes"
+import { BlueprintBackground } from "../components/ui/BlueprintBackground"
+import { EyebrowTag } from "../components/ui/EyebrowTag"
+import { HoshinoMark } from "../components/ui/HoshinoMark"
+import { SharpButton } from "../components/ui/SharpButton"
+import { SiteFooter } from "../components/ui/SiteFooter"
+import { StatusPill } from "../components/ui/StatusPill"
+import { ThemeToggle } from "../components/ui/ThemeToggle"
 import { fetchAgents } from "../services/api"
 import { reportFrontendCrash } from "../services/crashReporter"
 import type { Agent } from "../types"
 
+interface ConfigModuleCard {
+	id: AgentSettingsTabId
+	title: string
+	description: string
+	icon: React.ReactNode
+}
+
+const CONFIG_MODULES: ConfigModuleCard[] = [
+	{
+		id: "general",
+		title: "General",
+		description: "Prefixes, prompts & session toggles",
+		icon: <Sliders size={16} color="var(--color-primary-pink)" />,
+	},
+	{
+		id: "bluearchive",
+		title: "Blue Archive",
+		description: "AI persona & SchaleDB cache controls",
+		icon: <Sparkles size={16} color="var(--color-accent-lavender)" />,
+	},
+	{
+		id: "sensei",
+		title: "Sensei Profile",
+		description: "Pyroxene, pulls & bond inspection",
+		icon: <Gamepad2 size={16} color="var(--color-primary-pink)" />,
+	},
+	{
+		id: "owners",
+		title: "Owners",
+		description: "RBAC owners & root permissions",
+		icon: <Crown size={16} color="var(--color-status-amber)" />,
+	},
+	{
+		id: "blacklist",
+		title: "Blacklist",
+		description: "Blocked contacts & flood filters",
+		icon: <ShieldAlert size={16} color="var(--color-status-red)" />,
+	},
+	{
+		id: "autodelete",
+		title: "AutoDelete",
+		description: "Scheduled message cleanup rules",
+		icon: <Trash2 size={16} color="var(--color-status-red)" />,
+	},
+	{
+		id: "commands",
+		title: "Commands",
+		description: "93 module toggles & global policy",
+		icon: <Terminal size={16} color="var(--color-status-green)" />,
+	},
+	{
+		id: "groups",
+		title: "Groups",
+		description: "Per-group prefixes, welcome & policies",
+		icon: <Users size={16} color="var(--color-accent-lavender)" />,
+	},
+]
+
+/** Agent detail & configuration hub (`/console/agents/:agentId`) aligned to Page 2 (`11201`). */
 export const AgentDetailPage: React.FC = () => {
 	const { agentId } = useParams<{ agentId: string }>()
 	const navigate = useNavigate()
@@ -15,7 +97,8 @@ export const AgentDetailPage: React.FC = () => {
 	const [loadError, setLoadError] = useState<string | null>(null)
 	const [reloadTick, setReloadTick] = useState(0)
 	const [isChatOpen, setIsChatOpen] = useState(false)
-	const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+	const [settingsInitialTab, setSettingsInitialTab] =
+		useState<AgentSettingsTabId | null>(null)
 
 	useEffect(() => {
 		let cancelled = false
@@ -47,99 +130,270 @@ export const AgentDetailPage: React.FC = () => {
 		}
 	}, [agentId, reloadTick])
 
-	if (loading) {
-		return (
-			<div style={{ padding: "60px", textAlign: "center", color: "var(--text-muted)" }}>
-				Loading agent details...
-			</div>
-		)
-	}
+	const detailHeader = (
+		<header className="hoshino-navbar">
+			<SharpButton
+				variant="surface"
+				size="sm"
+				onClick={() => navigate("/console")}
+			>
+				<ArrowLeft size={15} />
+				<span>Back to Dashboard</span>
+			</SharpButton>
 
-	if (loadError) {
-		return (
-			<div style={{ padding: "60px", textAlign: "center", color: "var(--text-muted)" }}>
-				<h3 style={{ color: "var(--status-red)" }}>Failed to Load Agent</h3>
-				<p style={{ marginTop: "8px", fontSize: "0.9rem" }}>{loadError}</p>
-				<div style={{ display: "flex", justifyContent: "center", gap: "12px", marginTop: "16px" }}>
-					<button
-						type="button"
-						onClick={() => {
-							setLoading(true)
-							setLoadError(null)
-							setReloadTick((t) => t + 1)
-						}}
-						className="gradient-btn"
-					>
-						<RefreshCw size={16} /> Retry
-					</button>
-					<button type="button" onClick={() => navigate("/")} className="secondary-btn">
-						<ArrowLeft size={16} /> Back to Dashboard
-					</button>
-				</div>
+			<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+				<HoshinoMark
+					tag="AGENT DETAIL"
+					onClick={() => navigate("/console")}
+				/>
+				<ThemeToggle />
 			</div>
-		)
-	}
-
-	if (!agent) {
-		return (
-			<div style={{ padding: "60px", textAlign: "center", color: "var(--text-muted)" }}>
-				<h3>Agent Not Found</h3>
-				<button type="button" onClick={() => navigate("/")} className="secondary-btn" style={{ marginTop: "16px" }}>
-					<ArrowLeft size={16} /> Back to Dashboard
-				</button>
-			</div>
-		)
-	}
+		</header>
+	)
 
 	return (
-		<div style={{ maxWidth: "1000px", margin: "40px auto", padding: "0 20px" }}>
-			<button
-				type="button"
-				onClick={() => navigate("/")}
-				className="secondary-btn"
-				style={{ marginBottom: "20px" }}
-			>
-				<ArrowLeft size={16} /> Back to Dashboard
-			</button>
+		<div className="hoshino-page">
+			<BlueprintBackground coordinateLabel="SEC-07 // AGENT-DETAIL" />
 
-			<div className="glass-card" style={{ padding: "32px" }}>
-				<div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "20px" }}>
-					<div
-						style={{
-							width: "56px",
-							height: "56px",
-							borderRadius: "16px",
-							background: "linear-gradient(135deg, #00f2fe 0%, #4facfe 100%)",
-							display: "flex",
-							alignItems: "center",
-							justifyContent: "center",
-						}}
-					>
-						<Bot size={32} color="#040914" />
-					</div>
-					<div>
-						<h2 style={{ fontSize: "1.6rem", fontWeight: 700 }}>{agent.name}</h2>
-						<span style={{ fontSize: "0.85rem", fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
-							Agent ID: {agent.agentId}
-						</span>
-					</div>
-				</div>
+			<div className="hoshino-shell">
+				{detailHeader}
 
-				<div style={{ display: "flex", gap: "12px", marginTop: "24px" }}>
-					{agent.status === "connected" && (
-						<button type="button" onClick={() => setIsChatOpen(true)} className="gradient-btn">
-							<MessageSquare size={18} /> Open Live Chat
-						</button>
+				<main className="hoshino-main">
+					{loading && (
+						<div
+							className="sharp-panel"
+							style={{
+								padding: "56px 24px",
+								textAlign: "center",
+								color: "var(--color-text-muted)",
+							}}
+						>
+							Loading agent details...
+						</div>
 					)}
 
-					<button type="button" onClick={() => setIsSettingsOpen(true)} className="secondary-btn">
-						<Settings size={18} /> Open Settings
-					</button>
-				</div>
+					{!loading && loadError && (
+						<div
+							className="sharp-panel"
+							style={{
+								padding: "48px 24px",
+								textAlign: "center",
+								display: "flex",
+								flexDirection: "column",
+								alignItems: "center",
+								gap: "12px",
+							}}
+						>
+							<h2 style={{ color: "var(--color-status-red)", fontSize: "20px" }}>
+								Failed to Load Agent
+							</h2>
+							<p style={{ fontSize: "14px", color: "var(--color-text-muted)" }}>
+								{loadError}
+							</p>
+							<div style={{ display: "flex", gap: "12px", marginTop: "8px", flexWrap: "wrap" }}>
+								<SharpButton
+									variant="primary"
+									onClick={() => {
+										setLoading(true)
+										setLoadError(null)
+										setReloadTick((t) => t + 1)
+									}}
+								>
+									<RefreshCw size={15} />
+									<span>Retry</span>
+								</SharpButton>
+								<SharpButton
+									variant="secondary"
+									onClick={() => navigate("/console")}
+								>
+									<ArrowLeft size={15} />
+									<span>Back to Dashboard</span>
+								</SharpButton>
+							</div>
+						</div>
+					)}
+
+					{!loading && !loadError && !agent && (
+						<div
+							className="sharp-panel"
+							style={{
+								padding: "56px 24px",
+								textAlign: "center",
+								display: "flex",
+								flexDirection: "column",
+								alignItems: "center",
+								gap: "14px",
+							}}
+						>
+							<Bot size={42} color="var(--color-primary-pink)" />
+							<h2 style={{ fontSize: "20px" }}>Agent Not Found</h2>
+							<p style={{ fontSize: "14px", color: "var(--color-text-muted)" }}>
+								No session found for identifier <span className="mono">{agentId}</span>.
+							</p>
+							<SharpButton
+								variant="primary"
+								onClick={() => navigate("/console")}
+							>
+								<ArrowLeft size={15} />
+								<span>Back to Dashboard</span>
+							</SharpButton>
+						</div>
+					)}
+
+					{!loading && !loadError && agent && (
+						<>
+							<EyebrowTag
+								index="03"
+								label="AGENT INSTANCE  //  ACTIVE SESSION"
+							/>
+
+							{/* Agent Identity Panel */}
+							<section
+								className="sharp-card"
+								style={{
+									padding: "24px 28px",
+									display: "flex",
+									flexDirection: "column",
+									gap: "20px",
+								}}
+							>
+								<span
+									className="sharp-blade sharp-blade--wide"
+									aria-hidden="true"
+								/>
+
+								<div
+									style={{
+										display: "flex",
+										alignItems: "center",
+										justifyContent: "space-between",
+										gap: "16px",
+										flexWrap: "wrap",
+									}}
+								>
+									<div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
+										<div
+											style={{
+												width: "56px",
+												height: "56px",
+												display: "flex",
+												alignItems: "center",
+												justifyContent: "center",
+												background: "var(--color-primary-pink)",
+												color: "var(--color-on-accent)",
+												borderRadius: "var(--radius-callout-chip)",
+												flexShrink: 0,
+											}}
+										>
+											<Bot size={28} />
+										</div>
+										<div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+											<h1 style={{ fontSize: "26px", fontWeight: 700, lineHeight: 1.15 }}>
+												{agent.name}
+											</h1>
+											<div
+												className="mono"
+												style={{ fontSize: "12px", color: "var(--color-text-muted)" }}
+											>
+												{agent.agentId} · {agent.phoneNumber || "Unlinked"}
+											</div>
+										</div>
+									</div>
+
+									<StatusPill status={agent.status} />
+								</div>
+
+								<div style={{ display: "flex", gap: "14px", flexWrap: "wrap" }}>
+									{agent.status === "connected" && (
+										<SharpButton
+											variant="primary"
+											onClick={() => setIsChatOpen(true)}
+										>
+											<MessageSquare size={16} />
+											<span>Open Live Chat</span>
+										</SharpButton>
+									)}
+
+									<SharpButton
+										variant="secondary"
+										onClick={() => setSettingsInitialTab("general")}
+									>
+										<Settings size={16} />
+										<span>Open Settings</span>
+									</SharpButton>
+								</div>
+							</section>
+
+							{/* 8-Card Configuration Matrix */}
+							<section
+								style={{ display: "flex", flexDirection: "column", gap: "14px" }}
+								aria-label="Configuration modules"
+							>
+								<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+									<span
+										className="sharp-blade"
+										style={{ width: "28px" }}
+										aria-hidden="true"
+									/>
+									<h2 style={{ fontSize: "16px", fontWeight: 600 }}>
+										Configuration
+									</h2>
+								</div>
+
+								<div className="config-grid-4">
+									{CONFIG_MODULES.map((mod) => (
+										<button
+											key={mod.id}
+											type="button"
+											onClick={() => setSettingsInitialTab(mod.id)}
+											className="sharp-card sharp-card--interactive"
+											style={{
+												padding: "20px",
+												textAlign: "left",
+												display: "flex",
+												flexDirection: "column",
+												gap: "8px",
+											}}
+										>
+											<div
+												style={{
+													display: "flex",
+													alignItems: "center",
+													justifyContent: "space-between",
+													width: "100%",
+												}}
+											>
+												<span style={{ fontSize: "15px", fontWeight: 600 }}>
+													{mod.title}
+												</span>
+												{mod.icon}
+											</div>
+											<span style={{ fontSize: "13px", color: "var(--color-text-muted)" }}>
+												{mod.description}
+											</span>
+										</button>
+									))}
+								</div>
+							</section>
+						</>
+					)}
+				</main>
+
+				<SiteFooter />
 			</div>
 
-			{isChatOpen && <ChatConsoleModal agent={agent} onClose={() => setIsChatOpen(false)} />}
-			{isSettingsOpen && <AgentSettingsModal agent={agent} onClose={() => setIsSettingsOpen(false)} />}
+			{agent && isChatOpen && (
+				<ChatConsoleModal agent={agent} onClose={() => setIsChatOpen(false)} />
+			)}
+
+			{agent && settingsInitialTab && (
+				<AgentSettingsModal
+					key={settingsInitialTab}
+					agent={agent}
+					initialTab={settingsInitialTab}
+					onClose={() => setSettingsInitialTab(null)}
+				/>
+			)}
 		</div>
 	)
 }

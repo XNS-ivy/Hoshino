@@ -16,4 +16,4 @@ Fallback route (`*`) displayed when a user navigates to an unmatched frontend pa
 - `export const NotFoundPage: React.FC`
 
 ## Behavior
-- Renders a 404 icon, heading, explanation message, and a **Return to Dashboard** button navigating to `/`.
+- Renders sharp 404 hero card with `BlueprintBackground` (`SEC-07 // ROUTE-404`), header status pill (`404 // ROUTE ERROR`), `ThemeToggle`, `EyebrowTag`, `Bot` emblem, explanation message, and **Return to Dashboard** CTA navigating to `/console`.

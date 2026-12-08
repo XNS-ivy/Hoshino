@@ -1,7 +1,8 @@
-import React from "react"
+import type React from "react"
 import {
 	Activity,
 	ArrowRightLeft,
+	ChevronRight,
 	Key,
 	MessageSquare,
 	QrCode,
@@ -10,7 +11,10 @@ import {
 	Smartphone,
 	Trash2,
 } from "lucide-react"
+import { useNavigate } from "react-router-dom"
 import type { Agent } from "../../types"
+import { SharpButton } from "../ui/SharpButton"
+import { StatusPill } from "../ui/StatusPill"
 
 interface AgentCardProps {
 	agent: Agent
@@ -22,6 +26,7 @@ interface AgentCardProps {
 	onDeleteConfirm: (agent: Agent) => void
 }
 
+/** Individual WhatsApp agent session card aligned to Page 2 (`10934`). */
 export const AgentCard: React.FC<AgentCardProps> = ({
 	agent,
 	onSelect,
@@ -31,167 +36,207 @@ export const AgentCard: React.FC<AgentCardProps> = ({
 	onReconnect,
 	onDeleteConfirm,
 }) => {
-	return (
-		<div className="glass-card" style={{ padding: "20px" }}>
-			{/* Card Header */}
-			<div
-				style={{
-					display: "flex",
-					justifyContent: "space-between",
-					alignItems: "flex-start",
-					marginBottom: "14px",
-				}}
-			>
-				<div>
-					<h3 style={{ fontSize: "1.1rem", fontWeight: 600, marginBottom: "4px" }}>
-						{agent.name}
-					</h3>
-					<span style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)", color: "var(--text-dim)" }}>
-						ID: {agent.agentId}
-					</span>
-				</div>
+	const navigate = useNavigate()
+	const needsAuth =
+		agent.status === "pairing_code" || agent.status === "qr_code"
 
-				{/* Status Badge */}
+	return (
+		<article
+			className="sharp-card"
+			style={{
+				padding: "24px",
+				display: "flex",
+				flexDirection: "column",
+				justifyContent: "space-between",
+				gap: "20px",
+			}}
+		>
+			<div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+				{/* Card Header (clickable to open Agent Detail) */}
 				<div
 					style={{
 						display: "flex",
-						alignItems: "center",
-						gap: "6px",
-						padding: "4px 10px",
-						borderRadius: "12px",
-						background: "rgba(255, 255, 255, 0.05)",
-						border: "1px solid var(--border-color)",
-						fontSize: "0.78rem",
-						fontWeight: 500,
-						textTransform: "capitalize",
+						justifyContent: "space-between",
+						alignItems: "flex-start",
+						gap: "12px",
 					}}
 				>
-					<span className={`status-dot ${agent.status}`} />
-					<span>{agent.status.replace("_", " ")}</span>
-				</div>
-			</div>
+					<button
+						type="button"
+						onClick={() => navigate(`/console/agents/${agent.agentId}`)}
+						style={{
+							background: "none",
+							border: "none",
+							padding: 0,
+							textAlign: "left",
+							cursor: "pointer",
+							display: "flex",
+							flexDirection: "column",
+							gap: "4px",
+							minWidth: 0,
+						}}
+						title="Open agent detail overview"
+					>
+						<span
+							style={{
+								display: "inline-flex",
+								alignItems: "center",
+								gap: "6px",
+								fontSize: "16px",
+								fontWeight: 600,
+								color: "var(--color-text-main)",
+							}}
+						>
+							<span
+								style={{
+									overflow: "hidden",
+									textOverflow: "ellipsis",
+									whiteSpace: "nowrap",
+								}}
+							>
+								{agent.name}
+							</span>
+							<ChevronRight
+								size={15}
+								color="var(--color-primary-pink)"
+								aria-hidden="true"
+							/>
+						</span>
+						<span
+							className="mono"
+							style={{ fontSize: "12px", color: "var(--color-text-dim)" }}
+						>
+							{agent.agentId}
+						</span>
+					</button>
 
-			{/* Card Info */}
-			<div
-				style={{
-					display: "flex",
-					flexDirection: "column",
-					gap: "8px",
-					fontSize: "0.85rem",
-					color: "var(--text-muted)",
-					marginBottom: "20px",
-				}}
-			>
-				<div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-					<Smartphone size={15} />
-					<span>{agent.phoneNumber || "No phone number attached"}</span>
+					<StatusPill status={agent.status} />
 				</div>
 
-				<div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-					<Activity size={15} />
-					<span>
-						Last update:{" "}
-						{agent.updatedAt
-							? new Date(agent.updatedAt).toLocaleTimeString()
-							: "Just now"}
-					</span>
-				</div>
-			</div>
-
-			{/* Pairing Code / QR Code Quick View Action */}
-			{(agent.status === "pairing_code" || agent.status === "qr_code") && (
+				{/* Card Metadata */}
 				<div
 					style={{
-						background: "rgba(0, 242, 254, 0.05)",
-						border: "1px dashed rgba(0, 242, 254, 0.3)",
-						borderRadius: "10px",
-						padding: "12px",
-						marginBottom: "16px",
-						textAlign: "center",
+						display: "flex",
+						flexDirection: "column",
+						gap: "8px",
+						fontSize: "14px",
+						color: "var(--color-text-muted)",
 					}}
 				>
-					<p style={{ fontSize: "0.8rem", color: "var(--primary-cyan)", marginBottom: "8px", fontWeight: 500 }}>
-						{agent.status === "pairing_code"
-							? "🔑 Pairing Code Ready"
-							: "📷 QR Code Ready"}
-					</p>
-					<button
-						type="button"
-						onClick={() => onSelect(agent)}
-						className="secondary-btn"
-						style={{ width: "100%", justifyContent: "center", fontSize: "0.85rem" }}
-					>
-						{agent.status === "pairing_code" ? <Key size={15} /> : <QrCode size={15} />}
-						View Login Code
-					</button>
-				</div>
-			)}
+					<div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+						<Smartphone size={14} color="var(--color-primary-pink)" />
+						<span className="mono" style={{ fontSize: "13px" }}>
+							{agent.phoneNumber || "No phone number attached"}
+						</span>
+					</div>
 
-			{/* Card Footer Actions */}
-			<div
-				style={{
-					display: "flex",
-					alignItems: "center",
-					justifyContent: "space-between",
-					gap: "8px",
-					borderTop: "1px solid var(--border-color)",
-					paddingTop: "14px",
-					flexWrap: "wrap",
-				}}
-			>
+					<div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+						<Activity size={14} color="var(--color-text-dim)" />
+						<span style={{ fontSize: "13px", color: "var(--color-text-dim)" }}>
+							Updated{" "}
+							{agent.updatedAt
+								? new Date(agent.updatedAt).toLocaleTimeString()
+								: "Just now"}
+						</span>
+					</div>
+				</div>
+			</div>
+
+			{/* Action Block & Footer Bar */}
+			<div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
 				{agent.status === "connected" && (
-					<button
-						type="button"
+					<SharpButton
+						variant="primary"
+						fullWidth
 						onClick={() => onOpenChat(agent)}
-						className="gradient-btn"
-						style={{ fontSize: "0.8rem", padding: "6px 10px" }}
 					>
-						<MessageSquare size={13} />
-						Chat
-					</button>
+						<MessageSquare size={15} />
+						<span>Open Chat</span>
+					</SharpButton>
 				)}
 
-				<button
-					type="button"
-					onClick={() => onOpenSettings(agent)}
-					className="secondary-btn"
-					style={{ fontSize: "0.8rem", padding: "6px 10px" }}
-				>
-					<Settings size={13} />
-					Settings
-				</button>
+				{needsAuth && (
+					<SharpButton
+						variant="primary"
+						fullWidth
+						onClick={() => onSelect(agent)}
+					>
+						{agent.status === "pairing_code" ? (
+							<Key size={15} />
+						) : (
+							<QrCode size={15} />
+						)}
+						<span>View Login Code</span>
+					</SharpButton>
+				)}
 
-				<button
-					type="button"
-					onClick={() => onOpenMigrate(agent)}
-					className="secondary-btn"
-					style={{ fontSize: "0.8rem", padding: "6px 10px" }}
-					title="Transfer database from this agent to another agent"
-				>
-					<ArrowRightLeft size={13} color="#00f2fe" />
-					Migrate
-				</button>
+				{!needsAuth && agent.status !== "connected" && (
+					<SharpButton
+						variant="secondary"
+						fullWidth
+						onClick={() => onReconnect(agent.agentId, agent.phoneNumber)}
+					>
+						<RefreshCw size={15} />
+						<span>Reconnect</span>
+					</SharpButton>
+				)}
 
-				<button
-					type="button"
-					onClick={() => onReconnect(agent.agentId, agent.phoneNumber)}
-					className="secondary-btn"
-					style={{ fontSize: "0.8rem", padding: "6px 10px" }}
+				<div
+					style={{
+						borderTop: "1px solid var(--color-border-subtle)",
+						paddingTop: "14px",
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "space-between",
+						gap: "8px",
+						flexWrap: "wrap",
+					}}
 				>
-					<RefreshCw size={13} />
-					Reconnect
-				</button>
+					<div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+						<SharpButton
+							variant="surface"
+							size="sm"
+							onClick={() => onOpenSettings(agent)}
+						>
+							<Settings size={13} />
+							<span>Settings</span>
+						</SharpButton>
 
-				<button
-					type="button"
-					onClick={() => onDeleteConfirm(agent)}
-					className="danger-btn"
-					style={{ fontSize: "0.8rem", padding: "6px 10px" }}
-				>
-					<Trash2 size={13} />
-					Delete
-				</button>
+						<SharpButton
+							variant="surface"
+							size="sm"
+							onClick={() => onOpenMigrate(agent)}
+							title="Transfer database from this agent to another agent"
+						>
+							<ArrowRightLeft size={13} color="var(--color-primary-pink)" />
+							<span>Migrate</span>
+						</SharpButton>
+
+						{agent.status === "connected" && (
+							<SharpButton
+								variant="surface"
+								size="sm"
+								onClick={() => onReconnect(agent.agentId, agent.phoneNumber)}
+								title="Reconnect WhatsApp socket"
+							>
+								<RefreshCw size={13} />
+								<span>Sync</span>
+							</SharpButton>
+						)}
+					</div>
+
+					<SharpButton
+						variant="danger"
+						size="sm"
+						iconOnly
+						onClick={() => onDeleteConfirm(agent)}
+						aria-label={`Delete ${agent.name}`}
+						title="Delete agent"
+					>
+						<Trash2 size={14} />
+					</SharpButton>
+				</div>
 			</div>
-		</div>
+		</article>
 	)
 }

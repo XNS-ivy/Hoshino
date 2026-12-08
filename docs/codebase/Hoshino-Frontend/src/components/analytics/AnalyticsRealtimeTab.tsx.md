@@ -8,10 +8,10 @@ updated: 2026-12-08
 **Source**: [AnalyticsRealtimeTab.tsx](../../../../../../Hoshino-Frontend/src/components/analytics/AnalyticsRealtimeTab.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 354
+- **Lines**: 348
 - **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `AnalyticsRealtimeTabProps` | `interface` | [L12-L16](../../../../../../Hoshino-Frontend/src/components/analytics/AnalyticsRealtimeTab.tsx#L12-L16) | `interface AnalyticsRealtimeTabProps {` |
-| `AnalyticsRealtimeTab` | `component` | [L18-L22](../../../../../../Hoshino-Frontend/src/components/analytics/AnalyticsRealtimeTab.tsx#L18-L22) | `export const AnalyticsRealtimeTab: React.FC<AnalyticsRealtimeTabProps> = ({` |
+| `AnalyticsRealtimeTabProps` | `interface` | [L15-L19](../../../../../../Hoshino-Frontend/src/components/analytics/AnalyticsRealtimeTab.tsx#L15-L19) | `interface AnalyticsRealtimeTabProps {` |
+| `AnalyticsRealtimeTab` | `component` | [L22-L26](../../../../../../Hoshino-Frontend/src/components/analytics/AnalyticsRealtimeTab.tsx#L22-L26) | Realtime 30-minute pulse, per-minute bar chart & live DebugView stream ('12521'). |

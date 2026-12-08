@@ -1,15 +1,15 @@
-import React, { useState } from "react"
+import type React from "react"
+import { useState } from "react"
 import { Globe, Plus, Trash2, Users } from "lucide-react"
-import { ContactSelector, type ContactItem } from "./ContactSelector"
-import type { GroupSettingsItem } from "./GroupSettingsTab"
+import { SharpButton } from "../ui/SharpButton"
+import { ContactSelector } from "./ContactSelector"
+import type {
+	AutoDeleteItem,
+	ContactItem,
+	GroupSettingsItem,
+} from "./settingsTypes"
 
-export interface AutoDeleteItem {
-	agentId: string
-	jid?: string
-	userJid: string
-	createdAt: string
-	groupSubject?: string | null
-}
+export type { AutoDeleteItem }
 
 interface AutoDeleteTabProps {
 	autoDeleteList: AutoDeleteItem[]
@@ -19,6 +19,7 @@ interface AutoDeleteTabProps {
 	onRemoveAutoDelete: (userJid: string, groupJid?: string) => Promise<void>
 }
 
+/** Per-group or global (`*`) automatic user message deletion policy configuration panel. */
 export const AutoDeleteTab: React.FC<AutoDeleteTabProps> = ({
 	autoDeleteList,
 	contacts,
@@ -44,178 +45,124 @@ export const AutoDeleteTab: React.FC<AutoDeleteTabProps> = ({
 	})
 
 	return (
-		<div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-			{/* Informational Scope Banner */}
-			<div
-				style={{
-					padding: "12px 16px",
-					background: "rgba(245, 158, 11, 0.08)",
-					border: "1px solid rgba(245, 158, 11, 0.25)",
-					borderRadius: "12px",
-					fontSize: "0.8rem",
-					color: "var(--text-muted)",
-					lineHeight: 1.5,
-				}}
-			>
-				<strong style={{ color: "#fbbf24" }}>Per-Group Auto-Delete Policy:</strong> You can
-				now restrict message auto-deletion to a <strong>specific WhatsApp group</strong>, or
-				apply it across <strong>all groups (global)</strong>. When an admin executes{" "}
-				<code>!autodelete @user</code> in WhatsApp, it will be strictly confined to that group.
+		<div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+			<div className="modal-alert modal-alert--amber">
+				<div>
+					<strong style={{ color: "var(--color-status-amber)" }}>
+						Per-Group Auto-Delete Policy:
+					</strong>{" "}
+					Restrict automatic message deletion to a{" "}
+					<strong>specific WhatsApp group</strong>, or apply across{" "}
+					<strong>all groups (global *)</strong>. Running{" "}
+					<code style={{ fontFamily: "var(--font-mono)" }}>
+						!autodelete @user
+					</code>{" "}
+					in WhatsApp scopes automatically to that group.
+				</div>
 			</div>
 
-			<form
-				onSubmit={handleSubmit}
-				style={{
-					background: "rgba(255, 255, 255, 0.03)",
-					border: "1px solid var(--border-color)",
-					borderRadius: "12px",
-					padding: "16px",
-					display: "flex",
-					flexDirection: "column",
-					gap: "12px",
-				}}
-			>
+			<form onSubmit={handleSubmit} className="settings-section-card">
 				<ContactSelector
 					contacts={contacts}
-					onSelectJid={(jid) => setNewAutoDeleteJid(jid)}
-					themeColor="#fbbf24"
+					onSelectJid={setNewAutoDeleteJid}
+					themeColor="var(--color-status-amber)"
 				/>
 
-				<div style={{ display: "flex", gap: "12px", alignItems: "flex-end", flexWrap: "wrap" }}>
-					{/* Target User Input */}
-					<div style={{ flex: "1 1 240px" }}>
-						<label
-							style={{
-								display: "block",
-								fontSize: "0.75rem",
-								color: "var(--text-muted)",
-								marginBottom: "6px",
-							}}
-						>
+				<div
+					style={{
+						display: "flex",
+						gap: "12px",
+						alignItems: "flex-end",
+						flexWrap: "wrap",
+					}}
+				>
+					<div className="modal-field" style={{ flex: "1 1 240px" }}>
+						<label htmlFor="autodel-jid" className="modal-field__label">
 							Target User JID / LID
 						</label>
 						<input
+							id="autodel-jid"
 							type="text"
+							className="sharp-input"
+							style={{ fontFamily: "var(--font-mono)" }}
 							value={newAutoDeleteJid}
 							onChange={(e) => setNewAutoDeleteJid(e.target.value)}
 							placeholder="e.g. 628123456789@s.whatsapp.net"
-							style={{
-								width: "100%",
-								background: "rgba(0, 0, 0, 0.3)",
-								border: "1px solid var(--border-color)",
-								borderRadius: "8px",
-								padding: "8px 12px",
-								fontSize: "0.85rem",
-								color: "var(--text-main)",
-							}}
 						/>
 					</div>
 
-					{/* Group Scope Selector */}
-					<div style={{ flex: "1 1 200px" }}>
-						<label
-							style={{
-								display: "block",
-								fontSize: "0.75rem",
-								color: "var(--text-muted)",
-								marginBottom: "6px",
-							}}
-						>
+					<div className="modal-field" style={{ flex: "1 1 200px" }}>
+						<label htmlFor="autodel-scope" className="modal-field__label">
 							Target Scope
 						</label>
 						<select
+							id="autodel-scope"
+							className="sharp-select"
+							style={{ width: "100%" }}
 							value={selectedTargetGroup}
 							onChange={(e) => setSelectedTargetGroup(e.target.value)}
-							style={{
-								width: "100%",
-								background: "rgba(15, 20, 32, 0.9)",
-								border: "1px solid var(--border-color)",
-								borderRadius: "8px",
-								padding: "8px 12px",
-								fontSize: "0.85rem",
-								color: "var(--text-main)",
-								cursor: "pointer",
-							}}
 						>
-							<option value="*" style={{ background: "#0f1420", color: "#f8fafc" }}>
-								🌍 All Groups (Global *)
-							</option>
+							<option value="*">All Groups (Global *)</option>
 							{groups.map((g) => (
-								<option
-									key={g.jid}
-									value={g.jid}
-									style={{ background: "#0f1420", color: "#f8fafc" }}
-								>
-									👥 {g.subject && g.subject !== g.jid ? g.subject : g.jid.split("@")[0]}
+								<option key={g.jid} value={g.jid}>
+									Group:{" "}
+									{g.subject && g.subject !== g.jid
+										? g.subject
+										: g.jid.split("@")[0]}
 								</option>
 							))}
 						</select>
 					</div>
 
-					<button
-						type="submit"
-						className="secondary-btn"
-						style={{
-							fontSize: "0.85rem",
-							padding: "8px 16px",
-							borderColor: "#f59e0b",
-							color: "#fbbf24",
-							whiteSpace: "nowrap",
-						}}
-					>
-						<Plus size={15} /> Add Target
-					</button>
+					<SharpButton type="submit" variant="primary" size="sm">
+						<Plus size={14} /> Add Target
+					</SharpButton>
 				</div>
 			</form>
 
-			<div>
-				{/* Header & Filter Row */}
+			<div className="settings-section-card">
 				<div
 					style={{
 						display: "flex",
 						alignItems: "center",
 						justifyContent: "space-between",
-						marginBottom: "12px",
 						gap: "12px",
 						flexWrap: "wrap",
 					}}
 				>
 					<h4
 						style={{
-							fontSize: "0.9rem",
-							fontWeight: 600,
-							color: "var(--text-main)",
+							fontSize: "14px",
+							fontWeight: 700,
+							color: "var(--color-text-main)",
 							display: "flex",
 							alignItems: "center",
-							gap: "6px",
+							gap: "8px",
 						}}
 					>
-						<Trash2 size={16} color="#fbbf24" />
-						Auto-Delete Targets ({filteredList.length})
+						<Trash2 size={16} color="var(--color-status-amber)" /> Auto-Delete
+						Targets ({filteredList.length})
 					</h4>
 
-					{/* Filter Dropdown */}
 					{autoDeleteList.length > 0 && (
 						<div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-							<span style={{ fontSize: "0.75rem", color: "var(--text-dim)" }}>Filter:</span>
+							<span
+								style={{ fontSize: "12px", color: "var(--color-text-dim)" }}
+							>
+								Filter:
+							</span>
 							<select
 								value={scopeFilter}
 								onChange={(e) => setScopeFilter(e.target.value)}
-								style={{
-									background: "rgba(0, 0, 0, 0.3)",
-									border: "1px solid var(--border-color)",
-									borderRadius: "6px",
-									padding: "4px 8px",
-									fontSize: "0.75rem",
-									color: "var(--text-main)",
-									cursor: "pointer",
-								}}
+								className="sharp-select"
 							>
 								<option value="all">All Targets</option>
 								<option value="*">Global Only (*)</option>
 								{groups.map((g) => (
 									<option key={g.jid} value={g.jid}>
-										{g.subject && g.subject !== g.jid ? g.subject : g.jid.split("@")[0]}
+										{g.subject && g.subject !== g.jid
+											? g.subject
+											: g.jid.split("@")[0]}
 									</option>
 								))}
 							</select>
@@ -225,14 +172,13 @@ export const AutoDeleteTab: React.FC<AutoDeleteTabProps> = ({
 
 				{filteredList.length === 0 ? (
 					<p
+						className="sharp-subcard"
 						style={{
-							fontSize: "0.8rem",
-							color: "var(--text-muted)",
+							fontSize: "13px",
+							color: "var(--color-text-muted)",
 							textAlign: "center",
 							padding: "24px",
-							background: "rgba(255, 255, 255, 0.01)",
-							borderRadius: "12px",
-							border: "1px dashed var(--border-color)",
+							borderStyle: "dashed",
 						}}
 					>
 						No auto-delete targets matching this filter.
@@ -244,76 +190,48 @@ export const AutoDeleteTab: React.FC<AutoDeleteTabProps> = ({
 							return (
 								<div
 									key={`${item.jid || "*"}_${item.userJid}`}
-									style={{
-										padding: "12px 16px",
-										background: "rgba(255, 255, 255, 0.02)",
-										border: "1px solid var(--border-color)",
-										borderRadius: "10px",
-										display: "flex",
-										alignItems: "center",
-										justifyContent: "space-between",
-										gap: "12px",
-									}}
+									className="settings-item-row"
 								>
-									<div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-										<div
+									<div
+										style={{
+											display: "flex",
+											alignItems: "center",
+											gap: "10px",
+											flexWrap: "wrap",
+										}}
+									>
+										<span
 											style={{
 												fontFamily: "var(--font-mono)",
-												fontSize: "0.85rem",
-												fontWeight: 600,
-												color: "#fbbf24",
+												fontSize: "13px",
+												fontWeight: 700,
+												color: "var(--color-status-amber)",
 											}}
 										>
 											{item.userJid}
-										</div>
+										</span>
 
-										{/* Scope Badge */}
 										{isGlobal ? (
-											<span
-												style={{
-													fontSize: "0.68rem",
-													fontWeight: 600,
-													padding: "2px 8px",
-													borderRadius: "6px",
-													background: "rgba(245, 158, 11, 0.15)",
-													color: "#fbbf24",
-													border: "1px solid rgba(245, 158, 11, 0.3)",
-													display: "inline-flex",
-													alignItems: "center",
-													gap: "4px",
-												}}
-											>
+											<span className="settings-badge settings-badge--amber">
 												<Globe size={11} /> Global (*)
 											</span>
 										) : (
-											<span
-												style={{
-													fontSize: "0.68rem",
-													fontWeight: 600,
-													padding: "2px 8px",
-													borderRadius: "6px",
-													background: "rgba(0, 242, 254, 0.12)",
-													color: "#22d3ee",
-													border: "1px solid rgba(0, 242, 254, 0.25)",
-													display: "inline-flex",
-													alignItems: "center",
-													gap: "4px",
-												}}
-											>
+											<span className="settings-badge settings-badge--pink">
 												<Users size={11} /> Group:{" "}
 												{item.groupSubject || item.jid?.split("@")[0]}
 											</span>
 										)}
 									</div>
 
-									<button
-										type="button"
-										onClick={() => onRemoveAutoDelete(item.userJid, item.jid)}
-										className="danger-btn"
-										style={{ fontSize: "0.75rem", padding: "5px 10px" }}
+									<SharpButton
+										variant="danger"
+										size="sm"
+										onClick={() =>
+											void onRemoveAutoDelete(item.userJid, item.jid)
+										}
 									>
-										Delete
-									</button>
+										<Trash2 size={13} /> Delete
+									</SharpButton>
 								</div>
 							)
 						})}

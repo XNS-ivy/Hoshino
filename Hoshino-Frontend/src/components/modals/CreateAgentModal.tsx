@@ -1,5 +1,8 @@
-import React, { useState } from "react"
-import { X } from "lucide-react"
+import type React from "react"
+import { useState } from "react"
+import { AlertCircle, Info, PlusCircle } from "lucide-react"
+import { ModalShell } from "../ui/ModalShell"
+import { SharpButton } from "../ui/SharpButton"
 
 interface CreateAgentModalProps {
 	isOpen: boolean
@@ -7,6 +10,7 @@ interface CreateAgentModalProps {
 	onSubmit: (name: string, phoneNumber?: string) => Promise<void>
 }
 
+/** Modal form to provision a new multi-tenant WhatsApp bot instance. */
 export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
 	isOpen,
 	onClose,
@@ -15,165 +19,118 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
 	const [name, setName] = useState("")
 	const [phoneNumber, setPhoneNumber] = useState("")
 	const [isSubmitting, setIsSubmitting] = useState(false)
-	const [errorMessage, setErrorMessage] = useState<string | null>(null)
+	const [error, setError] = useState<string | null>(null)
 
 	if (!isOpen) return null
 
+	const handleSafeClose = () => {
+		if (!isSubmitting) onClose()
+	}
+
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault()
-		if (!name.trim()) return
-
+		if (!name.trim()) {
+			setError("Agent Name is required")
+			return
+		}
 		setIsSubmitting(true)
-		setErrorMessage(null)
-
+		setError(null)
 		try {
 			await onSubmit(name.trim(), phoneNumber.trim() || undefined)
 			setName("")
 			setPhoneNumber("")
 			onClose()
 		} catch (err) {
-			setErrorMessage(err instanceof Error ? err.message : "An error occurred")
+			setError(String(err))
 		} finally {
 			setIsSubmitting(false)
 		}
 	}
 
 	return (
-		<div
-			style={{
-				position: "fixed",
-				top: 0,
-				left: 0,
-				right: 0,
-				bottom: 0,
-				background: "rgba(0, 0, 0, 0.75)",
-				backdropFilter: "blur(8px)",
-				display: "flex",
-				alignItems: "center",
-				justifyContent: "center",
-				zIndex: 100,
-				padding: "20px",
-			}}
-		>
-			<div
-				className="glass-panel"
-				style={{
-					width: "100%",
-					maxWidth: "460px",
-					padding: "28px",
-					background: "var(--bg-card)",
-				}}
-			>
+		<ModalShell
+			title="Create New Agent"
+			eyebrow="SEC-14 // LIFECYCLE"
+			subtitle="Provision an isolated WhatsApp worker with dedicated PostgreSQL auth schema"
+			size="sm"
+			onClose={handleSafeClose}
+			footer={
 				<div
 					style={{
+						width: "100%",
 						display: "flex",
-						justifyContent: "space-between",
-						alignItems: "center",
-						marginBottom: "20px",
+						justifyContent: "flex-end",
+						gap: "10px",
 					}}
 				>
-					<h3 style={{ fontSize: "1.2rem", fontWeight: 600 }}>Create New WhatsApp Agent</h3>
-					<button
-						type="button"
-						onClick={onClose}
-						style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }}
+					<SharpButton
+						variant="surface"
+						onClick={handleSafeClose}
+						disabled={isSubmitting}
 					>
-						<X size={20} />
-					</button>
+						Cancel
+					</SharpButton>
+					<SharpButton
+						type="submit"
+						form="create-agent-form"
+						variant="primary"
+						disabled={isSubmitting}
+					>
+						<PlusCircle size={15} />
+						{isSubmitting ? "Creating..." : "Create Agent"}
+					</SharpButton>
 				</div>
-
-				{errorMessage && (
-					<div
-						style={{
-							background: "rgba(239, 68, 68, 0.1)",
-							border: "1px solid rgba(239, 68, 68, 0.3)",
-							color: "#f87171",
-							padding: "10px 14px",
-							borderRadius: "8px",
-							fontSize: "0.85rem",
-							marginBottom: "16px",
-						}}
-					>
-						{errorMessage}
+			}
+		>
+			<form
+				id="create-agent-form"
+				onSubmit={handleSubmit}
+				style={{ display: "flex", flexDirection: "column", gap: "16px" }}
+			>
+				{error && (
+					<div className="modal-alert modal-alert--error">
+						<AlertCircle size={16} style={{ flexShrink: 0, marginTop: "2px" }} />
+						<span>{error}</span>
 					</div>
 				)}
 
-				<form onSubmit={handleSubmit}>
-					<div style={{ marginBottom: "16px" }}>
-						<label
-							htmlFor="agent-name"
-							style={{ display: "block", fontSize: "0.85rem", color: "var(--text-muted)", marginBottom: "6px" }}
-						>
-							Agent Name / Session ID <span style={{ color: "var(--status-red)" }}>*</span>
-						</label>
-						<input
-							id="agent-name"
-							type="text"
-							required
-							placeholder="e.g. CS_Agent_1"
-							value={name}
-							onChange={(e) => setName(e.target.value)}
-							style={{
-								width: "100%",
-								padding: "12px 14px",
-								background: "rgba(0, 0, 0, 0.3)",
-								border: "1px solid var(--border-color)",
-								borderRadius: "10px",
-								color: "var(--text-main)",
-								outline: "none",
-								fontSize: "0.95rem",
-							}}
-						/>
-					</div>
+				<div className="modal-field">
+					<label htmlFor="create-agent-name" className="modal-field__label">
+						Agent Display Name *
+					</label>
+					<input
+						id="create-agent-name"
+						type="text"
+						className="sharp-input"
+						placeholder="e.g. Hoshino Main Bot"
+						value={name}
+						onChange={(e) => setName(e.target.value)}
+						autoFocus
+					/>
+				</div>
 
-					<div style={{ marginBottom: "24px" }}>
-						<label
-							htmlFor="phone-number"
-							style={{ display: "block", fontSize: "0.85rem", color: "var(--text-muted)", marginBottom: "6px" }}
-						>
-							WhatsApp Phone Number (Optional for Pairing Code)
-						</label>
-						<input
-							id="phone-number"
-							type="text"
-							placeholder="e.g. 628123456789 (Leave blank to Scan QR)"
-							value={phoneNumber}
-							onChange={(e) => setPhoneNumber(e.target.value)}
-							style={{
-								width: "100%",
-								padding: "12px 14px",
-								background: "rgba(0, 0, 0, 0.3)",
-								border: "1px solid var(--border-color)",
-								borderRadius: "10px",
-								color: "var(--text-main)",
-								outline: "none",
-								fontSize: "0.95rem",
-							}}
-						/>
-						<span style={{ fontSize: "0.75rem", color: "var(--text-dim)", marginTop: "6px", display: "block" }}>
-							💡 If specified, the backend will generate an 8-digit Pairing Code. If left empty, a QR Code will be generated.
+				<div className="modal-field">
+					<label htmlFor="create-agent-phone" className="modal-field__label">
+						Phone Number for Pairing Code (Optional)
+					</label>
+					<input
+						id="create-agent-phone"
+						type="text"
+						className="sharp-input"
+						style={{ fontFamily: "var(--font-mono)" }}
+						placeholder="e.g. 6281234567890"
+						value={phoneNumber}
+						onChange={(e) => setPhoneNumber(e.target.value)}
+					/>
+					<div className="modal-alert modal-alert--info" style={{ marginTop: "4px" }}>
+						<Info size={15} style={{ flexShrink: 0, marginTop: "2px" }} />
+						<span>
+							Provide a phone number in international format (no <code>+</code>) to
+							generate an 8-digit pairing code instead of scanning a QR code.
 						</span>
 					</div>
-
-					<div style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}>
-						<button
-							type="button"
-							onClick={onClose}
-							className="secondary-btn"
-						>
-							Cancel
-						</button>
-
-						<button
-							type="submit"
-							disabled={isSubmitting}
-							className="gradient-btn"
-						>
-							{isSubmitting ? "Processing..." : "Create Agent"}
-						</button>
-					</div>
-				</form>
-			</div>
-		</div>
+				</div>
+			</form>
+		</ModalShell>
 	)
 }

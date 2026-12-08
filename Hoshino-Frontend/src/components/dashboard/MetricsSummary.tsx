@@ -1,4 +1,4 @@
-import React from "react"
+import type React from "react"
 import { CheckCircle2, Clock, Key, Server } from "lucide-react"
 import type { Agent } from "../../types"
 import { MetricCard } from "./MetricCard"
@@ -7,6 +7,7 @@ interface MetricsSummaryProps {
 	agents: Agent[]
 }
 
+/** Four-column agent telemetry summary bar matching Page 2 (`10916`). */
 export const MetricsSummary: React.FC<MetricsSummaryProps> = ({ agents }) => {
 	const totalAgents = agents.length
 	const connectedCount = agents.filter((a) => a.status === "connected").length
@@ -18,38 +19,31 @@ export const MetricsSummary: React.FC<MetricsSummaryProps> = ({ agents }) => {
 	).length
 
 	return (
-		<div
-			style={{
-				display: "grid",
-				gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-				gap: "16px",
-				marginBottom: "28px",
-			}}
-		>
+		<section className="metrics-grid-4" aria-label="Agent summary metrics">
 			<MetricCard
 				title="Total Agents"
 				value={totalAgents}
 				icon={<Server size={18} />}
-				colorStyle="var(--text-main)"
+				accentTone="pink"
 			/>
 			<MetricCard
 				title="Connected"
 				value={connectedCount}
 				icon={<CheckCircle2 size={18} />}
-				colorStyle="var(--status-green)"
+				accentTone="green"
 			/>
 			<MetricCard
-				title="Auth Required (Pairing/QR)"
+				title="Auth Required"
 				value={authRequiredCount}
 				icon={<Key size={18} />}
-				colorStyle="var(--primary-cyan)"
+				accentTone="lavender"
 			/>
 			<MetricCard
 				title="Disconnected"
 				value={disconnectedCount}
 				icon={<Clock size={18} />}
-				colorStyle="var(--status-red)"
+				accentTone="red"
 			/>
-		</div>
+		</section>
 	)
 }

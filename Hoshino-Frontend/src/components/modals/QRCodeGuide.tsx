@@ -1,45 +1,38 @@
-import React from "react"
+import type React from "react"
 import { QRCodeSVG } from "qrcode.react"
 
 interface QRCodeGuideProps {
 	qrCode: string
 }
 
+/** Scannable QR canvas framed on a high-contrast surface for Dark/Light theme reliability. */
 export const QRCodeGuide: React.FC<QRCodeGuideProps> = ({ qrCode }) => {
 	return (
-		<div>
-			<p style={{ fontSize: "0.9rem", color: "var(--text-muted)", marginBottom: "16px" }}>
-				Scan this QR Code using WhatsApp on your phone:
-			</p>
-
-			<div
-				style={{
-					background: "#ffffff",
-					padding: "16px",
-					borderRadius: "16px",
-					display: "inline-block",
-					marginBottom: "20px",
-				}}
-			>
+		<div
+			style={{
+				display: "flex",
+				flexDirection: "column",
+				alignItems: "center",
+				gap: "16px",
+			}}
+		>
+			<div className="qr-frame-box">
 				<QRCodeSVG value={qrCode} size={220} />
 			</div>
 
-			<div
-				style={{
-					background: "rgba(255, 255, 255, 0.03)",
-					border: "1px solid var(--border-color)",
-					borderRadius: "12px",
-					padding: "14px",
-					textAlign: "left",
-					fontSize: "0.82rem",
-					color: "var(--text-muted)",
-				}}
-			>
-				<strong>How to Scan:</strong>
-				<ol style={{ paddingLeft: "18px", marginTop: "6px" }}>
-					<li>Open WhatsApp on your smartphone.</li>
-					<li>Go to <strong>Settings ➔ Linked Devices</strong>.</li>
-					<li>Tap <strong>Link a Device</strong> and point your camera at the QR Code above.</li>
+			<div className="modal-guide-steps">
+				<strong style={{ color: "var(--color-text-main)" }}>
+					Scan QR Code to Authenticate:
+				</strong>
+				<ol>
+					<li>Open WhatsApp on your phone.</li>
+					<li>
+						Tap <strong>Menu</strong> (⋮) or <strong>Settings</strong> and
+						select <strong>Linked Devices</strong>.
+					</li>
+					<li>
+						Tap <strong>Link a Device</strong> and point your camera here.
+					</li>
 				</ol>
 			</div>
 		</div>

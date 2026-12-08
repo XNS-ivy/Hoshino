@@ -11,6 +11,7 @@ interface CrashErrorBoundaryState {
 	errorMessage: string
 }
 
+/** Top-level React error boundary wired into Hoshino Crashlytics reporting. */
 export class CrashErrorBoundary extends React.Component<
 	CrashErrorBoundaryProps,
 	CrashErrorBoundaryState
@@ -44,64 +45,61 @@ export class CrashErrorBoundary extends React.Component<
 		if (this.state.hasError) {
 			return (
 				<div
+					className="hoshino-page"
 					style={{
-						minHeight: "100vh",
-						display: "flex",
 						alignItems: "center",
 						justifyContent: "center",
 						padding: "24px",
 					}}
 				>
 					<div
-						className="glass-panel"
+						className="sharp-panel"
 						style={{
-							maxWidth: "480px",
+							maxWidth: "520px",
 							width: "100%",
 							padding: "32px",
-							textAlign: "center",
+							textAlign: "left",
+							display: "flex",
+							flexDirection: "column",
+							gap: "16px",
 						}}
 					>
-						<AlertTriangle
-							size={44}
-							color="#f87171"
-							style={{ marginBottom: "14px" }}
-						/>
-						<h2 style={{ fontSize: "1.25rem", marginBottom: "8px" }}>
-							Something went wrong
-						</h2>
-						<p
-							style={{
-								fontSize: "0.86rem",
-								color: "var(--text-muted)",
-								marginBottom: "16px",
-							}}
-						>
-							This error has been automatically captured by{" "}
-							<strong>Hoshino Crashlytics</strong>.
-						</p>
+						<span className="sharp-blade sharp-blade--red" aria-hidden="true" />
+						<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+							<AlertTriangle size={28} color="var(--color-status-red)" />
+							<div>
+								<h2 style={{ fontSize: "20px", fontWeight: 700 }}>
+									Something went wrong
+								</h2>
+								<p style={{ fontSize: "13px", color: "var(--color-text-muted)" }}>
+									This error has been automatically captured by{" "}
+									<strong>Hoshino Crashlytics</strong>.
+								</p>
+							</div>
+						</div>
+
 						<div
+							className="mono"
 							style={{
-								background: "rgba(239, 68, 68, 0.08)",
-								border: "1px solid rgba(239, 68, 68, 0.3)",
-								borderRadius: "8px",
-								padding: "10px 12px",
-								fontSize: "0.8rem",
-								fontFamily: "var(--font-mono)",
-								color: "#fca5a5",
-								marginBottom: "20px",
+								background: "var(--color-status-red-bg)",
+								border: "1px solid var(--color-status-red-border)",
+								borderRadius: "var(--radius-callout-chip)",
+								padding: "12px 14px",
+								fontSize: "12px",
+								color: "var(--color-status-red)",
 								wordBreak: "break-word",
 							}}
 						>
 							{this.state.errorMessage}
 						</div>
+
 						<button
 							type="button"
-							className="gradient-btn"
+							className="sharp-btn sharp-btn--primary sharp-btn--full"
 							onClick={() => window.location.reload()}
-							style={{ width: "100%", justifyContent: "center" }}
 						>
 							<RefreshCw size={15} />
-							Reload Console
+							<span>Reload Console</span>
 						</button>
 					</div>
 				</div>

@@ -1,7 +1,7 @@
 ---
 tags: [registry, backend, frontend, android, tests, hoshino]
 aliases: [Backend Frontend Android File Registry]
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # Registry 01 — Backend, Frontend & Android Infrastructure
@@ -37,14 +37,16 @@ updated: 2026-12-08
 ---
 
 ## 2. Hoshino-Frontend (`Hoshino-Frontend/`)
-- **1:1 Source Mirror (`52` files)**: [[Hoshino-Frontend/README|Hoshino Frontend MOC]] · [[codebase/INDEX|Codebase Symbol Index]]
-- **Build, Lint & Process Configs**:
+- **1:1 Source Mirror**: [[Hoshino-Frontend/README|Hoshino Frontend MOC]] · [[codebase/INDEX|Codebase Symbol Index]]
+- **Build, Assets, Styles & Process Configs**:
   - [package.json](../../Hoshino-Frontend/package.json) — React `^19.2.8`, Vite `^8.4.1`, React Router `^7.18.2`, Oxlint `^1.75.0`, TypeScript `~7.0.2`.
+  - [index.html](../../Hoshino-Frontend/index.html) — Pre-paint Dark/Light `data-theme` bootstrap script & console title.
   - [vite.config.ts](../../Hoshino-Frontend/vite.config.ts) — Port `3041`, `/api` + WebSocket proxy to `http://localhost:3040`.
   - [.oxlintrc.json](../../Hoshino-Frontend/.oxlintrc.json) — `react`, `typescript`, `oxc` lint plugins.
   - [tsconfig.json](../../Hoshino-Frontend/tsconfig.json), [tsconfig.app.json](../../Hoshino-Frontend/tsconfig.app.json), [tsconfig.node.json](../../Hoshino-Frontend/tsconfig.node.json).
   - [ecosystem.config.cjs](../../Hoshino-Frontend/ecosystem.config.cjs) — Standalone frontend PM2 config.
-  - [index.css](../../Hoshino-Frontend/src/index.css) — Canonical dark-glassmorphism CSS variables & utility classes.
+  - [index.css](../../Hoshino-Frontend/src/index.css) + [tokens.css](../../Hoshino-Frontend/src/styles/tokens.css), [base.css](../../Hoshino-Frontend/src/styles/base.css), [sharp.css](../../Hoshino-Frontend/src/styles/sharp.css), [analytics.css](../../Hoshino-Frontend/src/styles/analytics.css), [modals.css](../../Hoshino-Frontend/src/styles/modals.css) — Sharp Parallelogram System & Sakura Dark/Light tokens exported from `designs/webui.figcraft`.
+  - [hoshino-portrait.png](../../Hoshino-Frontend/public/hoshino-portrait.png) — Takanashi Hoshino portrait asset exported from FigCraft (`@2x` PNG) for `LandingPage`.
 
 ---
 

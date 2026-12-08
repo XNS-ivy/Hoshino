@@ -1,22 +1,20 @@
 ---
 tags: [memory, frontend, components, modals, crashlytics]
 aliases: [CrashlyticsModal]
-updated: 2026-12-01
+updated: 2026-12-09
 ---
 
 # `CrashlyticsModal`
 
-> **Source Code**: [CrashlyticsModal.tsx](../../../../Hoshino-Frontend/src/components/modals/CrashlyticsModal.tsx) (1080 lines)
+> **Source Code**: [CrashlyticsModal.tsx](../../../../Hoshino-Frontend/src/components/modals/CrashlyticsModal.tsx) (777 lines)
 > **Directory MOC**: [[Hoshino-Frontend/components/modals/README|Modals MOC]]
 
 ## Role & Architectural Scope
-Self-hosted Crashlytics console modal providing issue aggregation, filtering, stack trace / breadcrumb inspection, triage actions, and synthetic crash testing against [[Hoshino-Backend/routes/crashlytics|/api/crashlytics/*]].
+Self-hosted Crashlytics console modal wrapped in [[Hoshino-Frontend/components/ui/README|ModalShell]] (`SEC-11 // CRASHLYTICS`), providing KPI summary cards, 24h velocity bars, `SharpTabs` filtering, issue list, and delegated right-pane stack/breadcrumb inspection in [[Hoshino-Frontend/components/modals/CrashlyticsIssueDetail|CrashlyticsIssueDetail]] against [[Hoshino-Backend/routes/crashlytics|/api/crashlytics/*]].
 
 ## Props, Helpers & Style Maps
 - `CrashlyticsModalProps`: `{ onClose: () => void; onSummaryChanged?: (openIssues: number) => void }`
-- Internal helper `formatRelativeTime(iso: string): string`.
-- `SEVERITY_STYLE`: Maps `"fatal"`, `"error"`, and `"warning"` badges.
-- `PLATFORM_COLOR`: Maps `"backend"`, `"frontend"`, `"http"`, `"socket"`, and `"command"` badges.
+- Shared helpers & semantic badge styles imported from [[Hoshino-Frontend/components/modals/crashlyticsHelpers|crashlyticsHelpers]]: `formatRelativeTime`, `SEVERITY_STYLE`, `PLATFORM_COLOR`.
 - `export const CrashlyticsModal: React.FC<CrashlyticsModalProps>`
 
 ## State & API Integrations

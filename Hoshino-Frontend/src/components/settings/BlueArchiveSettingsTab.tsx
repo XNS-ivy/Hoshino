@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react"
+import type React from "react"
+import { useEffect, useState } from "react"
 import {
 	Gamepad2,
 	Gift,
@@ -10,10 +11,23 @@ import {
 } from "lucide-react"
 import { API_BASE_URL } from "../../services/api"
 import type { AgentBlueArchiveSettings } from "../../types"
+import { SharpButton } from "../ui/SharpButton"
 
 interface BlueArchiveSettingsTabProps {
 	agentId: string
 	onShowToast: (type: "success" | "error", message: string) => void
+}
+
+interface NumericFieldConfig {
+	key: keyof AgentBlueArchiveSettings
+	label: string
+	hint: string
+	min: number
+	max?: number
+	step?: string
+	isFloat?: boolean
+	fallback: number
+	labelColor?: string
 }
 
 const DEFAULT_SETTINGS: AgentBlueArchiveSettings = {
@@ -41,6 +55,172 @@ const DEFAULT_SETTINGS: AgentBlueArchiveSettings = {
 	relationshipRewardPyroxenes: 20,
 }
 
+const GACHA_FIELDS: NumericFieldConfig[] = [
+	{
+		key: "gacha3StarRate",
+		label: "Rate 3★",
+		hint: "Default: 3.0%",
+		min: 0.1,
+		max: 100,
+		step: "0.1",
+		isFloat: true,
+		fallback: 0,
+		labelColor: "var(--color-status-amber)",
+	},
+	{
+		key: "gacha2StarRate",
+		label: "Rate 2★",
+		hint: "Default: 18.5%",
+		min: 0.1,
+		max: 100,
+		step: "0.1",
+		isFloat: true,
+		fallback: 0,
+		labelColor: "var(--color-primary-pink)",
+	},
+	{
+		key: "gacha1StarRate",
+		label: "Rate 1★",
+		hint: "Default: 78.5%",
+		min: 0.1,
+		max: 100,
+		step: "0.1",
+		isFloat: true,
+		fallback: 0,
+		labelColor: "var(--color-accent-lavender)",
+	},
+	{
+		key: "gachaSingleCost",
+		label: "1x Pull Cost (Pyroxene)",
+		hint: "Default: 120 Pyroxenes",
+		min: 1,
+		fallback: 120,
+	},
+	{
+		key: "gachaTenCost",
+		label: "10x Pull Cost (Pyroxene)",
+		hint: "Default: 1,200 Pyroxenes",
+		min: 10,
+		fallback: 1200,
+	},
+	{
+		key: "sparkCost",
+		label: "Spark Pity Guarantee",
+		hint: "Default: 200 pulls (.spark)",
+		min: 10,
+		fallback: 200,
+	},
+]
+
+const DAILY_FIELDS: NumericFieldConfig[] = [
+	{
+		key: "dailyPyroxenes",
+		label: "Daily Pyroxenes",
+		hint: "Default: 1,200 Pyroxenes",
+		min: 0,
+		fallback: 0,
+	},
+	{
+		key: "dailyCredits",
+		label: "Daily Credits",
+		hint: "Default: 250,000 Credits",
+		min: 0,
+		fallback: 0,
+	},
+	{
+		key: "dailyResetHour",
+		label: "Reset Hour (WIB / GMT+7)",
+		hint: "Default: 06:00 WIB",
+		min: 0,
+		max: 23,
+		fallback: 6,
+	},
+	{
+		key: "dailyRaidTickets",
+		label: "Daily Raid Tickets",
+		hint: "Default: 3 tickets",
+		min: 1,
+		max: 10,
+		fallback: 3,
+	},
+	{
+		key: "dailyBountyTickets",
+		label: "Daily Bounty Tickets",
+		hint: "Default: 3 tickets",
+		min: 1,
+		max: 10,
+		fallback: 3,
+	},
+]
+
+const DUEL_FIELDS: NumericFieldConfig[] = [
+	{
+		key: "duelMinBet",
+		label: "Minimum Bet",
+		hint: "Default: 10",
+		min: 1,
+		fallback: 10,
+	},
+	{
+		key: "duelMaxBet",
+		label: "Maximum Bet",
+		hint: "Default: 5,000,000",
+		min: 100,
+		fallback: 5000000,
+	},
+	{
+		key: "duelFeePercent",
+		label: "House Fee (%)",
+		hint: "Winner fee deduction (Default: 0%)",
+		min: 0,
+		max: 50,
+		step: "0.5",
+		isFloat: true,
+		fallback: 0,
+	},
+]
+
+const PROGRESSION_FIELDS: NumericFieldConfig[] = [
+	{
+		key: "raidCreditMultiplier",
+		label: "Raid Credit Multiplier",
+		hint: "Default: 1.0x",
+		min: 0.1,
+		max: 10,
+		step: "0.1",
+		isFloat: true,
+		fallback: 1.0,
+	},
+	{
+		key: "bountyDropMultiplier",
+		label: "Bounty Drop Multiplier",
+		hint: "Default: 1.0x",
+		min: 0.1,
+		max: 10,
+		step: "0.1",
+		isFloat: true,
+		fallback: 1.0,
+	},
+	{
+		key: "bondXpMultiplier",
+		label: "MomoTalk Bond XP Multiplier",
+		hint: "Default: 1.0x",
+		min: 0.1,
+		max: 10,
+		step: "0.1",
+		isFloat: true,
+		fallback: 1.0,
+	},
+	{
+		key: "relationshipRewardPyroxenes",
+		label: "MomoTalk Episode Pyroxenes",
+		hint: "Default: 20 Pyroxenes",
+		min: 0,
+		fallback: 0,
+	},
+]
+
+/** Per-agent Blue Archive gacha drop rates, daily bonuses, PvP duel bets & economy multipliers editor. */
 export const BlueArchiveSettingsTab: React.FC<BlueArchiveSettingsTabProps> = ({
 	agentId,
 	onShowToast,
@@ -49,30 +229,31 @@ export const BlueArchiveSettingsTab: React.FC<BlueArchiveSettingsTabProps> = ({
 		...DEFAULT_SETTINGS,
 		agentId,
 	})
-	const [loading, setLoading] = useState(false)
+	const [loading, setLoading] = useState(true)
 	const [saving, setSaving] = useState(false)
 	const [resetting, setResetting] = useState(false)
 
-	const fetchSettings = async () => {
-		setLoading(true)
-		try {
-			const res = await fetch(
-				`${API_BASE_URL}/api/agents/${agentId}/bluearchive/settings`,
-			)
-			const json = await res.json()
-			if (json.success && json.data) {
-				setSettings(json.data)
-			}
-		} catch (err) {
-			onShowToast("error", `Failed to load Blue Archive settings: ${err}`)
-		} finally {
-			setLoading(false)
-		}
-	}
-
 	useEffect(() => {
-		fetchSettings()
-	}, [agentId])
+		let cancelled = false
+		fetch(`${API_BASE_URL}/api/agents/${agentId}/bluearchive/settings`)
+			.then((res) => res.json())
+			.then((json) => {
+				if (!cancelled && json.success && json.data) {
+					setSettings(json.data)
+				}
+			})
+			.catch((err) => {
+				if (!cancelled) {
+					onShowToast("error", `Failed to load Blue Archive settings: ${err}`)
+				}
+			})
+			.finally(() => {
+				if (!cancelled) setLoading(false)
+			})
+		return () => {
+			cancelled = true
+		}
+	}, [agentId, onShowToast])
 
 	const handleSave = async () => {
 		setSaving(true)
@@ -112,9 +293,7 @@ export const BlueArchiveSettingsTab: React.FC<BlueArchiveSettingsTabProps> = ({
 		try {
 			const res = await fetch(
 				`${API_BASE_URL}/api/agents/${agentId}/bluearchive/settings/reset`,
-				{
-					method: "POST",
-				},
+				{ method: "POST" },
 			)
 			const json = await res.json()
 			if (json.success) {
@@ -133,19 +312,62 @@ export const BlueArchiveSettingsTab: React.FC<BlueArchiveSettingsTabProps> = ({
 		}
 	}
 
+	const renderNumericGrid = (fields: NumericFieldConfig[]) => (
+		<div className="settings-field-grid">
+			{fields.map((field) => {
+				const rawVal = settings[field.key]
+				const numVal = typeof rawVal === "number" ? rawVal : field.fallback
+				return (
+					<div key={String(field.key)} className="modal-field">
+						<label
+							htmlFor={`ba-${String(field.key)}`}
+							className="modal-field__label"
+							style={field.labelColor ? { color: field.labelColor } : undefined}
+						>
+							{field.label}
+						</label>
+						<input
+							id={`ba-${String(field.key)}`}
+							type="number"
+							step={field.step}
+							min={field.min}
+							max={field.max}
+							className="sharp-input"
+							value={numVal}
+							onChange={(e) => {
+								const parsed = field.isFloat
+									? Number.parseFloat(e.target.value)
+									: Number.parseInt(e.target.value, 10)
+								setSettings((prev) => ({
+									...prev,
+									[field.key]: Number.isNaN(parsed) ? field.fallback : parsed,
+								}))
+							}}
+						/>
+						<span style={{ fontSize: "11px", color: "var(--color-text-dim)" }}>
+							{field.hint}
+						</span>
+					</div>
+				)
+			})}
+		</div>
+	)
+
 	const totalRates = (
 		(settings.gacha3StarRate || 0) +
 		(settings.gacha2StarRate || 0) +
 		(settings.gacha1StarRate || 0)
 	).toFixed(1)
+	const ratesValid = Math.abs(Number.parseFloat(totalRates) - 100) < 0.2
 
 	if (loading) {
 		return (
 			<div
+				className="sharp-subcard"
 				style={{
 					padding: "40px",
 					textAlign: "center",
-					color: "var(--text-muted)",
+					color: "var(--color-text-muted)",
 				}}
 			>
 				Loading Blue Archive game settings...
@@ -154,1009 +376,197 @@ export const BlueArchiveSettingsTab: React.FC<BlueArchiveSettingsTabProps> = ({
 	}
 
 	return (
-		<div style={{ display: "flex", flexDirection: "column", gap: "22px" }}>
-			{/* Banner */}
-			<div
-				style={{
-					background:
-						"linear-gradient(135deg, rgba(0, 242, 254, 0.08) 0%, rgba(244, 114, 182, 0.08) 100%)",
-					border: "1px solid rgba(0, 242, 254, 0.25)",
-					borderRadius: "14px",
-					padding: "16px 20px",
-					display: "flex",
-					alignItems: "center",
-					justifyContent: "space-between",
-					gap: "14px",
-				}}
-			>
+		<div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+			{/* Header Banner */}
+			<div className="settings-banner">
 				<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-					<Gamepad2 size={24} color="#00f2fe" />
+					<Gamepad2 size={22} color="var(--color-primary-pink)" />
 					<div>
-						<h3 style={{ fontSize: "1rem", fontWeight: 700, margin: 0 }}>
-							Blue Archive Game Economy & Mechanics
-						</h3>
-						<span
+						<h3
 							style={{
-								fontSize: "0.78rem",
-								color: "var(--text-muted)",
-								marginTop: "2px",
-								display: "block",
+								fontSize: "15.5px",
+								fontWeight: 700,
+								color: "var(--color-text-main)",
 							}}
 						>
-							Sesuaikan rate gacha, biaya recruit, bonus daily Arona, tiket
-							raid, dan arena duel PvP.
+							Blue Archive Game Economy &amp; Mechanics
+						</h3>
+						<span
+							style={{ fontSize: "12.5px", color: "var(--color-text-muted)" }}
+						>
+							Configure gacha drop rates, recruit costs, Arona daily rewards,
+							raid tickets &amp; PvP arena.
 						</span>
 					</div>
 				</div>
 
-				<button
-					type="button"
-					onClick={handleReset}
+				<SharpButton
+					variant="surface"
+					size="sm"
+					onClick={() => void handleReset()}
 					disabled={resetting}
-					style={{
-						padding: "8px 14px",
-						borderRadius: "8px",
-						background: "rgba(255, 255, 255, 0.05)",
-						border: "1px solid var(--border-color)",
-						color: "var(--text-dim)",
-						fontSize: "0.8rem",
-						fontWeight: 600,
-						cursor: resetting ? "not-allowed" : "pointer",
-						display: "flex",
-						alignItems: "center",
-						gap: "6px",
-					}}
 					title="Reset to official Blue Archive rates and values"
 				>
 					<RotateCcw size={14} />{" "}
 					{resetting ? "Resetting..." : "Reset Defaults"}
-				</button>
+				</SharpButton>
 			</div>
 
-			{/* Section 1: Gacha Rates & Pull Costs */}
-			<div
-				style={{
-					background: "rgba(255, 255, 255, 0.03)",
-					border: "1px solid var(--border-color)",
-					borderRadius: "14px",
-					padding: "18px",
-					display: "flex",
-					flexDirection: "column",
-					gap: "14px",
-				}}
-			>
+			{/* Gacha Rates */}
+			<div className="settings-section-card">
 				<div
 					style={{
 						display: "flex",
 						alignItems: "center",
 						justifyContent: "space-between",
+						gap: "8px",
+						flexWrap: "wrap",
 					}}
 				>
 					<h4
 						style={{
-							fontSize: "0.95rem",
-							fontWeight: 600,
+							fontSize: "15px",
+							fontWeight: 700,
 							display: "flex",
 							alignItems: "center",
 							gap: "8px",
-							margin: 0,
+							color: "var(--color-text-main)",
 						}}
 					>
-						<Sparkles size={18} color="#facc15" /> Recruitment Gacha Rates &
-						Costs
+						<Sparkles size={17} color="var(--color-status-amber)" /> Recruitment
+						Gacha Rates &amp; Costs
 					</h4>
 					<span
-						style={{
-							fontSize: "0.75rem",
-							color:
-								Math.abs(Number.parseFloat(totalRates) - 100) < 0.2
-									? "#34d399"
-									: "#f87171",
-							fontWeight: 600,
-						}}
+						className={`settings-badge ${ratesValid ? "settings-badge--green" : "settings-badge--red"}`}
 					>
-						Total Probabilitas: {totalRates}%{" "}
-						{Math.abs(Number.parseFloat(totalRates) - 100) >= 0.2 &&
-							"(Idealnya 100%)"}
+						Total: {totalRates}% {!ratesValid && "(Recommended 100%)"}
 					</span>
 				</div>
 
-				{/* Visual Rate Bar */}
-				<div
-					style={{
-						width: "100%",
-						height: "10px",
-						borderRadius: "5px",
-						overflow: "hidden",
-						display: "flex",
-						background: "rgba(255, 255, 255, 0.1)",
-					}}
-				>
+				<div className="settings-rate-bar">
 					<div
 						style={{
 							width: `${Math.min(100, settings.gacha3StarRate || 0)}%`,
-							background:
-								"linear-gradient(90deg, #facc15 0%, #fbbf24 100%)",
+							background: "var(--color-status-amber)",
 						}}
 						title={`3★ Rate: ${settings.gacha3StarRate}%`}
 					/>
 					<div
 						style={{
 							width: `${Math.min(100, settings.gacha2StarRate || 0)}%`,
-							background:
-								"linear-gradient(90deg, #f472b6 0%, #ec4899 100%)",
+							background: "var(--color-primary-pink)",
 						}}
 						title={`2★ Rate: ${settings.gacha2StarRate}%`}
 					/>
 					<div
 						style={{
 							width: `${Math.min(100, settings.gacha1StarRate || 0)}%`,
-							background:
-								"linear-gradient(90deg, #60a5fa 0%, #3b82f6 100%)",
+							background: "var(--color-accent-lavender)",
 						}}
 						title={`1★ Rate: ${settings.gacha1StarRate}%`}
 					/>
 				</div>
 
-				<div
-					style={{
-						display: "grid",
-						gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-						gap: "12px",
-					}}
-				>
-					<div>
-						<label
-							style={{
-								fontSize: "0.78rem",
-								fontWeight: 600,
-								display: "block",
-								marginBottom: "4px",
-								color: "#facc15",
-							}}
-						>
-							Rate 3★ (Bintang 3):
-						</label>
-						<input
-							type="number"
-							step="0.1"
-							min={0.1}
-							max={100}
-							value={settings.gacha3StarRate}
-							onChange={(e) =>
-								setSettings((prev) => ({
-									...prev,
-									gacha3StarRate:
-										Number.parseFloat(e.target.value) || 0,
-								}))
-							}
-							style={{
-								width: "100%",
-								padding: "8px 12px",
-								borderRadius: "6px",
-								background: "rgba(255, 255, 255, 0.05)",
-								border: "1px solid var(--border-color)",
-								color: "var(--text-main)",
-								fontSize: "0.85rem",
-							}}
-						/>
-						<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-							Default: 3.0%
-						</span>
-					</div>
-
-					<div>
-						<label
-							style={{
-								fontSize: "0.78rem",
-								fontWeight: 600,
-								display: "block",
-								marginBottom: "4px",
-								color: "#f472b6",
-							}}
-						>
-							Rate 2★ (Bintang 2):
-						</label>
-						<input
-							type="number"
-							step="0.1"
-							min={0.1}
-							max={100}
-							value={settings.gacha2StarRate}
-							onChange={(e) =>
-								setSettings((prev) => ({
-									...prev,
-									gacha2StarRate:
-										Number.parseFloat(e.target.value) || 0,
-								}))
-							}
-							style={{
-								width: "100%",
-								padding: "8px 12px",
-								borderRadius: "6px",
-								background: "rgba(255, 255, 255, 0.05)",
-								border: "1px solid var(--border-color)",
-								color: "var(--text-main)",
-								fontSize: "0.85rem",
-							}}
-						/>
-						<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-							Default: 18.5%
-						</span>
-					</div>
-
-					<div>
-						<label
-							style={{
-								fontSize: "0.78rem",
-								fontWeight: 600,
-								display: "block",
-								marginBottom: "4px",
-								color: "#60a5fa",
-							}}
-						>
-							Rate 1★ (Bintang 1):
-						</label>
-						<input
-							type="number"
-							step="0.1"
-							min={0.1}
-							max={100}
-							value={settings.gacha1StarRate}
-							onChange={(e) =>
-								setSettings((prev) => ({
-									...prev,
-									gacha1StarRate:
-										Number.parseFloat(e.target.value) || 0,
-								}))
-							}
-							style={{
-								width: "100%",
-								padding: "8px 12px",
-								borderRadius: "6px",
-								background: "rgba(255, 255, 255, 0.05)",
-								border: "1px solid var(--border-color)",
-								color: "var(--text-main)",
-								fontSize: "0.85rem",
-							}}
-						/>
-						<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-							Default: 78.5%
-						</span>
-					</div>
-
-					<div>
-						<label
-							style={{
-								fontSize: "0.78rem",
-								fontWeight: 600,
-								display: "block",
-								marginBottom: "4px",
-							}}
-						>
-							Biaya 1x Pull (Pyroxene):
-						</label>
-						<input
-							type="number"
-							min={1}
-							value={settings.gachaSingleCost}
-							onChange={(e) =>
-								setSettings((prev) => ({
-									...prev,
-									gachaSingleCost:
-										Number.parseInt(e.target.value, 10) || 120,
-								}))
-							}
-							style={{
-								width: "100%",
-								padding: "8px 12px",
-								borderRadius: "6px",
-								background: "rgba(255, 255, 255, 0.05)",
-								border: "1px solid var(--border-color)",
-								color: "var(--text-main)",
-								fontSize: "0.85rem",
-							}}
-						/>
-						<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-							Default: 120 Pyroxenes
-						</span>
-					</div>
-
-					<div>
-						<label
-							style={{
-								fontSize: "0.78rem",
-								fontWeight: 600,
-								display: "block",
-								marginBottom: "4px",
-							}}
-						>
-							Biaya 10x Pull (Pyroxene):
-						</label>
-						<input
-							type="number"
-							min={10}
-							value={settings.gachaTenCost}
-							onChange={(e) =>
-								setSettings((prev) => ({
-									...prev,
-									gachaTenCost:
-										Number.parseInt(e.target.value, 10) || 1200,
-								}))
-							}
-							style={{
-								width: "100%",
-								padding: "8px 12px",
-								borderRadius: "6px",
-								background: "rgba(255, 255, 255, 0.05)",
-								border: "1px solid var(--border-color)",
-								color: "var(--text-main)",
-								fontSize: "0.85rem",
-							}}
-						/>
-						<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-							Default: 1,200 Pyroxenes
-						</span>
-					</div>
-
-					<div>
-						<label
-							style={{
-								fontSize: "0.78rem",
-								fontWeight: 600,
-								display: "block",
-								marginBottom: "4px",
-							}}
-						>
-							Spark Pity Guarantee:
-						</label>
-						<input
-							type="number"
-							min={10}
-							value={settings.sparkCost}
-							onChange={(e) =>
-								setSettings((prev) => ({
-									...prev,
-									sparkCost:
-										Number.parseInt(e.target.value, 10) || 200,
-								}))
-							}
-							style={{
-								width: "100%",
-								padding: "8px 12px",
-								borderRadius: "6px",
-								background: "rgba(255, 255, 255, 0.05)",
-								border: "1px solid var(--border-color)",
-								color: "var(--text-main)",
-								fontSize: "0.85rem",
-							}}
-						/>
-						<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-							Default: 200 pulls (.spark)
-						</span>
-					</div>
-				</div>
+				{renderNumericGrid(GACHA_FIELDS)}
 			</div>
 
-			{/* Section 2: Daily Work Bonus (Arona) */}
-			<div
-				style={{
-					background: "rgba(255, 255, 255, 0.03)",
-					border: "1px solid var(--border-color)",
-					borderRadius: "14px",
-					padding: "18px",
-					display: "flex",
-					flexDirection: "column",
-					gap: "14px",
-				}}
-			>
+			{/* Daily Work Bonus */}
+			<div className="settings-section-card">
 				<h4
 					style={{
-						fontSize: "0.95rem",
-						fontWeight: 600,
+						fontSize: "15px",
+						fontWeight: 700,
 						display: "flex",
 						alignItems: "center",
 						gap: "8px",
-						margin: 0,
+						color: "var(--color-text-main)",
 					}}
 				>
-					<Gift size={18} color="#00f2fe" /> Daily Work Bonus (.daily / Arona)
+					<Gift size={17} color="var(--color-primary-pink)" /> Daily Work Bonus
+					(.daily / Arona)
 				</h4>
-
-				<div
-					style={{
-						display: "grid",
-						gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-						gap: "12px",
-					}}
-				>
-					<div>
-						<label
-							style={{
-								fontSize: "0.78rem",
-								fontWeight: 600,
-								display: "block",
-								marginBottom: "4px",
-							}}
-						>
-							Daily Pyroxenes:
-						</label>
-						<input
-							type="number"
-							min={0}
-							value={settings.dailyPyroxenes}
-							onChange={(e) =>
-								setSettings((prev) => ({
-									...prev,
-									dailyPyroxenes:
-										Number.parseInt(e.target.value, 10) || 0,
-								}))
-							}
-							style={{
-								width: "100%",
-								padding: "8px 12px",
-								borderRadius: "6px",
-								background: "rgba(255, 255, 255, 0.05)",
-								border: "1px solid var(--border-color)",
-								color: "var(--text-main)",
-								fontSize: "0.85rem",
-							}}
-						/>
-						<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-							Default: 1,200 Pyroxenes
-						</span>
-					</div>
-
-					<div>
-						<label
-							style={{
-								fontSize: "0.78rem",
-								fontWeight: 600,
-								display: "block",
-								marginBottom: "4px",
-							}}
-						>
-							Daily Credits:
-						</label>
-						<input
-							type="number"
-							min={0}
-							value={settings.dailyCredits}
-							onChange={(e) =>
-								setSettings((prev) => ({
-									...prev,
-									dailyCredits:
-										Number.parseInt(e.target.value, 10) || 0,
-								}))
-							}
-							style={{
-								width: "100%",
-								padding: "8px 12px",
-								borderRadius: "6px",
-								background: "rgba(255, 255, 255, 0.05)",
-								border: "1px solid var(--border-color)",
-								color: "var(--text-main)",
-								fontSize: "0.85rem",
-							}}
-						/>
-						<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-							Default: 250,000 Credits
-						</span>
-					</div>
-
-					<div>
-						<label
-							style={{
-								fontSize: "0.78rem",
-								fontWeight: 600,
-								display: "block",
-								marginBottom: "4px",
-							}}
-						>
-							Reset Hour (WIB / GMT+7):
-						</label>
-						<input
-							type="number"
-							min={0}
-							max={23}
-							value={settings.dailyResetHour}
-							onChange={(e) =>
-								setSettings((prev) => ({
-									...prev,
-									dailyResetHour:
-										Number.parseInt(e.target.value, 10) || 6,
-								}))
-							}
-							style={{
-								width: "100%",
-								padding: "8px 12px",
-								borderRadius: "6px",
-								background: "rgba(255, 255, 255, 0.05)",
-								border: "1px solid var(--border-color)",
-								color: "var(--text-main)",
-								fontSize: "0.85rem",
-							}}
-						/>
-						<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-							Default: 06:00 WIB
-						</span>
-					</div>
-
-					<div>
-						<label
-							style={{
-								fontSize: "0.78rem",
-								fontWeight: 600,
-								display: "block",
-								marginBottom: "4px",
-							}}
-						>
-							Daily Raid Tickets:
-						</label>
-						<input
-							type="number"
-							min={1}
-							max={10}
-							value={settings.dailyRaidTickets}
-							onChange={(e) =>
-								setSettings((prev) => ({
-									...prev,
-									dailyRaidTickets:
-										Number.parseInt(e.target.value, 10) || 3,
-								}))
-							}
-							style={{
-								width: "100%",
-								padding: "8px 12px",
-								borderRadius: "6px",
-								background: "rgba(255, 255, 255, 0.05)",
-								border: "1px solid var(--border-color)",
-								color: "var(--text-main)",
-								fontSize: "0.85rem",
-							}}
-						/>
-						<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-							Default: 3 tickets
-						</span>
-					</div>
-
-					<div>
-						<label
-							style={{
-								fontSize: "0.78rem",
-								fontWeight: 600,
-								display: "block",
-								marginBottom: "4px",
-							}}
-						>
-							Daily Bounty Tickets:
-						</label>
-						<input
-							type="number"
-							min={1}
-							max={10}
-							value={settings.dailyBountyTickets}
-							onChange={(e) =>
-								setSettings((prev) => ({
-									...prev,
-									dailyBountyTickets:
-										Number.parseInt(e.target.value, 10) || 3,
-								}))
-							}
-							style={{
-								width: "100%",
-								padding: "8px 12px",
-								borderRadius: "6px",
-								background: "rgba(255, 255, 255, 0.05)",
-								border: "1px solid var(--border-color)",
-								color: "var(--text-main)",
-								fontSize: "0.85rem",
-							}}
-						/>
-						<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-							Default: 3 tickets
-						</span>
-					</div>
-				</div>
+				{renderNumericGrid(DAILY_FIELDS)}
 			</div>
 
-			{/* Section 3: Tactical PvP Duel */}
-			<div
-				style={{
-					background: "rgba(255, 255, 255, 0.03)",
-					border: "1px solid var(--border-color)",
-					borderRadius: "14px",
-					padding: "18px",
-					display: "flex",
-					flexDirection: "column",
-					gap: "14px",
-				}}
-			>
+			{/* PvP Duel Arena */}
+			<div className="settings-section-card">
 				<div
 					style={{
 						display: "flex",
 						alignItems: "center",
 						justifyContent: "space-between",
+						gap: "12px",
 					}}
 				>
 					<div>
 						<h4
 							style={{
-								fontSize: "0.95rem",
-								fontWeight: 600,
+								fontSize: "15px",
+								fontWeight: 700,
 								display: "flex",
 								alignItems: "center",
 								gap: "8px",
-								margin: 0,
+								color: "var(--color-text-main)",
 							}}
 						>
-							<Swords size={18} color="#f87171" /> Tactical PvP Duel Arena
-							(.duel)
+							<Swords size={17} color="var(--color-status-red)" /> Tactical PvP
+							Duel Arena (.duel)
 						</h4>
 						<span
-							style={{
-								fontSize: "0.75rem",
-								color: "var(--text-muted)",
-								marginTop: "2px",
-								display: "block",
-							}}
+							style={{ fontSize: "12px", color: "var(--color-text-muted)" }}
 						>
-							Pertarungan taktis antarsensei (4 Striker + 2 Special) dengan
-							taruhan Pyroxene atau Credit.
+							Tactical Sensei vs. Sensei squad battles (4 Striker + 2 Special)
+							with wager limits.
 						</span>
 					</div>
 
-					<input
-						type="checkbox"
-						checked={settings.duelEnabled}
-						onChange={(e) =>
+					<button
+						type="button"
+						role="switch"
+						aria-checked={settings.duelEnabled}
+						onClick={() =>
 							setSettings((prev) => ({
 								...prev,
-								duelEnabled: e.target.checked,
+								duelEnabled: !prev.duelEnabled,
 							}))
 						}
-						style={{ width: "20px", height: "20px", cursor: "pointer" }}
-					/>
+						className={`tactical-switch ${settings.duelEnabled ? "tactical-switch--on" : "tactical-switch--off"}`}
+					>
+						{settings.duelEnabled ? "ON" : "OFF"}
+					</button>
 				</div>
 
-				{settings.duelEnabled && (
-					<div
-						style={{
-							display: "grid",
-							gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-							gap: "12px",
-						}}
-					>
-						<div>
-							<label
-								style={{
-									fontSize: "0.78rem",
-									fontWeight: 600,
-									display: "block",
-									marginBottom: "4px",
-								}}
-							>
-								Minimum Bet:
-							</label>
-							<input
-								type="number"
-								min={1}
-								value={settings.duelMinBet}
-								onChange={(e) =>
-									setSettings((prev) => ({
-										...prev,
-										duelMinBet:
-											Number.parseInt(e.target.value, 10) || 10,
-									}))
-								}
-								style={{
-									width: "100%",
-									padding: "8px 12px",
-									borderRadius: "6px",
-									background: "rgba(255, 255, 255, 0.05)",
-									border: "1px solid var(--border-color)",
-									color: "var(--text-main)",
-									fontSize: "0.85rem",
-								}}
-							/>
-							<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-								Default: 10
-							</span>
-						</div>
-
-						<div>
-							<label
-								style={{
-									fontSize: "0.78rem",
-									fontWeight: 600,
-									display: "block",
-									marginBottom: "4px",
-								}}
-							>
-								Maximum Bet:
-							</label>
-							<input
-								type="number"
-								min={100}
-								value={settings.duelMaxBet}
-								onChange={(e) =>
-									setSettings((prev) => ({
-										...prev,
-										duelMaxBet:
-											Number.parseInt(e.target.value, 10) || 5000000,
-									}))
-								}
-								style={{
-									width: "100%",
-									padding: "8px 12px",
-									borderRadius: "6px",
-									background: "rgba(255, 255, 255, 0.05)",
-									border: "1px solid var(--border-color)",
-									color: "var(--text-main)",
-									fontSize: "0.85rem",
-								}}
-							/>
-							<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-								Default: 5,000,000
-							</span>
-						</div>
-
-						<div>
-							<label
-								style={{
-									fontSize: "0.78rem",
-									fontWeight: 600,
-									display: "block",
-									marginBottom: "4px",
-								}}
-							>
-								House Fee (%):
-							</label>
-							<input
-								type="number"
-								step="0.5"
-								min={0}
-								max={50}
-								value={settings.duelFeePercent}
-								onChange={(e) =>
-									setSettings((prev) => ({
-										...prev,
-										duelFeePercent:
-											Number.parseFloat(e.target.value) || 0,
-									}))
-								}
-								style={{
-									width: "100%",
-									padding: "8px 12px",
-									borderRadius: "6px",
-									background: "rgba(255, 255, 255, 0.05)",
-									border: "1px solid var(--border-color)",
-									color: "var(--text-main)",
-									fontSize: "0.85rem",
-								}}
-							/>
-							<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-								Potongan pemenang (Default: 0%)
-							</span>
-						</div>
-					</div>
-				)}
+				{settings.duelEnabled && renderNumericGrid(DUEL_FIELDS)}
 			</div>
 
-			{/* Section 4: Raids & Progression */}
-			<div
-				style={{
-					background: "rgba(255, 255, 255, 0.03)",
-					border: "1px solid var(--border-color)",
-					borderRadius: "14px",
-					padding: "18px",
-					display: "flex",
-					flexDirection: "column",
-					gap: "14px",
-				}}
-			>
+			{/* Raids & Progression Multipliers */}
+			<div className="settings-section-card">
 				<h4
 					style={{
-						fontSize: "0.95rem",
-						fontWeight: 600,
+						fontSize: "15px",
+						fontWeight: 700,
 						display: "flex",
 						alignItems: "center",
 						gap: "8px",
-						margin: 0,
+						color: "var(--color-text-main)",
 					}}
 				>
-					<Trophy size={18} color="#a78bfa" /> Raids, MomoTalk & Multipliers
+					<Trophy size={17} color="var(--color-accent-lavender)" /> Raids,
+					MomoTalk &amp; Multipliers
 				</h4>
-
-				<div
-					style={{
-						display: "grid",
-						gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-						gap: "12px",
-					}}
-				>
-					<div>
-						<label
-							style={{
-								fontSize: "0.78rem",
-								fontWeight: 600,
-								display: "block",
-								marginBottom: "4px",
-							}}
-						>
-							Raid Credit Multiplier:
-						</label>
-						<input
-							type="number"
-							step="0.1"
-							min={0.1}
-							max={10}
-							value={settings.raidCreditMultiplier}
-							onChange={(e) =>
-								setSettings((prev) => ({
-									...prev,
-									raidCreditMultiplier:
-										Number.parseFloat(e.target.value) || 1.0,
-								}))
-							}
-							style={{
-								width: "100%",
-								padding: "8px 12px",
-								borderRadius: "6px",
-								background: "rgba(255, 255, 255, 0.05)",
-								border: "1px solid var(--border-color)",
-								color: "var(--text-main)",
-								fontSize: "0.85rem",
-							}}
-						/>
-						<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-							Default: 1.0x
-						</span>
-					</div>
-
-					<div>
-						<label
-							style={{
-								fontSize: "0.78rem",
-								fontWeight: 600,
-								display: "block",
-								marginBottom: "4px",
-							}}
-						>
-							Bounty Drop Multiplier:
-						</label>
-						<input
-							type="number"
-							step="0.1"
-							min={0.1}
-							max={10}
-							value={settings.bountyDropMultiplier}
-							onChange={(e) =>
-								setSettings((prev) => ({
-									...prev,
-									bountyDropMultiplier:
-										Number.parseFloat(e.target.value) || 1.0,
-								}))
-							}
-							style={{
-								width: "100%",
-								padding: "8px 12px",
-								borderRadius: "6px",
-								background: "rgba(255, 255, 255, 0.05)",
-								border: "1px solid var(--border-color)",
-								color: "var(--text-main)",
-								fontSize: "0.85rem",
-							}}
-						/>
-						<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-							Default: 1.0x
-						</span>
-					</div>
-
-					<div>
-						<label
-							style={{
-								fontSize: "0.78rem",
-								fontWeight: 600,
-								display: "block",
-								marginBottom: "4px",
-							}}
-						>
-							MomoTalk Bond XP Multiplier:
-						</label>
-						<input
-							type="number"
-							step="0.1"
-							min={0.1}
-							max={10}
-							value={settings.bondXpMultiplier}
-							onChange={(e) =>
-								setSettings((prev) => ({
-									...prev,
-									bondXpMultiplier:
-										Number.parseFloat(e.target.value) || 1.0,
-								}))
-							}
-							style={{
-								width: "100%",
-								padding: "8px 12px",
-								borderRadius: "6px",
-								background: "rgba(255, 255, 255, 0.05)",
-								border: "1px solid var(--border-color)",
-								color: "var(--text-main)",
-								fontSize: "0.85rem",
-							}}
-						/>
-						<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-							Default: 1.0x
-						</span>
-					</div>
-
-					<div>
-						<label
-							style={{
-								fontSize: "0.78rem",
-								fontWeight: 600,
-								display: "block",
-								marginBottom: "4px",
-							}}
-						>
-							MomoTalk Episode Pyroxenes:
-						</label>
-						<input
-							type="number"
-							min={0}
-							value={settings.relationshipRewardPyroxenes}
-							onChange={(e) =>
-								setSettings((prev) => ({
-									...prev,
-									relationshipRewardPyroxenes:
-										Number.parseInt(e.target.value, 10) || 0,
-								}))
-							}
-							style={{
-								width: "100%",
-								padding: "8px 12px",
-								borderRadius: "6px",
-								background: "rgba(255, 255, 255, 0.05)",
-								border: "1px solid var(--border-color)",
-								color: "var(--text-main)",
-								fontSize: "0.85rem",
-							}}
-						/>
-						<span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
-							Default: 20 Pyroxenes
-						</span>
-					</div>
-				</div>
+				{renderNumericGrid(PROGRESSION_FIELDS)}
 			</div>
 
-			{/* Save Button */}
-			<button
-				type="button"
-				onClick={handleSave}
-				disabled={saving}
-				style={{
-					padding: "12px 24px",
-					borderRadius: "10px",
-					background:
-						"linear-gradient(135deg, #00f2fe 0%, #4facfe 100%)",
-					border: "none",
-					color: "#040914",
-					fontWeight: 700,
-					fontSize: "0.95rem",
-					cursor: saving ? "not-allowed" : "pointer",
-					display: "flex",
-					alignItems: "center",
-					justifyContent: "center",
-					gap: "8px",
-					boxShadow: "0 4px 15px rgba(0, 242, 254, 0.2)",
-				}}
-			>
-				<Save size={18} />{" "}
-				{saving ? "Saving Changes..." : "Save Blue Archive Settings"}
-			</button>
+			<div style={{ display: "flex", justifyContent: "flex-end" }}>
+				<SharpButton
+					variant="primary"
+					onClick={() => void handleSave()}
+					disabled={saving}
+				>
+					<Save size={15} />{" "}
+					{saving ? "Saving Changes..." : "Save Blue Archive Settings"}
+				</SharpButton>
+			</div>
 		</div>
 	)
 }
-

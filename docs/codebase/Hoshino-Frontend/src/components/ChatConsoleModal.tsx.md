@@ -8,12 +8,11 @@ updated: 2026-12-08
 **Source**: [ChatConsoleModal.tsx](../../../../../Hoshino-Frontend/src/components/ChatConsoleModal.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 585
-- **Symbols**: 4
+- **Lines**: 607
+- **Symbols**: 3
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `getContentText` | `function` | [L39-L54](../../../../../Hoshino-Frontend/src/components/ChatConsoleModal.tsx#L39-L54) | `const getContentText = (content: unknown): string => {` |
-| `sortChatsList` | `function` | [L56-L64](../../../../../Hoshino-Frontend/src/components/ChatConsoleModal.tsx#L56-L64) | `function sortChatsList(list: ChatSummary[]): ChatSummary[] {` |
-| `ChatConsoleModalProps` | `interface` | [L66-L69](../../../../../Hoshino-Frontend/src/components/ChatConsoleModal.tsx#L66-L69) | `interface ChatConsoleModalProps {` |
-| `ChatConsoleModal` | `component` | [L84-L87](../../../../../Hoshino-Frontend/src/components/ChatConsoleModal.tsx#L84-L87) | `export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({` |
+| `sortChatsList` | `function` | [L46-L54](../../../../../Hoshino-Frontend/src/components/ChatConsoleModal.tsx#L46-L54) | `function sortChatsList(list: ChatSummary[]): ChatSummary[] {` |
+| `ChatConsoleModalProps` | `interface` | [L56-L59](../../../../../Hoshino-Frontend/src/components/ChatConsoleModal.tsx#L56-L59) | `interface ChatConsoleModalProps {` |
+| `ChatConsoleModal` | `component` | [L62-L65](../../../../../Hoshino-Frontend/src/components/ChatConsoleModal.tsx#L62-L65) | Real-time split-pane WhatsApp console modal with WebSocket message streaming and composer actions. |

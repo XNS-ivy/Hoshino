@@ -1,29 +1,36 @@
-import React from "react"
+import type React from "react"
 import { useNavigate } from "react-router-dom"
 import { AnalyticsDashboard } from "../components/analytics/AnalyticsDashboard"
+import { BlueprintBackground } from "../components/ui/BlueprintBackground"
+import { SiteFooter } from "../components/ui/SiteFooter"
 
+/** Full-page Analytics route (`/analytics`) hosted inside the sharp Hoshino shell. */
 export const AnalyticsPage: React.FC = () => {
 	const navigate = useNavigate()
 
 	return (
-		<div
-			style={{
-				maxWidth: "1360px",
-				margin: "20px auto",
-				padding: "0 20px 40px",
-				minHeight: "calc(100vh - 40px)",
-			}}
-		>
-			<div
-				className="glass-panel"
-				style={{
-					padding: "24px",
-					minHeight: "calc(100vh - 60px)",
-					display: "flex",
-					flexDirection: "column",
-				}}
-			>
-				<AnalyticsDashboard mode="page" onBackToHome={() => navigate("/")} />
+		<div className="hoshino-page">
+			<BlueprintBackground coordinateLabel="SEC-07 // ANALYTICS-ENGINE" />
+
+			<div className="hoshino-shell">
+				<main className="hoshino-main">
+					<div
+						className="sharp-panel"
+						style={{
+							padding: "24px",
+							flex: "1 0 auto",
+							display: "flex",
+							flexDirection: "column",
+						}}
+					>
+						<AnalyticsDashboard
+							mode="page"
+							onBackToHome={() => navigate("/console")}
+						/>
+					</div>
+				</main>
+
+				<SiteFooter />
 			</div>
 		</div>
 	)

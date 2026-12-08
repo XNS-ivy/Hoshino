@@ -1,6 +1,9 @@
-import React, { useState } from "react"
+import type React from "react"
+import { useState } from "react"
 import { Activity, Pause, Play, Radio } from "lucide-react"
 import type { AnalyticsLiveEvent, AnalyticsRealtime } from "../../types"
+import { SharpButton } from "../ui/SharpButton"
+import { SharpTag } from "../ui/SharpTag"
 import {
 	CATEGORY_COLORS,
 	PLATFORM_COLORS,
@@ -15,6 +18,7 @@ interface AnalyticsRealtimeTabProps {
 	onToggleAutoRefresh: () => void
 }
 
+/** Realtime 30-minute pulse, per-minute bar chart & live DebugView stream (`12521`). */
 export const AnalyticsRealtimeTab: React.FC<AnalyticsRealtimeTabProps> = ({
 	realtime,
 	autoRefresh,
@@ -24,7 +28,10 @@ export const AnalyticsRealtimeTab: React.FC<AnalyticsRealtimeTabProps> = ({
 
 	if (!realtime) {
 		return (
-			<div style={{ padding: "60px 20px", textAlign: "center", color: "var(--text-muted)" }}>
+			<div
+				className="sharp-card"
+				style={{ padding: "56px 20px", textAlign: "center", color: "var(--color-text-muted)" }}
+			>
 				Connecting to Hoshino Realtime Telemetry...
 			</div>
 		)
@@ -35,104 +42,117 @@ export const AnalyticsRealtimeTab: React.FC<AnalyticsRealtimeTabProps> = ({
 
 	return (
 		<div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-			{/* Top Firebase-Style Realtime Pulse Hero */}
-			<div
-				style={{
-					display: "grid",
-					gridTemplateColumns: "minmax(250px, 1fr) minmax(360px, 2.2fr)",
-					gap: "14px",
-				}}
-			>
-				{/* Users in Last 30 Minutes Card */}
+			{/* Top Realtime Hero & 30m Per-Minute Chart */}
+			<div className="analytics-split-wide">
 				<div
-					className="glass-card"
+					className="sharp-card"
 					style={{
 						padding: "18px 20px",
-						background:
-							"linear-gradient(145deg, rgba(0, 242, 254, 0.09) 0%, rgba(15, 20, 32, 0.92) 70%)",
-						borderColor: "rgba(0, 242, 254, 0.25)",
+						borderColor: "var(--color-border-glow)",
 						display: "flex",
 						flexDirection: "column",
 						justifyContent: "space-between",
 						gap: "12px",
 					}}
 				>
-					<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-						<span style={{ fontSize: "0.78rem", fontWeight: 600, color: "#00f2fe", display: "flex", alignItems: "center", gap: "6px" }}>
-							<Radio size={14} />
-							USERS IN LAST 30 MINUTES
-						</span>
-						<button
-							type="button"
-							onClick={onToggleAutoRefresh}
-							className="secondary-btn"
-							style={{ padding: "4px 8px", fontSize: "0.72rem" }}
-						>
-							{autoRefresh ? <Pause size={12} /> : <Play size={12} />}
-							{autoRefresh ? "Live (5s)" : "Paused"}
-						</button>
+					<div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+						<span className="sharp-blade" style={{ width: "48px" }} aria-hidden="true" />
+						<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+							<span
+								className="mono"
+								style={{
+									fontSize: "12px",
+									fontWeight: 700,
+									color: "var(--color-primary-pink)",
+									display: "inline-flex",
+									alignItems: "center",
+									gap: "6px",
+								}}
+							>
+								<Radio size={14} />
+								<span>USERS IN LAST 30 MINUTES</span>
+							</span>
+							<SharpButton
+								variant="surface"
+								size="sm"
+								onClick={onToggleAutoRefresh}
+							>
+								{autoRefresh ? <Pause size={12} /> : <Play size={12} />}
+								<span>{autoRefresh ? "Live (5s)" : "Paused"}</span>
+							</SharpButton>
+						</div>
 					</div>
 
 					<div>
-						<div style={{ fontSize: "2.8rem", fontWeight: 700, lineHeight: 1.05, color: "#f8fafc" }}>
+						<div style={{ fontSize: "44px", fontWeight: 700, lineHeight: 1.05, color: "var(--color-text-main)" }}>
 							{realtime.activeUsers30m}
 						</div>
-						<div style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: "6px" }}>
-							<strong style={{ color: "#34d399" }}>{realtime.events30m.toLocaleString()}</strong> events •{" "}
-							<strong style={{ color: "#38bdf8" }}>{realtime.eventsPerMinute}</strong> events/min
+						<div style={{ fontSize: "13px", color: "var(--color-text-muted)", marginTop: "6px" }}>
+							<strong style={{ color: "var(--color-status-green)" }}>
+								{realtime.events30m.toLocaleString()}
+							</strong>{" "}
+							events ·{" "}
+							<strong style={{ color: "var(--color-primary-pink)" }}>
+								{realtime.eventsPerMinute}
+							</strong>{" "}
+							events/min
 						</div>
 					</div>
 
-					<div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+					<div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
 						{realtime.activeByPlatform.map((p) => {
-							const color = PLATFORM_COLORS[p.platform] || "#38bdf8"
+							const color = PLATFORM_COLORS[p.platform] ?? "var(--color-primary-pink)"
 							return (
-								<span
-									key={p.platform}
-									style={{
-										fontSize: "0.72rem",
-										padding: "3px 8px",
-										borderRadius: "999px",
-										background: "rgba(255,255,255,0.05)",
-										border: `1px solid ${color}55`,
-										color,
-										fontFamily: "var(--font-mono)",
-									}}
-								>
-									{p.platform}: {p.count}
-								</span>
+								<SharpTag key={p.platform}>
+									<span className="mono" style={{ color }}>
+										{p.platform}: {p.count}
+									</span>
+								</SharpTag>
 							)
 						})}
 					</div>
 				</div>
 
 				{/* 30-Minute Per-Minute Pulse Bar Chart */}
-				<div className="glass-card" style={{ padding: "18px 20px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-					<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+				<div
+					className="sharp-card"
+					style={{
+						padding: "18px 20px",
+						display: "flex",
+						flexDirection: "column",
+						justifyContent: "space-between",
+						gap: "12px",
+					}}
+				>
+					<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
 						<div>
-							<h4 style={{ fontSize: "0.92rem", fontWeight: 600 }}>Events Per Minute (Last 30 Minutes)</h4>
-							<p style={{ fontSize: "0.74rem", color: "var(--text-muted)" }}>
-								Real-time minute-by-minute ingestion pulse across all sources
+							<h3 style={{ fontSize: "15px", fontWeight: 600 }}>
+								Events Per Minute (Last 30 Minutes)
+							</h3>
+							<p style={{ fontSize: "12px", color: "var(--color-text-muted)" }}>
+								Minute-by-minute telemetry pulse across active sources
 							</p>
 						</div>
-						<span style={{ fontSize: "0.72rem", fontFamily: "var(--font-mono)", color: "var(--text-dim)" }}>
+						<span className="mono" style={{ fontSize: "12px", color: "var(--color-text-dim)" }}>
 							Peak: {maxMinEvents}/min
 						</span>
 					</div>
 
 					<div
+						className="sharp-subcard"
 						style={{
 							display: "flex",
 							alignItems: "flex-end",
-							gap: "3px",
-							height: "120px",
-							paddingBottom: "18px",
+							gap: "4px",
+							height: "130px",
+							padding: "10px 8px 22px",
 							position: "relative",
 						}}
 					>
 						{realtime.perMinuteTrend.map((m, idx) => {
 							const pct = Math.max(4, Math.round((m.events / maxMinEvents) * 100))
-							const showLbl = idx === 0 || idx === 14 || idx === realtime.perMinuteTrend.length - 1
+							const showLbl =
+								idx === 0 || idx === 14 || idx === realtime.perMinuteTrend.length - 1
 							return (
 								<div
 									key={`${m.minute}-${idx}`}
@@ -151,21 +171,21 @@ export const AnalyticsRealtimeTab: React.FC<AnalyticsRealtimeTabProps> = ({
 										style={{
 											width: "100%",
 											height: `${pct}%`,
-											borderRadius: "3px 3px 1px 1px",
+											borderRadius: "var(--radius-button)",
 											background:
 												m.events > 0
-													? "linear-gradient(180deg, #34d399 0%, #00f2fe 100%)"
-													: "rgba(255, 255, 255, 0.06)",
+													? "linear-gradient(180deg, var(--color-primary-pink) 0%, var(--color-status-green) 100%)"
+													: "var(--color-border-subtle)",
 										}}
 									/>
 									{showLbl && (
 										<span
+											className="mono"
 											style={{
 												position: "absolute",
-												bottom: "-16px",
-												fontSize: "0.64rem",
-												fontFamily: "var(--font-mono)",
-												color: "var(--text-dim)",
+												bottom: "-19px",
+												fontSize: "10.5px",
+												color: "var(--color-text-dim)",
 											}}
 										>
 											{m.minute}
@@ -178,90 +198,71 @@ export const AnalyticsRealtimeTab: React.FC<AnalyticsRealtimeTabProps> = ({
 				</div>
 			</div>
 
-			{/* Top Events (30m) + Live DebugView Split */}
-			<div
-				style={{
-					display: "grid",
-					gridTemplateColumns: "minmax(340px, 1.35fr) minmax(300px, 1fr)",
-					gap: "14px",
-					minHeight: "340px",
-				}}
-			>
-				{/* Live DebugView Stream */}
-				<div className="glass-card" style={{ padding: "16px", display: "flex", flexDirection: "column", maxHeight: "430px" }}>
+			{/* DebugView Live Stream + Event Payload Inspector */}
+			<div className="analytics-split-wide" style={{ minHeight: "340px" }}>
+				<div
+					className="sharp-card"
+					style={{ padding: "16px 18px", display: "flex", flexDirection: "column", maxHeight: "440px" }}
+				>
 					<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-						<h4 style={{ fontSize: "0.9rem", fontWeight: 600, display: "flex", alignItems: "center", gap: "6px" }}>
-							<Activity size={15} color="#34d399" />
-							DebugView Live Event Stream
-						</h4>
-						<span style={{ fontSize: "0.72rem", color: "var(--text-dim)" }}>
-							Latest {realtime.liveFeed.length} events
+						<h3 style={{ fontSize: "15px", fontWeight: 600, display: "flex", alignItems: "center", gap: "8px" }}>
+							<Activity size={15} color="var(--color-status-green)" />
+							<span>DebugView Live Event Stream</span>
+						</h3>
+						<span className="mono" style={{ fontSize: "12px", color: "var(--color-text-dim)" }}>
+							{realtime.liveFeed.length} events
 						</span>
 					</div>
 
-					<div style={{ overflowY: "auto", display: "flex", flexDirection: "column", gap: "6px", paddingRight: "4px" }}>
+					<div style={{ overflowY: "auto", display: "flex", flexDirection: "column", gap: "6px" }}>
 						{realtime.liveFeed.length === 0 ? (
-							<div style={{ padding: "40px 12px", textAlign: "center", color: "var(--text-muted)", fontSize: "0.82rem" }}>
+							<div style={{ padding: "40px 12px", textAlign: "center", color: "var(--color-text-muted)", fontSize: "13px" }}>
 								No live events yet. Click <strong>Test Event</strong> above to verify ingestion.
 							</div>
 						) : (
 							realtime.liveFeed.map((ev) => {
 								const isSelected = inspected?.id === ev.id
-								const catColor = CATEGORY_COLORS[ev.category] || "#00f2fe"
-								const platColor = PLATFORM_COLORS[ev.platform] || "#94a3b8"
+								const catColor = CATEGORY_COLORS[ev.category] ?? "var(--color-primary-pink)"
+								const platColor = PLATFORM_COLORS[ev.platform] ?? "var(--color-text-muted)"
 								return (
 									<button
 										key={ev.id}
 										type="button"
 										onClick={() => setSelectedEvent(ev)}
-										style={{
-											textAlign: "left",
-											padding: "8px 10px",
-											borderRadius: "8px",
-											cursor: "pointer",
-											background: isSelected
-												? "rgba(0, 242, 254, 0.1)"
-												: "rgba(255, 255, 255, 0.025)",
-											border: isSelected
-												? "1px solid rgba(0, 242, 254, 0.45)"
-												: "1px solid var(--border-color)",
-											color: "var(--text-main)",
-											display: "flex",
-											justifyContent: "space-between",
-											alignItems: "center",
-											gap: "8px",
-										}}
+										className={`sharp-row-btn ${isSelected ? "sharp-row-btn--active" : ""}`}
 									>
 										<div style={{ minWidth: 0 }}>
-											<div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-												<span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", fontSize: "0.8rem", color: catColor }}>
+											<div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+												<span className="mono" style={{ fontWeight: 600, fontSize: "13px", color: catColor }}>
 													{ev.eventName}
 												</span>
-												<span
-													style={{
-														fontSize: "0.66rem",
-														padding: "1px 6px",
-														borderRadius: "999px",
-														background: `${platColor}1c`,
-														color: platColor,
-														border: `1px solid ${platColor}44`,
-													}}
-												>
-													{ev.platform}
-												</span>
+												<SharpTag>
+													<span className="mono" style={{ color: platColor }}>
+														{ev.platform}
+													</span>
+												</SharpTag>
 												{ev.agentId && (
-													<span style={{ fontSize: "0.68rem", color: "var(--text-dim)", fontFamily: "var(--font-mono)" }}>
+													<span className="mono" style={{ fontSize: "11px", color: "var(--color-text-dim)" }}>
 														[{ev.agentId}]
 													</span>
 												)}
 											</div>
-											<div style={{ fontSize: "0.71rem", color: "var(--text-dim)", marginTop: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+											<div
+												style={{
+													fontSize: "12px",
+													color: "var(--color-text-dim)",
+													marginTop: "3px",
+													overflow: "hidden",
+													textOverflow: "ellipsis",
+													whiteSpace: "nowrap",
+												}}
+											>
 												User: {shortenJid(ev.userId)}
-												{ev.durationMs !== null ? ` • ${formatMs(ev.durationMs)}` : ""}
-												{ev.value !== null ? ` • val=${ev.value}` : ""}
+												{ev.durationMs !== null ? ` · ${formatMs(ev.durationMs)}` : ""}
+												{ev.value !== null ? ` · val=${ev.value}` : ""}
 											</div>
 										</div>
-										<span style={{ fontSize: "0.7rem", color: "var(--text-dim)", whiteSpace: "nowrap", fontFamily: "var(--font-mono)" }}>
+										<span className="mono" style={{ fontSize: "11.5px", color: "var(--color-text-dim)", whiteSpace: "nowrap" }}>
 											{formatRelativeTime(ev.occurredAt)}
 										</span>
 									</button>
@@ -273,41 +274,35 @@ export const AnalyticsRealtimeTab: React.FC<AnalyticsRealtimeTabProps> = ({
 
 				{/* Right Panel: Selected Event Inspector + Top 30m Events */}
 				<div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-					<div className="glass-card" style={{ padding: "16px", flex: 1 }}>
-						<h4 style={{ fontSize: "0.88rem", fontWeight: 600, marginBottom: "10px" }}>
+					<div className="sharp-card" style={{ padding: "16px 18px", flex: 1 }}>
+						<h3 style={{ fontSize: "15px", fontWeight: 600, marginBottom: "10px" }}>
 							Event Payload Inspector
-						</h4>
+						</h3>
 						{!inspected ? (
-							<p style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>Select an event from the stream to inspect parameters.</p>
+							<p style={{ fontSize: "13px", color: "var(--color-text-muted)" }}>
+								Select an event from the stream to inspect parameters.
+							</p>
 						) : (
-							<div style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "0.76rem" }}>
-								<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
-									<div style={{ padding: "6px 8px", borderRadius: "6px", background: "rgba(255,255,255,0.03)" }}>
-										<div style={{ color: "var(--text-dim)", fontSize: "0.68rem" }}>Event</div>
-										<div style={{ fontFamily: "var(--font-mono)", color: "#00f2fe", fontWeight: 600 }}>{inspected.eventName}</div>
+							<div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+								<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+									<div className="sharp-subcard">
+										<div style={{ color: "var(--color-text-dim)", fontSize: "11px" }}>Event</div>
+										<div className="mono" style={{ color: "var(--color-primary-pink)", fontWeight: 600, fontSize: "13px" }}>
+											{inspected.eventName}
+										</div>
 									</div>
-									<div style={{ padding: "6px 8px", borderRadius: "6px", background: "rgba(255,255,255,0.03)" }}>
-										<div style={{ color: "var(--text-dim)", fontSize: "0.68rem" }}>App / Platform</div>
-										<div style={{ fontFamily: "var(--font-mono)" }}>{inspected.appId} ({inspected.platform})</div>
+									<div className="sharp-subcard">
+										<div style={{ color: "var(--color-text-dim)", fontSize: "11px" }}>App / Platform</div>
+										<div className="mono" style={{ fontSize: "12.5px" }}>
+											{inspected.appId} ({inspected.platform})
+										</div>
 									</div>
 								</div>
 								<div>
-									<div style={{ color: "var(--text-dim)", fontSize: "0.7rem", marginBottom: "4px" }}>Parameters (JSON)</div>
-									<pre
-										style={{
-											background: "rgba(4, 9, 20, 0.8)",
-											border: "1px solid var(--border-color)",
-											borderRadius: "8px",
-											padding: "10px",
-											fontFamily: "var(--font-mono)",
-											fontSize: "0.72rem",
-											color: "#e2e8f0",
-											maxHeight: "155px",
-											overflow: "auto",
-											whiteSpace: "pre-wrap",
-											wordBreak: "break-word",
-										}}
-									>
+									<div style={{ color: "var(--color-text-dim)", fontSize: "11.5px", marginBottom: "4px" }}>
+										Parameters (JSON)
+									</div>
+									<pre className="sharp-codebox" style={{ maxHeight: "155px" }}>
 										{JSON.stringify(inspected.params || {}, null, 2)}
 									</pre>
 								</div>
@@ -315,30 +310,29 @@ export const AnalyticsRealtimeTab: React.FC<AnalyticsRealtimeTabProps> = ({
 						)}
 					</div>
 
-					<div className="glass-card" style={{ padding: "14px 16px" }}>
-						<h4 style={{ fontSize: "0.85rem", fontWeight: 600, marginBottom: "8px" }}>
+					<div className="sharp-card" style={{ padding: "14px 16px" }}>
+						<h3 style={{ fontSize: "14px", fontWeight: 600, marginBottom: "8px" }}>
 							Top Events (Last 30m)
-						</h4>
+						</h3>
 						{realtime.topEvents30m.length === 0 ? (
-							<p style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>No events in the last 30 minutes.</p>
+							<p style={{ fontSize: "12.5px", color: "var(--color-text-muted)" }}>
+								No events in the last 30 minutes.
+							</p>
 						) : (
-							<div style={{ display: "flex", flexDirection: "column", gap: "5px", maxHeight: "145px", overflowY: "auto" }}>
+							<div style={{ display: "flex", flexDirection: "column", gap: "6px", maxHeight: "145px", overflowY: "auto" }}>
 								{realtime.topEvents30m.map((ev) => (
 									<div
 										key={ev.eventName}
-										style={{
-											display: "flex",
-											justifyContent: "space-between",
-											fontSize: "0.76rem",
-											padding: "4px 6px",
-											borderRadius: "6px",
-											background: "rgba(255,255,255,0.02)",
-										}}
+										className="sharp-subcard"
+										style={{ display: "flex", justifyContent: "space-between", fontSize: "12.5px" }}
 									>
-										<span style={{ fontFamily: "var(--font-mono)", color: CATEGORY_COLORS[ev.category] || "#00f2fe" }}>
+										<span
+											className="mono"
+											style={{ color: CATEGORY_COLORS[ev.category] ?? "var(--color-primary-pink)" }}
+										>
 											{ev.eventName}
 										</span>
-										<span style={{ fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
+										<span className="mono" style={{ color: "var(--color-text-muted)" }}>
 											{ev.count} ({ev.uniqueUsers}u)
 										</span>
 									</div>

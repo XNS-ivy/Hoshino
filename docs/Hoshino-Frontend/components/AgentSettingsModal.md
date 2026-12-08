@@ -1,20 +1,19 @@
 ---
 tags: [memory, frontend, components, settings, modal]
 aliases: [AgentSettingsModal]
-updated: 2026-12-01
+updated: 2026-12-09
 ---
 
 # `AgentSettingsModal`
 
-> **Source Code**: [AgentSettingsModal.tsx](../../../Hoshino-Frontend/src/components/AgentSettingsModal.tsx) (866 lines)
+> **Source Code**: [AgentSettingsModal.tsx](../../../Hoshino-Frontend/src/components/AgentSettingsModal.tsx) (268 lines)
 > **Directory MOC**: [[Hoshino-Frontend/components/README|Components MOC]] · **Tabs**: [[Hoshino-Frontend/components/settings/README|Settings Tabs MOC]]
 
 ## Role & Architectural Scope
-Multi-tab modal workspace for configuring an individual WhatsApp agent's general behavior, Blue Archive economy rules, Sensei profiles, RBAC owners, blacklist, scoped auto-delete rules, global command toggles, and group settings.
+Lean `ModalShell` orchestrator (`SEC-10 // AGENT SETTINGS`) using `SharpTabs` and delegating data loading + optimistic mutations to [[Hoshino-Frontend/components/settings/useAgentSettingsData|useAgentSettingsData]]. Configures an individual WhatsApp agent's general behavior, Blue Archive economy rules, Sensei profiles, RBAC owners, blacklist, scoped auto-delete rules, global command toggles, and group settings.
 
 ## Props & Types
-- `AgentSettingsModalProps`: `{ agent: Agent; onClose: () => void }`
-- `TabType`: `"general" | "bluearchive" | "sensei" | "owners" | "blacklist" | "autodelete" | "commands" | "groups"`
+- `AgentSettingsModalProps`: `{ agent: Agent; initialTab?: AgentSettingsTabId; onClose: () => void }`
 - `export const AgentSettingsModal: React.FC<AgentSettingsModalProps>`
 
 ## State & Data Synchronization
