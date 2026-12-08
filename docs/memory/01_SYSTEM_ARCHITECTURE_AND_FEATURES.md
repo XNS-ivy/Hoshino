@@ -1,7 +1,7 @@
 ---
 tags: [memory, architecture, milestones, hoshino]
 aliases: [System Architecture and Features Memory]
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # System Architecture & Verified Feature Memory (`01`)
@@ -27,3 +27,4 @@ Permanent architectural summary consolidating verified milestones so future prun
 - **WhatsApp Messaging, Moderation & Automation (`TASK-005`, `TASK-008`, `TASK-009`, `TASK-010`, `TASK-011`, `TASK-012`, `TASK-015`)**: Native WhatsApp Sound Stickers (`field 134`), group moderation (`Anti-Link`, `Anti-Toxic`, `Anti-ViewOnce`), native polls/events/albums/pins, media/sticker conversion ecosystem, Anti-Call / Auto-Status / Story automation, persistent reminders ([[Hoshino-Backend/services/reminderScheduler|reminderScheduler.ts]]), AFK, group notes, and safe rate-limited broadcasts.
 - **Multimodal AI, Student Expressions & Dynamic Cookies (`TASK-014`, `TASK-016`, `TASK-019`, `TASK-020`)**: Multimodal Google Gemini `.ai` and `.hoshino` persona with fallback model rotation & failure cooldown, Kivotos student expression sprites ([[Hoshino-Backend/utils/expressions|expressions.ts]]) integrated across AI, MomoTalk, `.hoshinoemote`, and `.qc`, Instagram/Threads video detection hardening, and hot-loaded `cookies/*-cookie.txt` CRUD (`/api/cookies`) feeding all `yt-dlp` downloaders via `withYtdlpCookies()`.
 - **Dependency Upgrades & CI/CD Hardening (`TASK-017`, `TASK-018`, `TASK-021`)**: Upgraded to `baileys ^7.0.1`, `typescript 7.0.2`, `vite 8.4.1`, `biome 2.6.10`, `oxlint 1.75.0`, and eliminated GitHub API rate-limit failures during `youtube-dl-exec` postinstall in CI/CD.
+- **Sakura Sharp Parallelogram Web Console Redesign (`TASK-025` .. `TASK-030`)**: Synchronized `webui.figcraft` Pages 1–4 + runnable prototypes and rebuilt `Hoshino-Frontend/` onto the Dark/Light `[data-theme]` token system (`tokens.css`, `base.css`, `sharp.css`, `analytics.css`, `modals.css`), external `hoshino.theme` store (`Shift+T` shortcut with editable-input guard), `src/components/ui/` primitives (`BlueprintBackground`, `SharpButton` unclipped `.sharp-focus-wrap`, `ModalShell` z-index + `Escape` stack via `modalStack.ts`), `LandingPage` (`/`), `/console` route split, modular hooks/panels (`useAgentSettingsData`, `SenseiGrantPanel`, `SenseiDetailModal`, `CrashlyticsIssueDetail`, `DatabaseRetentionPanel`, `MigrationSummaryCard`, `InGroupCommandRow`, `ChatAttachmentPanel`), and `0`-warning Oxlint + `reduced-motion` accessibility compliance.

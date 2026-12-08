@@ -1,17 +1,22 @@
-import React, { useCallback, useEffect, useRef, useState } from "react"
+import type React from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { AgentSettingsModal } from "../components/AgentSettingsModal"
 import { ChatConsoleModal } from "../components/ChatConsoleModal"
 import { AgentGrid } from "../components/dashboard/AgentGrid"
 import { MetricsSummary } from "../components/dashboard/MetricsSummary"
 import { Navbar } from "../components/dashboard/Navbar"
-import { AuthModal } from "../components/modals/AuthModal"
 import { AnalyticsModal } from "../components/modals/AnalyticsModal"
+import { AuthModal } from "../components/modals/AuthModal"
 import { CookiesModal } from "../components/modals/CookiesModal"
 import { CrashlyticsModal } from "../components/modals/CrashlyticsModal"
 import { CreateAgentModal } from "../components/modals/CreateAgentModal"
 import { DatabaseModal } from "../components/modals/DatabaseModal"
 import { DeleteAgentModal } from "../components/modals/DeleteAgentModal"
 import { MigrateAgentModal } from "../components/modals/MigrateAgentModal"
+import { BlueprintBackground } from "../components/ui/BlueprintBackground"
+import { EyebrowTag } from "../components/ui/EyebrowTag"
+import { SiteFooter } from "../components/ui/SiteFooter"
+import { ToastBanner } from "../components/ui/ToastBanner"
 import { logAnalyticsEvent } from "../services/analyticsTracker"
 import {
 	createAgent,
@@ -24,6 +29,7 @@ import {
 } from "../services/api"
 import type { Agent } from "../types"
 
+/** Main multi-tenant WhatsApp console (`/console`) aligned to Page 2 (`10875`). */
 export const AgentListPage: React.FC = () => {
 	const [agents, setAgents] = useState<Agent[]>([])
 	const [isLoading, setIsLoading] = useState(true)
@@ -45,20 +51,35 @@ export const AgentListPage: React.FC = () => {
 	const [activeChatAgent, setActiveChatAgent] = useState<Agent | null>(null)
 	const [settingsAgent, setSettingsAgent] = useState<Agent | null>(null)
 	const [agentToDelete, setAgentToDelete] = useState<Agent | null>(null)
+	const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(
+		null,
+	)
+
+	const showToast = useCallback((type: "success" | "error", message: string) => {
+		setToast({ type, message })
+		setTimeout(() => setToast(null), 3200)
+	}, [])
 
 	const handleSetSelectedAgent = (agent: Agent | null) => {
 		selectedAgentIdRef.current = agent ? agent.agentId : null
 		setSelectedAgent(agent)
 	}
 
-	const loadAgents = useCallback(async () => {
-		try {
-			const [data, crashSummary, realtimeSummary, cookieList] = await Promise.all([
+	const applyDashboardSnapshot = useCallback(async () => {
+		const [data, crashSummary, realtimeSummary, cookieList] =
+			await Promise.all([
 				fetchAgents(),
 				fetchCrashlyticsSummary().catch(() => null),
 				fetchAnalyticsRealtime().catch(() => null),
 				fetchCookies().catch(() => null),
 			])
+		return { data, crashSummary, realtimeSummary, cookieList }
+	}, [])
+
+	const loadAgents = useCallback(async () => {
+		try {
+			const { data, crashSummary, realtimeSummary, cookieList } =
+				await applyDashboardSnapshot()
 			setAgents(data)
 			setIsBackendOnline(true)
 			if (crashSummary) {
@@ -84,13 +105,40 @@ export const AgentListPage: React.FC = () => {
 		} finally {
 			setIsLoading(false)
 		}
-	}, [])
+	}, [applyDashboardSnapshot])
 
 	useEffect(() => {
-		loadAgents()
-		const interval = setInterval(loadAgents, 3000)
-		return () => clearInterval(interval)
-	}, [loadAgents])
+		let cancelled = false
+		const syncOnce = async () => {
+			try {
+				const { data, crashSummary, realtimeSummary, cookieList } =
+					await applyDashboardSnapshot()
+				if (cancelled) return
+				setAgents(data)
+				setIsBackendOnline(true)
+				if (crashSummary) setOpenCrashCount(crashSummary.openIssues)
+				if (realtimeSummary) setRealtimeUsers30m(realtimeSummary.activeUsers30m)
+				if (cookieList) setCookieCount(cookieList.length)
+				const currentSelectedId = selectedAgentIdRef.current
+				if (currentSelectedId) {
+					const updated = data.find((a) => a.agentId === currentSelectedId)
+					if (updated) setSelectedAgent(updated)
+				}
+			} catch {
+				if (!cancelled) setIsBackendOnline(false)
+			} finally {
+				if (!cancelled) setIsLoading(false)
+			}
+		}
+		void syncOnce()
+		const interval = window.setInterval(() => {
+			void syncOnce()
+		}, 3000)
+		return () => {
+			cancelled = true
+			window.clearInterval(interval)
+		}
+	}, [applyDashboardSnapshot])
 
 	const handleCreateAgent = async (name: string, phoneNumber?: string) => {
 		const newAgent = await createAgent(name, phoneNumber)
@@ -101,9 +149,10 @@ export const AgentListPage: React.FC = () => {
 	const handleReconnect = async (agentId: string, phoneNumber?: string) => {
 		try {
 			await reconnectAgent(agentId, phoneNumber)
+			showToast("success", `Reconnect triggered for ${agentId}`)
 			await loadAgents()
 		} catch (err) {
-			alert(`Failed to reconnect: ${err}`)
+			showToast("error", `Failed to reconnect: ${err}`)
 		}
 	}
 
@@ -114,62 +163,94 @@ export const AgentListPage: React.FC = () => {
 			if (selectedAgentIdRef.current === agentToDelete.agentId) {
 				handleSetSelectedAgent(null)
 			}
+			showToast("success", `Deleted agent ${agentToDelete.name}`)
 			setAgentToDelete(null)
 			await loadAgents()
 		} catch (err) {
-			alert(`Failed to delete agent: ${err}`)
+			showToast("error", `Failed to delete agent: ${err}`)
 		}
 	}
 
 	return (
-		<div style={{ paddingBottom: "60px" }}>
-			<Navbar
-				isOnline={isBackendOnline}
-				isLoading={isLoading}
-				onRefresh={loadAgents}
-				onOpenCreateModal={() => {
-					logAnalyticsEvent("modal_open", { modal: "create_agent" })
-					setIsCreateModalOpen(true)
-				}}
-				onOpenDatabaseModal={() => {
-					logAnalyticsEvent("modal_open", { modal: "database" })
-					setIsDatabaseModalOpen(true)
-				}}
-				onOpenCookiesModal={() => {
-					logAnalyticsEvent("modal_open", { modal: "cookies" })
-					setIsCookiesModalOpen(true)
-				}}
-				onOpenCrashlyticsModal={() => {
-					logAnalyticsEvent("modal_open", { modal: "crashlytics" })
-					setIsCrashlyticsModalOpen(true)
-				}}
-				onOpenAnalyticsModal={() => {
-					logAnalyticsEvent("modal_open", { modal: "analytics" })
-					setIsAnalyticsModalOpen(true)
-				}}
-				openCrashCount={openCrashCount}
-				realtimeUsers30m={realtimeUsers30m}
-				cookieCount={cookieCount}
-			/>
+		<div className="hoshino-page">
+			<BlueprintBackground coordinateLabel="SEC-07 // AGENTS-CONSOLE" />
 
-			<main style={{ maxWidth: "1280px", margin: "0 auto", padding: "0 24px" }}>
-				<MetricsSummary agents={agents} />
-
-				<AgentGrid
-					agents={agents}
+			<div className="hoshino-shell">
+				<Navbar
+					isOnline={isBackendOnline}
 					isLoading={isLoading}
-					onSelect={(agent) => handleSetSelectedAgent(agent)}
-					onOpenChat={(agent) => setActiveChatAgent(agent)}
-					onOpenSettings={(agent) => setSettingsAgent(agent)}
-					onOpenMigrate={(agent) => {
-						setMigrateSourceAgentId(agent?.agentId ?? null)
-						setIsMigrateModalOpen(true)
+					onRefresh={loadAgents}
+					onOpenCreateModal={() => {
+						logAnalyticsEvent("modal_open", { modal: "create_agent" })
+						setIsCreateModalOpen(true)
 					}}
-					onReconnect={handleReconnect}
-					onDeleteConfirm={(agent) => setAgentToDelete(agent)}
-					onOpenCreateModal={() => setIsCreateModalOpen(true)}
+					onOpenDatabaseModal={() => {
+						logAnalyticsEvent("modal_open", { modal: "database" })
+						setIsDatabaseModalOpen(true)
+					}}
+					onOpenCookiesModal={() => {
+						logAnalyticsEvent("modal_open", { modal: "cookies" })
+						setIsCookiesModalOpen(true)
+					}}
+					onOpenCrashlyticsModal={() => {
+						logAnalyticsEvent("modal_open", { modal: "crashlytics" })
+						setIsCrashlyticsModalOpen(true)
+					}}
+					onOpenAnalyticsModal={() => {
+						logAnalyticsEvent("modal_open", { modal: "analytics" })
+						setIsAnalyticsModalOpen(true)
+					}}
+					openCrashCount={openCrashCount}
+					realtimeUsers30m={realtimeUsers30m}
+					cookieCount={cookieCount}
 				/>
-			</main>
+
+				<main className="hoshino-main">
+					<div className="section-head">
+						<EyebrowTag
+							index="02"
+							label="MULTI-TENANT CONSOLE  //  LIVE SESSIONS"
+						/>
+						<div className="section-head__title-row">
+							<span
+								className="sharp-blade"
+								style={{ width: "44px" }}
+								aria-hidden="true"
+							/>
+							<h1 className="section-head__h1">Agents</h1>
+						</div>
+						<p className="section-head__sub">
+							Monitor connected WhatsApp instances and session status.
+						</p>
+					</div>
+
+					<MetricsSummary agents={agents} />
+
+					<AgentGrid
+						agents={agents}
+						isLoading={isLoading}
+						onSelect={(agent) => handleSetSelectedAgent(agent)}
+						onOpenChat={(agent) => setActiveChatAgent(agent)}
+						onOpenSettings={(agent) => setSettingsAgent(agent)}
+						onOpenMigrate={(agent) => {
+							setMigrateSourceAgentId(agent?.agentId ?? null)
+							setIsMigrateModalOpen(true)
+						}}
+						onReconnect={handleReconnect}
+						onDeleteConfirm={(agent) => setAgentToDelete(agent)}
+						onOpenCreateModal={() => setIsCreateModalOpen(true)}
+					/>
+				</main>
+
+				<SiteFooter
+					onOpenCrashlytics={() => {
+						logAnalyticsEvent("modal_open", { modal: "crashlytics" })
+						setIsCrashlyticsModalOpen(true)
+					}}
+				/>
+			</div>
+
+			{toast && <ToastBanner type={toast.type} message={toast.message} />}
 
 			<CreateAgentModal
 				isOpen={isCreateModalOpen}

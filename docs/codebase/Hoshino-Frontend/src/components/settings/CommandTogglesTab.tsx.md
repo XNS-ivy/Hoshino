@@ -8,11 +8,10 @@ updated: 2026-12-08
 **Source**: [CommandTogglesTab.tsx](../../../../../../Hoshino-Frontend/src/components/settings/CommandTogglesTab.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 181
-- **Symbols**: 3
+- **Lines**: 165
+- **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `CommandToggleItem` | `interface` | [L4-L12](../../../../../../Hoshino-Frontend/src/components/settings/CommandTogglesTab.tsx#L4-L12) | `export interface CommandToggleItem {` |
-| `CommandTogglesTabProps` | `interface` | [L14-L18](../../../../../../Hoshino-Frontend/src/components/settings/CommandTogglesTab.tsx#L14-L18) | `interface CommandTogglesTabProps {` |
-| `CommandTogglesTab` | `component` | [L20-L24](../../../../../../Hoshino-Frontend/src/components/settings/CommandTogglesTab.tsx#L20-L24) | `export const CommandTogglesTab: React.FC<CommandTogglesTabProps> = ({` |
+| `CommandTogglesTabProps` | `interface` | [L9-L16](../../../../../../Hoshino-Frontend/src/components/settings/CommandTogglesTab.tsx#L9-L16) | `interface CommandTogglesTabProps {` |
+| `CommandTogglesTab` | `component` | [L19-L23](../../../../../../Hoshino-Frontend/src/components/settings/CommandTogglesTab.tsx#L19-L23) | Global per-command status switchboard with instant substring search and group settings link. |

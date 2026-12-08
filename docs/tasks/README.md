@@ -35,7 +35,7 @@ flowchart LR
 - *None — see [[tasks/pending/README|pending/README]]*
 
 ### 🔄 In Progress (`in-progress/`)
-*(No tasks currently in progress)* — see [[tasks/in-progress/README|in-progress/README]]
+- *None — see [[tasks/in-progress/README|in-progress/README]]*
 
 ### ✅ Solved — Awaiting User Verification (`solved/`)
 
@@ -70,6 +70,7 @@ flowchart LR
 | `TASK-027` | [[tasks/solved/TASK-027-complete-page3-analytics-tabs-and-mobile\|Complete All Page 3 Analytics Tab Screens & Mobile Views (20 Screens)]] | [designs/webui.figcraft](../../designs/webui.figcraft), [[Hoshino-Frontend/components/analytics/README\|Analytics UI]], [[file_registry/02_DESIGNS_CI_AND_CONFIGS\|File Registry 02]] | 2026-12-08 |
 | `TASK-028` | [[tasks/solved/TASK-028-overhaul-page4-modals-sharp-system-and-mobile\|Overhaul Page 4 Modals & Console to Sharp Parallelogram System + Mobile Suite (24 Screens)]] | [designs/webui.figcraft](../../designs/webui.figcraft), [[Hoshino-Frontend/components/modals/README\|Frontend Modals]], [[Hoshino-Frontend/components/ChatConsoleModal\|ChatConsoleModal]], [[Hoshino-Frontend/components/AgentSettingsModal\|AgentSettingsModal]], [[file_registry/02_DESIGNS_CI_AND_CONFIGS\|File Registry 02]] | 2026-12-09 |
 | `TASK-029` | [[tasks/solved/TASK-029-build-interactive-figcraft-prototype\|Build Interactive Runnable FigCraft Prototype (`webui.figcraft`)]] | [designs/webui.figcraft](../../designs/webui.figcraft), [[architecture/figcraft-mcp\|FigCraft MCP]], [[Hoshino-Frontend/pages/README\|Frontend Pages]], [[Hoshino-Frontend/components/modals/README\|Frontend Modals]], [[file_registry/02_DESIGNS_CI_AND_CONFIGS\|File Registry 02]] | 2026-12-09 |
+| `TASK-030` | [[tasks/solved/TASK-030-frontend-redesign-sharp-parallelogram-system\|Rebuild `Hoshino-Frontend` From `webui.figcraft` (Sharp Parallelogram System + Dark/Light)]] | [designs/webui.figcraft](../../designs/webui.figcraft), [[Hoshino-Frontend/README\|Frontend MOC]], [[Hoshino-Frontend/theme/README\|Theme Store]], [[Hoshino-Frontend/components/ui/README\|Sharp UI Kit]], [[memory/01_SYSTEM_ARCHITECTURE_AND_FEATURES\|Memory 01]] | 2026-12-09 |
 
 ---
 

@@ -8,10 +8,11 @@ updated: 2026-12-08
 **Source**: [BlueArchiveSettingsTab.tsx](../../../../../../Hoshino-Frontend/src/components/settings/BlueArchiveSettingsTab.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 1163
-- **Symbols**: 2
+- **Lines**: 573
+- **Symbols**: 3
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `BlueArchiveSettingsTabProps` | `interface` | [L14-L17](../../../../../../Hoshino-Frontend/src/components/settings/BlueArchiveSettingsTab.tsx#L14-L17) | `interface BlueArchiveSettingsTabProps {` |
-| `BlueArchiveSettingsTab` | `component` | [L44-L47](../../../../../../Hoshino-Frontend/src/components/settings/BlueArchiveSettingsTab.tsx#L44-L47) | `export const BlueArchiveSettingsTab: React.FC<BlueArchiveSettingsTabProps> = ({` |
+| `BlueArchiveSettingsTabProps` | `interface` | [L16-L19](../../../../../../Hoshino-Frontend/src/components/settings/BlueArchiveSettingsTab.tsx#L16-L19) | `interface BlueArchiveSettingsTabProps {` |
+| `NumericFieldConfig` | `interface` | [L21-L31](../../../../../../Hoshino-Frontend/src/components/settings/BlueArchiveSettingsTab.tsx#L21-L31) | `interface NumericFieldConfig {` |
+| `BlueArchiveSettingsTab` | `component` | [L224-L227](../../../../../../Hoshino-Frontend/src/components/settings/BlueArchiveSettingsTab.tsx#L224-L227) | Per-agent Blue Archive gacha drop rates, daily bonuses, PvP duel bets & economy multipliers editor. |

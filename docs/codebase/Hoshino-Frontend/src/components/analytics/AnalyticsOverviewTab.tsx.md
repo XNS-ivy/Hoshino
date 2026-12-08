@@ -8,10 +8,10 @@ updated: 2026-12-08
 **Source**: [AnalyticsOverviewTab.tsx](../../../../../../Hoshino-Frontend/src/components/analytics/AnalyticsOverviewTab.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 344
+- **Lines**: 421
 - **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `AnalyticsOverviewTabProps` | `interface` | [L6-L9](../../../../../../Hoshino-Frontend/src/components/analytics/AnalyticsOverviewTab.tsx#L6-L9) | `interface AnalyticsOverviewTabProps {` |
-| `AnalyticsOverviewTab` | `component` | [L11-L14](../../../../../../Hoshino-Frontend/src/components/analytics/AnalyticsOverviewTab.tsx#L11-L14) | `export const AnalyticsOverviewTab: React.FC<AnalyticsOverviewTabProps> = ({` |
+| `AnalyticsOverviewTabProps` | `interface` | [L19-L22](../../../../../../Hoshino-Frontend/src/components/analytics/AnalyticsOverviewTab.tsx#L19-L22) | `interface AnalyticsOverviewTabProps {` |
+| `AnalyticsOverviewTab` | `component` | [L25-L28](../../../../../../Hoshino-Frontend/src/components/analytics/AnalyticsOverviewTab.tsx#L25-L28) | Primary overview tab matching Page 3 ('11603' KPI row, '11634' trend, '11683' breakdowns). |

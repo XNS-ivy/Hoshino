@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from "react"
+import type React from "react"
+import { useEffect, useRef } from "react"
 import type { ChatMessage } from "../../types"
 import { ChatMessageBubble } from "./ChatMessageBubble"
 
@@ -12,6 +13,7 @@ interface ChatMessageListProps {
 	onTogglePin?: (msg: ChatMessage, pin: boolean) => void
 }
 
+/** Scrollable timeline of conversation messages with smooth bottom auto-scroll. */
 export const ChatMessageList: React.FC<ChatMessageListProps> = ({
 	messages,
 	isLoading,
@@ -32,7 +34,14 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
 
 	if (isLoading) {
 		return (
-			<p style={{ textAlign: "center", color: "var(--text-muted)", fontSize: "0.85rem", padding: "20px" }}>
+			<p
+				style={{
+					textAlign: "center",
+					color: "var(--color-text-muted)",
+					fontSize: "13px",
+					padding: "24px",
+				}}
+			>
 				Loading chat history...
 			</p>
 		)
@@ -40,14 +49,21 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
 
 	if (messages.length === 0) {
 		return (
-			<p style={{ textAlign: "center", color: "var(--text-muted)", fontSize: "0.85rem", padding: "20px" }}>
+			<p
+				style={{
+					textAlign: "center",
+					color: "var(--color-text-muted)",
+					fontSize: "13px",
+					padding: "24px",
+				}}
+			>
 				No message history in this chat.
 			</p>
 		)
 	}
 
 	return (
-		<div style={{ flex: 1, overflowY: "auto", padding: "20px", display: "flex", flexDirection: "column", gap: "12px" }}>
+		<div className="chat-messages-scroll">
 			{messages.map((msg) => (
 				<ChatMessageBubble
 					key={msg.id}

@@ -10,8 +10,8 @@ updated: 2026-12-08
 > Auto-generated 1:1 symbol and `#Lstart-Lend` line-anchor index complementing the curated narrative notes in [[README|Internal Memory Hub]].
 > Sync after code edits via `bun run .agents/skills/code-search/scripts/search-code.ts --sync`.
 
-- **Total Files Indexed**: 238
-- **Total Symbols Indexed**: 1110
+- **Total Files Indexed**: 270
+- **Total Symbols Indexed**: 1188
 - **Vector Cache**: `docs/codebase/.cache/tfidf_vectors.json` *(gitignored)*
 
 ## Backend Source (156 files)
@@ -173,59 +173,91 @@ updated: 2026-12-08
 - [[codebase/Hoshino-Backend/src/utils/youtube.ts|Hoshino-Backend/src/utils/youtube.ts]] — 264 lines, 10 symbols
 - [[codebase/Hoshino-Backend/src/utils/ytdlp.ts|Hoshino-Backend/src/utils/ytdlp.ts]] — 180 lines, 6 symbols
 
-## Frontend Source (52 files)
+## Frontend Source (84 files)
 
-- [[codebase/Hoshino-Frontend/src/App.tsx|Hoshino-Frontend/src/App.tsx]] — 30 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/AgentSettingsModal.tsx|Hoshino-Frontend/src/components/AgentSettingsModal.tsx]] — 870 lines, 3 symbols
-- [[codebase/Hoshino-Frontend/src/components/ChatConsoleModal.tsx|Hoshino-Frontend/src/components/ChatConsoleModal.tsx]] — 585 lines, 4 symbols
-- [[codebase/Hoshino-Frontend/src/components/CrashErrorBoundary.tsx|Hoshino-Frontend/src/components/CrashErrorBoundary.tsx]] — 114 lines, 7 symbols
-- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsDashboard.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsDashboard.tsx]] — 572 lines, 3 symbols
-- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsEventsCommandsTab.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsEventsCommandsTab.tsx]] — 445 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsOverviewTab.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsOverviewTab.tsx]] — 344 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsRealtimeTab.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsRealtimeTab.tsx]] — 354 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsSdkTab.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsSdkTab.tsx]] — 542 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsUsersRetentionTab.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsUsersRetentionTab.tsx]] — 376 lines, 4 symbols
-- [[codebase/Hoshino-Frontend/src/components/analytics/analyticsHelpers.ts|Hoshino-Frontend/src/components/analytics/analyticsHelpers.ts]] — 46 lines, 7 symbols
-- [[codebase/Hoshino-Frontend/src/components/chat/ChatInputFooter.tsx|Hoshino-Frontend/src/components/chat/ChatInputFooter.tsx]] — 828 lines, 4 symbols
-- [[codebase/Hoshino-Frontend/src/components/chat/ChatItem.tsx|Hoshino-Frontend/src/components/chat/ChatItem.tsx]] — 106 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/chat/ChatMessageBubble.tsx|Hoshino-Frontend/src/components/chat/ChatMessageBubble.tsx]] — 604 lines, 8 symbols
-- [[codebase/Hoshino-Frontend/src/components/chat/ChatMessageList.tsx|Hoshino-Frontend/src/components/chat/ChatMessageList.tsx]] — 66 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/chat/ChatSidebar.tsx|Hoshino-Frontend/src/components/chat/ChatSidebar.tsx]] — 181 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/chat/QuotedPreviewBar.tsx|Hoshino-Frontend/src/components/chat/QuotedPreviewBar.tsx]] — 90 lines, 4 symbols
-- [[codebase/Hoshino-Frontend/src/components/dashboard/AgentCard.tsx|Hoshino-Frontend/src/components/dashboard/AgentCard.tsx]] — 198 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/dashboard/AgentGrid.tsx|Hoshino-Frontend/src/components/dashboard/AgentGrid.tsx]] — 110 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/dashboard/BackendStatus.tsx|Hoshino-Frontend/src/components/dashboard/BackendStatus.tsx]] — 41 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/dashboard/MetricCard.tsx|Hoshino-Frontend/src/components/dashboard/MetricCard.tsx]] — 36 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/dashboard/MetricsSummary.tsx|Hoshino-Frontend/src/components/dashboard/MetricsSummary.tsx]] — 56 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/dashboard/Navbar.tsx|Hoshino-Frontend/src/components/dashboard/Navbar.tsx]] — 208 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/modals/AnalyticsModal.tsx|Hoshino-Frontend/src/components/modals/AnalyticsModal.tsx]] — 62 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/modals/AuthModal.tsx|Hoshino-Frontend/src/components/modals/AuthModal.tsx]] — 108 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/modals/CookiesModal.tsx|Hoshino-Frontend/src/components/modals/CookiesModal.tsx]] — 791 lines, 5 symbols
-- [[codebase/Hoshino-Frontend/src/components/modals/CrashlyticsModal.tsx|Hoshino-Frontend/src/components/modals/CrashlyticsModal.tsx]] — 1081 lines, 3 symbols
-- [[codebase/Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx|Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx]] — 180 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/modals/DatabaseModal.tsx|Hoshino-Frontend/src/components/modals/DatabaseModal.tsx]] — 1189 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/modals/DeleteAgentModal.tsx|Hoshino-Frontend/src/components/modals/DeleteAgentModal.tsx]] — 108 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/modals/MigrateAgentModal.tsx|Hoshino-Frontend/src/components/modals/MigrateAgentModal.tsx]] — 995 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/modals/PairingCodeGuide.tsx|Hoshino-Frontend/src/components/modals/PairingCodeGuide.tsx]] — 69 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/modals/QRCodeGuide.tsx|Hoshino-Frontend/src/components/modals/QRCodeGuide.tsx]] — 48 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/settings/AutoDeleteTab.tsx|Hoshino-Frontend/src/components/settings/AutoDeleteTab.tsx]] — 326 lines, 3 symbols
-- [[codebase/Hoshino-Frontend/src/components/settings/BlacklistTab.tsx|Hoshino-Frontend/src/components/settings/BlacklistTab.tsx]] — 155 lines, 3 symbols
-- [[codebase/Hoshino-Frontend/src/components/settings/BlueArchiveSettingsTab.tsx|Hoshino-Frontend/src/components/settings/BlueArchiveSettingsTab.tsx]] — 1163 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/settings/CommandTogglesTab.tsx|Hoshino-Frontend/src/components/settings/CommandTogglesTab.tsx]] — 181 lines, 3 symbols
-- [[codebase/Hoshino-Frontend/src/components/settings/ContactSelector.tsx|Hoshino-Frontend/src/components/settings/ContactSelector.tsx]] — 51 lines, 3 symbols
-- [[codebase/Hoshino-Frontend/src/components/settings/GeneralSettingsTab.tsx|Hoshino-Frontend/src/components/settings/GeneralSettingsTab.tsx]] — 491 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/settings/GroupSettingsTab.tsx|Hoshino-Frontend/src/components/settings/GroupSettingsTab.tsx]] — 607 lines, 3 symbols
-- [[codebase/Hoshino-Frontend/src/components/settings/InGroupCommandModal.tsx|Hoshino-Frontend/src/components/settings/InGroupCommandModal.tsx]] — 949 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/settings/OwnersTab.tsx|Hoshino-Frontend/src/components/settings/OwnersTab.tsx]] — 153 lines, 3 symbols
-- [[codebase/Hoshino-Frontend/src/components/settings/SenseiTab.tsx|Hoshino-Frontend/src/components/settings/SenseiTab.tsx]] — 1415 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/App.tsx|Hoshino-Frontend/src/App.tsx]] — 53 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/components/AgentSettingsModal.tsx|Hoshino-Frontend/src/components/AgentSettingsModal.tsx]] — 269 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/ChatConsoleModal.tsx|Hoshino-Frontend/src/components/ChatConsoleModal.tsx]] — 607 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/components/CrashErrorBoundary.tsx|Hoshino-Frontend/src/components/CrashErrorBoundary.tsx]] — 112 lines, 7 symbols
+- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsDashboard.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsDashboard.tsx]] — 489 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsEventsCommandsTab.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsEventsCommandsTab.tsx]] — 472 lines, 1 symbols
+- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsOverviewTab.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsOverviewTab.tsx]] — 421 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsRealtimeTab.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsRealtimeTab.tsx]] — 348 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsSdkTab.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsSdkTab.tsx]] — 518 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsUsersRetentionTab.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsUsersRetentionTab.tsx]] — 363 lines, 1 symbols
+- [[codebase/Hoshino-Frontend/src/components/analytics/analyticsHelpers.ts|Hoshino-Frontend/src/components/analytics/analyticsHelpers.ts]] — 65 lines, 9 symbols
+- [[codebase/Hoshino-Frontend/src/components/chat/ChatAttachmentPanel.tsx|Hoshino-Frontend/src/components/chat/ChatAttachmentPanel.tsx]] — 275 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/components/chat/ChatInputFooter.tsx|Hoshino-Frontend/src/components/chat/ChatInputFooter.tsx]] — 616 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/chat/ChatItem.tsx|Hoshino-Frontend/src/components/chat/ChatItem.tsx]] — 123 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/chat/ChatMessageBubble.tsx|Hoshino-Frontend/src/components/chat/ChatMessageBubble.tsx]] — 652 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/chat/ChatMessageList.tsx|Hoshino-Frontend/src/components/chat/ChatMessageList.tsx]] — 82 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/chat/ChatSidebar.tsx|Hoshino-Frontend/src/components/chat/ChatSidebar.tsx]] — 143 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/chat/QuotedPreviewBar.tsx|Hoshino-Frontend/src/components/chat/QuotedPreviewBar.tsx]] — 92 lines, 4 symbols
+- [[codebase/Hoshino-Frontend/src/components/chat/chatHelpers.ts|Hoshino-Frontend/src/components/chat/chatHelpers.ts]] — 91 lines, 9 symbols
+- [[codebase/Hoshino-Frontend/src/components/dashboard/AgentCard.tsx|Hoshino-Frontend/src/components/dashboard/AgentCard.tsx]] — 243 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/dashboard/AgentGrid.tsx|Hoshino-Frontend/src/components/dashboard/AgentGrid.tsx]] — 113 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/dashboard/BackendStatus.tsx|Hoshino-Frontend/src/components/dashboard/BackendStatus.tsx]] — 19 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/dashboard/MetricCard.tsx|Hoshino-Frontend/src/components/dashboard/MetricCard.tsx]] — 67 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/dashboard/MetricsSummary.tsx|Hoshino-Frontend/src/components/dashboard/MetricsSummary.tsx]] — 50 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/dashboard/Navbar.tsx|Hoshino-Frontend/src/components/dashboard/Navbar.tsx]] — 224 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/landing/HeroCalloutCard.tsx|Hoshino-Frontend/src/components/landing/HeroCalloutCard.tsx]] — 32 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/landing/HeroShowcase.tsx|Hoshino-Frontend/src/components/landing/HeroShowcase.tsx]] — 59 lines, 1 symbols
+- [[codebase/Hoshino-Frontend/src/components/landing/LandingNavbar.tsx|Hoshino-Frontend/src/components/landing/LandingNavbar.tsx]] — 95 lines, 1 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/AnalyticsModal.tsx|Hoshino-Frontend/src/components/modals/AnalyticsModal.tsx]] — 50 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/AuthModal.tsx|Hoshino-Frontend/src/components/modals/AuthModal.tsx]] — 101 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/CookiesModal.tsx|Hoshino-Frontend/src/components/modals/CookiesModal.tsx]] — 670 lines, 5 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/CrashlyticsIssueDetail.tsx|Hoshino-Frontend/src/components/modals/CrashlyticsIssueDetail.tsx]] — 449 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/CrashlyticsModal.tsx|Hoshino-Frontend/src/components/modals/CrashlyticsModal.tsx]] — 778 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx|Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx]] — 137 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/DatabaseModal.tsx|Hoshino-Frontend/src/components/modals/DatabaseModal.tsx]] — 687 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/DatabaseRetentionPanel.tsx|Hoshino-Frontend/src/components/modals/DatabaseRetentionPanel.tsx]] — 533 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/DeleteAgentModal.tsx|Hoshino-Frontend/src/components/modals/DeleteAgentModal.tsx]] — 102 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/MigrateAgentModal.tsx|Hoshino-Frontend/src/components/modals/MigrateAgentModal.tsx]] — 592 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/MigrationSummaryCard.tsx|Hoshino-Frontend/src/components/modals/MigrationSummaryCard.tsx]] — 452 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/PairingCodeGuide.tsx|Hoshino-Frontend/src/components/modals/PairingCodeGuide.tsx]] — 74 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/QRCodeGuide.tsx|Hoshino-Frontend/src/components/modals/QRCodeGuide.tsx]] — 41 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/crashlyticsHelpers.ts|Hoshino-Frontend/src/components/modals/crashlyticsHelpers.ts]] — 43 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/AutoDeleteTab.tsx|Hoshino-Frontend/src/components/settings/AutoDeleteTab.tsx]] — 244 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/BlacklistTab.tsx|Hoshino-Frontend/src/components/settings/BlacklistTab.tsx]] — 160 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/BlueArchiveSettingsTab.tsx|Hoshino-Frontend/src/components/settings/BlueArchiveSettingsTab.tsx]] — 573 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/CommandTogglesTab.tsx|Hoshino-Frontend/src/components/settings/CommandTogglesTab.tsx]] — 165 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/ContactSelector.tsx|Hoshino-Frontend/src/components/settings/ContactSelector.tsx]] — 52 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/GeneralSettingsTab.tsx|Hoshino-Frontend/src/components/settings/GeneralSettingsTab.tsx]] — 566 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/GroupSettingsTab.tsx|Hoshino-Frontend/src/components/settings/GroupSettingsTab.tsx]] — 539 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/InGroupCommandModal.tsx|Hoshino-Frontend/src/components/settings/InGroupCommandModal.tsx]] — 527 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/InGroupCommandRow.tsx|Hoshino-Frontend/src/components/settings/InGroupCommandRow.tsx]] — 144 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/OwnersTab.tsx|Hoshino-Frontend/src/components/settings/OwnersTab.tsx]] — 161 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/SenseiDetailModal.tsx|Hoshino-Frontend/src/components/settings/SenseiDetailModal.tsx]] — 536 lines, 4 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/SenseiGrantPanel.tsx|Hoshino-Frontend/src/components/settings/SenseiGrantPanel.tsx]] — 290 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/SenseiTab.tsx|Hoshino-Frontend/src/components/settings/SenseiTab.tsx]] — 592 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/inGroupCommandHelpers.ts|Hoshino-Frontend/src/components/settings/inGroupCommandHelpers.ts]] — 29 lines, 4 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/senseiHelpers.ts|Hoshino-Frontend/src/components/settings/senseiHelpers.ts]] — 27 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/settingsTypes.ts|Hoshino-Frontend/src/components/settings/settingsTypes.ts]] — 66 lines, 7 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/useAgentSettingsData.ts|Hoshino-Frontend/src/components/settings/useAgentSettingsData.ts]] — 332 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/ui/BlueprintBackground.tsx|Hoshino-Frontend/src/components/ui/BlueprintBackground.tsx]] — 66 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/ui/EyebrowTag.tsx|Hoshino-Frontend/src/components/ui/EyebrowTag.tsx]] — 40 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/ui/HoshinoMark.tsx|Hoshino-Frontend/src/components/ui/HoshinoMark.tsx]] — 66 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/ui/ModalShell.tsx|Hoshino-Frontend/src/components/ui/ModalShell.tsx]] — 134 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/ui/SharpButton.tsx|Hoshino-Frontend/src/components/ui/SharpButton.tsx]] — 46 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/ui/SharpTabs.tsx|Hoshino-Frontend/src/components/ui/SharpTabs.tsx]] — 40 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/ui/SharpTag.tsx|Hoshino-Frontend/src/components/ui/SharpTag.tsx]] — 16 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/ui/SiteFooter.tsx|Hoshino-Frontend/src/components/ui/SiteFooter.tsx]] — 70 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/ui/StatusPill.tsx|Hoshino-Frontend/src/components/ui/StatusPill.tsx]] — 23 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/ui/ThemeToggle.tsx|Hoshino-Frontend/src/components/ui/ThemeToggle.tsx]] — 31 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/ui/ToastBanner.tsx|Hoshino-Frontend/src/components/ui/ToastBanner.tsx]] — 26 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/ui/modalStack.ts|Hoshino-Frontend/src/components/ui/modalStack.ts]] — 25 lines, 4 symbols
+- [[codebase/Hoshino-Frontend/src/components/ui/uiTypes.ts|Hoshino-Frontend/src/components/ui/uiTypes.ts]] — 44 lines, 6 symbols
 - [[codebase/Hoshino-Frontend/src/main.tsx|Hoshino-Frontend/src/main.tsx]] — 19 lines, 1 symbols
-- [[codebase/Hoshino-Frontend/src/pages/AgentDetailPage.tsx|Hoshino-Frontend/src/pages/AgentDetailPage.tsx]] — 146 lines, 1 symbols
-- [[codebase/Hoshino-Frontend/src/pages/AgentListPage.tsx|Hoshino-Frontend/src/pages/AgentListPage.tsx]] — 245 lines, 1 symbols
-- [[codebase/Hoshino-Frontend/src/pages/AnalyticsPage.tsx|Hoshino-Frontend/src/pages/AnalyticsPage.tsx]] — 31 lines, 1 symbols
-- [[codebase/Hoshino-Frontend/src/pages/NotFoundPage.tsx|Hoshino-Frontend/src/pages/NotFoundPage.tsx]] — 27 lines, 1 symbols
+- [[codebase/Hoshino-Frontend/src/pages/AgentDetailPage.tsx|Hoshino-Frontend/src/pages/AgentDetailPage.tsx]] — 400 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/pages/AgentListPage.tsx|Hoshino-Frontend/src/pages/AgentListPage.tsx]] — 326 lines, 1 symbols
+- [[codebase/Hoshino-Frontend/src/pages/AnalyticsPage.tsx|Hoshino-Frontend/src/pages/AnalyticsPage.tsx]] — 38 lines, 1 symbols
+- [[codebase/Hoshino-Frontend/src/pages/LandingPage.tsx|Hoshino-Frontend/src/pages/LandingPage.tsx]] — 88 lines, 1 symbols
+- [[codebase/Hoshino-Frontend/src/pages/NotFoundPage.tsx|Hoshino-Frontend/src/pages/NotFoundPage.tsx]] — 113 lines, 1 symbols
 - [[codebase/Hoshino-Frontend/src/services/analyticsTracker.ts|Hoshino-Frontend/src/services/analyticsTracker.ts]] — 265 lines, 10 symbols
 - [[codebase/Hoshino-Frontend/src/services/api.ts|Hoshino-Frontend/src/services/api.ts]] — 675 lines, 48 symbols
 - [[codebase/Hoshino-Frontend/src/services/crashReporter.ts|Hoshino-Frontend/src/services/crashReporter.ts]] — 113 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/theme/themeStore.ts|Hoshino-Frontend/src/theme/themeStore.ts]] — 71 lines, 9 symbols
+- [[codebase/Hoshino-Frontend/src/theme/useTheme.ts|Hoshino-Frontend/src/theme/useTheme.ts]] — 44 lines, 3 symbols
 - [[codebase/Hoshino-Frontend/src/types.ts|Hoshino-Frontend/src/types.ts]] — 740 lines, 59 symbols
 
 ## Backend Tests (13 files)

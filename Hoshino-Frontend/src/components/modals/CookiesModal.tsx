@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from "react"
+import type React from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
 	AlertTriangle,
 	Check,
-	Cookie,
 	Edit3,
 	FileText,
 	Plus,
@@ -11,7 +11,6 @@ import {
 	ShieldCheck,
 	Trash2,
 	Upload,
-	X,
 } from "lucide-react"
 import {
 	createCookieFile,
@@ -21,6 +20,9 @@ import {
 	updateCookieFile,
 } from "../../services/api"
 import type { CookieSummary } from "../../types"
+import { ModalShell } from "../ui/ModalShell"
+import { SharpButton } from "../ui/SharpButton"
+import { SharpTag } from "../ui/SharpTag"
 
 interface CookiesModalProps {
 	isOpen: boolean
@@ -28,7 +30,13 @@ interface CookiesModalProps {
 	onCountChanged?: (count: number) => void
 }
 
-const PLATFORM_PRESETS = ["instagram", "youtube", "facebook", "twitter", "tiktok"]
+const PLATFORM_PRESETS = [
+	"instagram",
+	"youtube",
+	"facebook",
+	"twitter",
+	"tiktok",
+]
 
 function normalizePreviewSlug(input: string): string {
 	return input
@@ -44,7 +52,11 @@ function inferPlatformFromFilename(fileName: string): string {
 	if (lower.includes("instagram")) return "instagram"
 	if (lower.includes("youtube")) return "youtube"
 	if (lower.includes("facebook")) return "facebook"
-	if (lower.includes("twitter") || lower.startsWith("x-") || lower.startsWith("x.")) {
+	if (
+		lower.includes("twitter") ||
+		lower.startsWith("x-") ||
+		lower.startsWith("x.")
+	) {
 		return "twitter"
 	}
 	if (lower.includes("tiktok")) return "tiktok"
@@ -57,6 +69,7 @@ function formatBytes(bytes: number): string {
 	return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
+/** Modal managing Netscape cookies.txt / JSON credential files hot-loaded by yt-dlp downloaders. */
 export const CookiesModal: React.FC<CookiesModalProps> = ({
 	isOpen,
 	onClose,
@@ -68,7 +81,9 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 	const [editingPlatform, setEditingPlatform] = useState<string | null>(null)
 	const [platformInput, setPlatformInput] = useState("instagram")
 	const [contentInput, setContentInput] = useState("")
-	const [confirmDeletePlatform, setConfirmDeletePlatform] = useState<string | null>(null)
+	const [confirmDeletePlatform, setConfirmDeletePlatform] = useState<
+		string | null
+	>(null)
 	const [toast, setToast] = useState<{
 		type: "success" | "error"
 		message: string
@@ -77,7 +92,7 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 
 	const showToast = useCallback((type: "success" | "error", message: string) => {
 		setToast({ type, message })
-		setTimeout(() => setToast(null), 4500)
+		window.setTimeout(() => setToast(null), 4500)
 	}, [])
 
 	const loadCookies = useCallback(async () => {
@@ -120,7 +135,9 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 	if (!isOpen) return null
 
 	const previewSlug = normalizePreviewSlug(platformInput)
-	const previewFileName = previewSlug ? `${previewSlug}-cookie.txt` : "*-cookie.txt"
+	const previewFileName = previewSlug
+		? `${previewSlug}-cookie.txt`
+		: "*-cookie.txt"
 
 	const handleResetForm = () => {
 		setEditingPlatform(null)
@@ -160,7 +177,10 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 					setPlatformInput(inferred)
 				}
 			}
-			showToast("success", `Loaded ${file.name} into editor. Review and save.`)
+			showToast(
+				"success",
+				`Loaded ${file.name} into editor. Review and save.`,
+			)
 		} catch {
 			showToast("error", "Failed to read selected file.")
 		}
@@ -169,11 +189,17 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault()
 		if (!previewSlug) {
-			showToast("error", "Enter a valid platform name (e.g. instagram, youtube).")
+			showToast(
+				"error",
+				"Enter a valid platform name (e.g. instagram, youtube).",
+			)
 			return
 		}
 		if (!contentInput.trim()) {
-			showToast("error", "Paste Netscape cookies.txt or JSON cookie content first.")
+			showToast(
+				"error",
+				"Paste Netscape cookies.txt or JSON cookie content first.",
+			)
 			return
 		}
 
@@ -238,114 +264,28 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 	}
 
 	return (
-		<div
-			style={{
-				position: "fixed",
-				inset: 0,
-				background: "rgba(0, 0, 0, 0.78)",
-				backdropFilter: "blur(8px)",
-				display: "flex",
-				alignItems: "center",
-				justifyContent: "center",
-				zIndex: 110,
-				padding: "20px",
-			}}
-		>
-			<div
-				className="glass-panel"
-				style={{
-					width: "100%",
-					maxWidth: "980px",
-					maxHeight: "90vh",
-					display: "flex",
-					flexDirection: "column",
-					background: "var(--bg-card)",
-					overflow: "hidden",
-				}}
-			>
-				{/* Header */}
-				<div
-					style={{
-						padding: "20px 24px",
-						borderBottom: "1px solid var(--border-color)",
-						display: "flex",
-						alignItems: "center",
-						justifyContent: "space-between",
-						gap: "12px",
-					}}
+		<ModalShell
+			title="Downloader Cookies Manager"
+			eyebrow="SEC-13 // COOKIES"
+			subtitle="Dynamic Hoshino-Backend/cookies/*-cookie.txt files hot-loaded by yt-dlp"
+			size="lg"
+			onClose={onClose}
+			headerExtra={
+				<SharpButton
+					variant="surface"
+					size="sm"
+					onClick={loadCookies}
+					disabled={isLoading}
 				>
-					<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-						<div
-							style={{
-								width: "38px",
-								height: "38px",
-								borderRadius: "10px",
-								background: "rgba(245, 158, 11, 0.14)",
-								border: "1px solid rgba(245, 158, 11, 0.35)",
-								display: "flex",
-								alignItems: "center",
-								justifyContent: "center",
-							}}
-						>
-							<Cookie size={20} color="#f59e0b" />
-						</div>
-						<div>
-							<h3 style={{ fontSize: "1.15rem", fontWeight: 700 }}>
-								Downloader Cookies Manager
-							</h3>
-							<p style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
-								Dynamic{" "}
-								<code style={{ fontFamily: "var(--font-mono)", color: "#00f2fe" }}>
-									Hoshino-Backend/cookies/*-cookie.txt
-								</code>{" "}
-								files hot-loaded by yt-dlp
-							</p>
-						</div>
-					</div>
-
-					<div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-						<button
-							type="button"
-							onClick={loadCookies}
-							className="secondary-btn"
-							style={{ padding: "8px 12px", fontSize: "0.84rem" }}
-							disabled={isLoading}
-						>
-							<RefreshCw size={14} className={isLoading ? "spin" : ""} />
-							Refresh
-						</button>
-						<button
-							type="button"
-							onClick={onClose}
-							className="secondary-btn"
-							style={{ padding: "8px 10px" }}
-							aria-label="Close cookies modal"
-						>
-							<X size={16} />
-						</button>
-					</div>
-				</div>
-
+					<RefreshCw size={14} className={isLoading ? "spin" : ""} />
+					Refresh
+				</SharpButton>
+			}
+		>
+			<div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
 				{toast && (
 					<div
-						style={{
-							margin: "12px 24px 0",
-							padding: "10px 14px",
-							borderRadius: "10px",
-							display: "flex",
-							alignItems: "center",
-							gap: "8px",
-							fontSize: "0.86rem",
-							background:
-								toast.type === "success"
-									? "rgba(16, 185, 129, 0.12)"
-									: "rgba(239, 68, 68, 0.12)",
-							border:
-								toast.type === "success"
-									? "1px solid rgba(16, 185, 129, 0.35)"
-									: "1px solid rgba(239, 68, 68, 0.35)",
-							color: toast.type === "success" ? "#34d399" : "#fca5a5",
-						}}
+						className={`modal-alert ${toast.type === "success" ? "modal-alert--green" : "modal-alert--error"}`}
 					>
 						{toast.type === "success" ? (
 							<Check size={16} />
@@ -356,18 +296,10 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 					</div>
 				)}
 
-				{/* Body */}
-				<div
-					style={{
-						padding: "20px 24px",
-						overflowY: "auto",
-						display: "grid",
-						gridTemplateColumns: "minmax(280px, 0.95fr) minmax(320px, 1.35fr)",
-						gap: "20px",
-					}}
-				>
-					{/* Left: Cookie File Inventory */}
-					<div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+				<div className="modal-split-2col">
+					<div
+						style={{ display: "flex", flexDirection: "column", gap: "12px" }}
+					>
 						<div
 							style={{
 								display: "flex",
@@ -375,67 +307,68 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 								justifyContent: "space-between",
 							}}
 						>
-							<span
-								style={{
-									fontSize: "0.86rem",
-									fontWeight: 600,
-									color: "var(--text-muted)",
-								}}
-							>
+							<span className="modal-field__label">
 								Active Cookie Files ({cookies.length})
 							</span>
-							<button
-								type="button"
+							<SharpButton
+								variant="surface"
+								size="sm"
 								onClick={handleResetForm}
-								className="secondary-btn"
-								style={{ padding: "5px 10px", fontSize: "0.78rem" }}
 							>
 								<Plus size={13} />
 								New Cookie
-							</button>
+							</SharpButton>
 						</div>
 
 						{cookies.length === 0 ? (
 							<div
+								className="sharp-subcard"
 								style={{
 									padding: "24px 16px",
-									borderRadius: "12px",
-									border: "1px dashed var(--border-color)",
-									background: "rgba(255, 255, 255, 0.02)",
+									borderStyle: "dashed",
 									textAlign: "center",
-									color: "var(--text-muted)",
-									fontSize: "0.85rem",
+									color: "var(--color-text-muted)",
+									fontSize: "13px",
 									lineHeight: 1.5,
 								}}
 							>
 								<FileText
 									size={24}
-									color="#64748b"
+									color="var(--color-text-dim)"
 									style={{ margin: "0 auto 8px", display: "block" }}
 								/>
 								No{" "}
-								<code style={{ fontFamily: "var(--font-mono)" }}>*-cookie.txt</code>{" "}
+								<code style={{ fontFamily: "var(--font-mono)" }}>
+									*-cookie.txt
+								</code>{" "}
 								files stored yet. Create one on the right for{" "}
-								<strong>instagram</strong>, <strong>youtube</strong>, or other yt-dlp
-								platforms.
+								<strong>instagram</strong>, <strong>youtube</strong>, or other
+								yt-dlp platforms.
 							</div>
 						) : (
-							<div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+							<div
+								style={{
+									display: "flex",
+									flexDirection: "column",
+									gap: "10px",
+								}}
+							>
 								{cookies.map((item) => {
 									const isEditing = editingPlatform === item.platform
-									const isConfirmingDelete = confirmDeletePlatform === item.platform
+									const isConfirmingDelete =
+										confirmDeletePlatform === item.platform
 									return (
 										<div
 											key={item.fileName}
+											className="sharp-subcard"
 											style={{
-												padding: "14px",
-												borderRadius: "12px",
+												padding: "12px",
+												borderColor: isEditing
+													? "var(--color-primary-pink)"
+													: undefined,
 												background: isEditing
-													? "rgba(0, 242, 254, 0.06)"
-													: "rgba(255, 255, 255, 0.03)",
-												border: isEditing
-													? "1px solid rgba(0, 242, 254, 0.4)"
-													: "1px solid var(--border-color)",
+													? "rgba(255, 111, 165, 0.08)"
+													: undefined,
 												display: "flex",
 												flexDirection: "column",
 												gap: "8px",
@@ -453,9 +386,9 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 													<div
 														style={{
 															fontFamily: "var(--font-mono)",
-															fontSize: "0.9rem",
-															fontWeight: 600,
-															color: "#f8fafc",
+															fontSize: "13px",
+															fontWeight: 700,
+															color: "var(--color-text-main)",
 															overflow: "hidden",
 															textOverflow: "ellipsis",
 														}}
@@ -464,58 +397,64 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 													</div>
 													<div
 														style={{
-															fontSize: "0.75rem",
-															color: "var(--text-muted)",
+															fontSize: "11.5px",
+															color: "var(--color-text-dim)",
 															marginTop: "2px",
 														}}
 													>
-														{item.cookieCount} entries | {formatBytes(item.sizeBytes)}
+														{item.cookieCount} entries |{" "}
+														{formatBytes(item.sizeBytes)}
 													</div>
 												</div>
 
-												<div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-													<button
-														type="button"
+												<div
+													style={{
+														display: "flex",
+														alignItems: "center",
+														gap: "6px",
+													}}
+												>
+													<SharpButton
+														variant="surface"
+														size="sm"
 														onClick={() => handleSelectEdit(item.platform)}
-														className="secondary-btn"
-														style={{ padding: "6px 10px", fontSize: "0.76rem" }}
 														disabled={isSaving}
 													>
 														<Edit3 size={12} />
 														Edit
-													</button>
+													</SharpButton>
 
 													{isConfirmingDelete ? (
 														<>
-															<button
-																type="button"
+															<SharpButton
+																variant="danger"
+																size="sm"
 																onClick={() => handleDelete(item.platform)}
-																className="danger-btn"
-																style={{ padding: "6px 10px", fontSize: "0.76rem" }}
 																disabled={isSaving}
 															>
 																Confirm
-															</button>
-															<button
-																type="button"
+															</SharpButton>
+															<SharpButton
+																variant="surface"
+																size="sm"
 																onClick={() => setConfirmDeletePlatform(null)}
-																className="secondary-btn"
-																style={{ padding: "6px 8px", fontSize: "0.76rem" }}
 															>
 																Cancel
-															</button>
+															</SharpButton>
 														</>
 													) : (
-														<button
-															type="button"
-															onClick={() => setConfirmDeletePlatform(item.platform)}
-															className="danger-btn"
-															style={{ padding: "6px 8px" }}
+														<SharpButton
+															variant="danger"
+															size="sm"
+															iconOnly
+															onClick={() =>
+																setConfirmDeletePlatform(item.platform)
+															}
 															title={`Delete ${item.fileName}`}
 															disabled={isSaving}
 														>
 															<Trash2 size={13} />
-														</button>
+														</SharpButton>
 													)}
 												</div>
 											</div>
@@ -529,25 +468,15 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 													}}
 												>
 													{item.domains.slice(0, 4).map((domain) => (
-														<span
-															key={domain}
-															style={{
-																fontFamily: "var(--font-mono)",
-																fontSize: "0.68rem",
-																padding: "2px 6px",
-																borderRadius: "6px",
-																background: "rgba(255, 255, 255, 0.05)",
-																color: "#94a3b8",
-															}}
-														>
+														<SharpTag key={domain} tone="default">
 															{domain}
-														</span>
+														</SharpTag>
 													))}
 													{item.domains.length > 4 && (
 														<span
 															style={{
-																fontSize: "0.68rem",
-																color: "var(--text-dim)",
+																fontSize: "11px",
+																color: "var(--color-text-dim)",
 																padding: "2px 4px",
 															}}
 														>
@@ -562,48 +491,40 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 							</div>
 						)}
 
-						<div
-							style={{
-								padding: "12px",
-								borderRadius: "10px",
-								background: "rgba(0, 242, 254, 0.05)",
-								border: "1px solid rgba(0, 242, 254, 0.16)",
-								fontSize: "0.77rem",
-								color: "var(--text-muted)",
-								lineHeight: 1.5,
-							}}
-						>
-							<div
-								style={{
-									display: "flex",
-									alignItems: "center",
-									gap: "6px",
-									color: "#00f2fe",
-									fontWeight: 600,
-									marginBottom: "4px",
-								}}
-							>
-								<ShieldCheck size={14} />
-								Security & Format Notes
+						<div className="modal-alert modal-alert--info">
+							<ShieldCheck
+								size={15}
+								color="var(--color-primary-pink)"
+								style={{ flexShrink: 0, marginTop: "2px" }}
+							/>
+							<div>
+								<strong
+									style={{
+										display: "block",
+										color: "var(--color-primary-pink)",
+										marginBottom: "3px",
+									}}
+								>
+									Security &amp; Format Notes
+								</strong>
+								Export cookies via <em>Get cookies.txt LOCALLY</em> (Netscape{" "}
+								<code style={{ fontFamily: "var(--font-mono)" }}>
+									cookies.txt
+								</code>
+								) or Cookie-Editor JSON. Use a secondary/burner account to
+								reduce account checkpoint risks.
 							</div>
-							Export cookies via <em>Get cookies.txt LOCALLY</em> (Netscape{" "}
-							<code style={{ fontFamily: "var(--font-mono)" }}>cookies.txt</code>) or
-							Cookie-Editor JSON. Use a secondary/burner account to reduce account
-							checkpoint risks.
 						</div>
 					</div>
 
-					{/* Right: Create / Edit Form */}
 					<form
 						onSubmit={handleSubmit}
+						className="sharp-card"
 						style={{
 							display: "flex",
 							flexDirection: "column",
 							gap: "12px",
 							padding: "16px",
-							borderRadius: "12px",
-							background: "rgba(255, 255, 255, 0.02)",
-							border: "1px solid var(--border-color)",
 						}}
 					>
 						<div
@@ -614,70 +535,47 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 								gap: "8px",
 							}}
 						>
-							<h4 style={{ fontSize: "0.95rem", fontWeight: 600 }}>
+							<h4
+								style={{
+									fontSize: "14.5px",
+									fontWeight: 700,
+									color: "var(--color-text-main)",
+								}}
+							>
 								{editingPlatform
 									? `Editing ${editingPlatform}-cookie.txt`
 									: "Add / Save Platform Cookie"}
 							</h4>
 							{editingPlatform && (
-								<button
-									type="button"
+								<SharpButton
+									variant="surface"
+									size="sm"
 									onClick={handleResetForm}
-									className="secondary-btn"
-									style={{ padding: "4px 10px", fontSize: "0.75rem" }}
 								>
 									Cancel Edit
-								</button>
+								</SharpButton>
 							)}
 						</div>
 
-						<div>
+						<div className="modal-field">
 							<label
 								htmlFor="cookie-platform-input"
-								style={{
-									display: "block",
-									fontSize: "0.8rem",
-									color: "var(--text-muted)",
-									marginBottom: "6px",
-								}}
+								className="modal-field__label"
 							>
 								Platform Slug (saved as{" "}
-								<code style={{ fontFamily: "var(--font-mono)", color: "#00f2fe" }}>
+								<code style={{ color: "var(--color-primary-pink)" }}>
 									{previewFileName}
 								</code>
 								)
 							</label>
 
-							<div
-								style={{
-									display: "flex",
-									flexWrap: "wrap",
-									gap: "6px",
-									marginBottom: "8px",
-								}}
-							>
+							<div className="chat-mode-strip" style={{ marginBottom: "4px" }}>
 								{PLATFORM_PRESETS.map((preset) => (
 									<button
 										key={preset}
 										type="button"
 										onClick={() => setPlatformInput(preset)}
-										style={{
-											padding: "4px 10px",
-											borderRadius: "999px",
-											fontSize: "0.74rem",
-											fontFamily: "var(--font-mono)",
-											cursor: "pointer",
-											border:
-												previewSlug === preset
-													? "1px solid rgba(0, 242, 254, 0.55)"
-													: "1px solid var(--border-color)",
-											background:
-												previewSlug === preset
-													? "rgba(0, 242, 254, 0.15)"
-													: "rgba(255, 255, 255, 0.04)",
-											color:
-												previewSlug === preset ? "#00f2fe" : "var(--text-muted)",
-										}}
+										className={`chat-mode-pill ${previewSlug === preset ? "chat-mode-pill--active" : ""}`}
 									>
 										{preset}
 									</button>
@@ -687,38 +585,31 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 							<input
 								id="cookie-platform-input"
 								type="text"
+								className="sharp-input"
+								style={{ fontFamily: "var(--font-mono)" }}
 								value={platformInput}
 								onChange={(e) => setPlatformInput(e.target.value)}
 								placeholder="instagram"
-								style={{
-									width: "100%",
-									padding: "10px 12px",
-									borderRadius: "8px",
-									border: "1px solid var(--border-color)",
-									background: "rgba(4, 9, 20, 0.7)",
-									color: "var(--text-main)",
-									fontFamily: "var(--font-mono)",
-									fontSize: "0.88rem",
-								}}
 							/>
 						</div>
 
-						<div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+						<div
+							className="modal-field"
+							style={{ flex: 1, display: "flex", flexDirection: "column" }}
+						>
 							<div
 								style={{
 									display: "flex",
 									alignItems: "center",
 									justifyContent: "space-between",
-									marginBottom: "6px",
+									gap: "8px",
 								}}
 							>
 								<label
 									htmlFor="cookie-content-textarea"
-									style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}
+									className="modal-field__label"
 								>
-									Cookie File Content (Netscape{" "}
-									<code style={{ fontFamily: "var(--font-mono)" }}>cookies.txt</code>{" "}
-									or JSON)
+									Cookie Content (Netscape cookies.txt or JSON)
 								</label>
 
 								<input
@@ -728,36 +619,24 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 									onChange={handleFileUpload}
 									style={{ display: "none" }}
 								/>
-								<button
-									type="button"
+								<SharpButton
+									variant="surface"
+									size="sm"
 									onClick={() => fileInputRef.current?.click()}
-									className="secondary-btn"
-									style={{ padding: "5px 10px", fontSize: "0.75rem" }}
 								>
 									<Upload size={13} />
 									Upload .txt / .json
-								</button>
+								</SharpButton>
 							</div>
 
 							<textarea
 								id="cookie-content-textarea"
+								className="sharp-textarea"
 								value={contentInput}
 								onChange={(e) => setContentInput(e.target.value)}
 								placeholder={`# Netscape HTTP Cookie File\n.instagram.com\tTRUE\t/\tTRUE\t1798761600\tsessionid\t...`}
 								rows={11}
-								style={{
-									width: "100%",
-									minHeight: "220px",
-									resize: "vertical",
-									padding: "12px",
-									borderRadius: "8px",
-									border: "1px solid var(--border-color)",
-									background: "rgba(4, 9, 20, 0.85)",
-									color: "#e2e8f0",
-									fontFamily: "var(--font-mono)",
-									fontSize: "0.78rem",
-									lineHeight: 1.45,
-								}}
+								style={{ minHeight: "220px", lineHeight: 1.45 }}
 							/>
 						</div>
 
@@ -769,9 +648,9 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 								marginTop: "4px",
 							}}
 						>
-							<button
+							<SharpButton
 								type="submit"
-								className="gradient-btn"
+								variant="primary"
 								disabled={isSaving || !previewSlug || !contentInput.trim()}
 							>
 								<Save size={15} />
@@ -780,11 +659,11 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 									: editingPlatform
 										? `Update ${previewFileName}`
 										: `Save ${previewFileName}`}
-							</button>
+							</SharpButton>
 						</div>
 					</form>
 				</div>
 			</div>
-		</div>
+		</ModalShell>
 	)
 }

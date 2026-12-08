@@ -1,19 +1,35 @@
 export const PLATFORM_COLORS: Record<string, string> = {
-	whatsapp: "#25d366",
-	frontend: "#c084fc",
-	backend: "#38bdf8",
-	http: "#fbbf24",
-	external: "#f472b6",
+	whatsapp: "var(--color-status-green)",
+	frontend: "var(--color-primary-pink)",
+	backend: "var(--color-accent-lavender)",
+	http: "var(--color-status-amber)",
+	external: "var(--color-primary-rose)",
 }
 
 export const CATEGORY_COLORS: Record<string, string> = {
-	whatsapp: "#34d399",
-	command: "#00f2fe",
-	game: "#f472b6",
-	web: "#a78bfa",
-	http: "#fbbf24",
-	system: "#60a5fa",
+	whatsapp: "var(--color-status-green)",
+	command: "var(--color-primary-pink)",
+	game: "var(--color-primary-rose)",
+	web: "var(--color-accent-lavender)",
+	http: "var(--color-status-amber)",
+	system: "var(--color-text-main)",
 	custom: "#fb923c",
+}
+
+export function getHeatmapCellColor(ratio: number): string {
+	if (ratio <= 0) return "var(--color-border-subtle)"
+	if (ratio < 0.25) return "rgba(255, 111, 165, 0.22)"
+	if (ratio < 0.5) return "rgba(255, 111, 165, 0.45)"
+	if (ratio < 0.75) return "rgba(244, 63, 142, 0.72)"
+	return "#ff6fa5"
+}
+
+export function getCohortCellColor(rate: number): string {
+	if (rate <= 0) return "var(--color-surface-inset)"
+	if (rate < 20) return "rgba(192, 132, 252, 0.2)"
+	if (rate < 45) return "rgba(255, 111, 165, 0.28)"
+	if (rate < 70) return "rgba(16, 185, 129, 0.35)"
+	return "rgba(16, 185, 129, 0.58)"
 }
 
 export function formatCompact(value: number): string {
@@ -39,7 +55,10 @@ export function formatRelativeTime(iso: string): string {
 
 export function shortenJid(jid: string | null | undefined): string {
 	if (!jid) return "anonymous"
-	return jid.replace("@s.whatsapp.net", "").replace("@lid", " (LID)").replace("@g.us", "")
+	return jid
+		.replace("@s.whatsapp.net", "")
+		.replace("@lid", " (LID)")
+		.replace("@g.us", "")
 }
 
 export const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]

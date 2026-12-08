@@ -8,10 +8,10 @@ updated: 2026-12-08
 **Source**: [DeleteAgentModal.tsx](../../../../../../Hoshino-Frontend/src/components/modals/DeleteAgentModal.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 108
+- **Lines**: 102
 - **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `DeleteAgentModalProps` | `interface` | [L5-L9](../../../../../../Hoshino-Frontend/src/components/modals/DeleteAgentModal.tsx#L5-L9) | `interface DeleteAgentModalProps {` |
-| `DeleteAgentModal` | `component` | [L11-L15](../../../../../../Hoshino-Frontend/src/components/modals/DeleteAgentModal.tsx#L11-L15) | `export const DeleteAgentModal: React.FC<DeleteAgentModalProps> = ({` |
+| `DeleteAgentModalProps` | `interface` | [L8-L12](../../../../../../Hoshino-Frontend/src/components/modals/DeleteAgentModal.tsx#L8-L12) | `interface DeleteAgentModalProps {` |
+| `DeleteAgentModal` | `component` | [L15-L19](../../../../../../Hoshino-Frontend/src/components/modals/DeleteAgentModal.tsx#L15-L19) | Confirmation modal guarding permanent deletion of an agent session and auth credentials. |

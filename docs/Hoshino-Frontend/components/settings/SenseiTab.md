@@ -1,16 +1,16 @@
 ---
 tags: [memory, frontend, components, settings, bluearchive, sensei]
 aliases: [SenseiTab]
-updated: 2026-12-01
+updated: 2026-12-09
 ---
 
 # `SenseiTab`
 
-> **Source Code**: [SenseiTab.tsx](../../../../Hoshino-Frontend/src/components/settings/SenseiTab.tsx) (1414 lines)
+> **Source Code**: [SenseiTab.tsx](../../../../Hoshino-Frontend/src/components/settings/SenseiTab.tsx) (591 lines)
 > **Directory MOC**: [[Hoshino-Frontend/components/settings/README|Settings Tabs MOC]]
 
 ## Role & Architectural Scope
-Administrative Blue Archive player dashboard for inspecting registered Sensei profiles, granting/setting Pyroxenes, claiming duplicate Elephs into Pyroxenes, viewing students & MomoTalk bonds, and resetting individual Senseis.
+Administrative Blue Archive player dashboard for inspecting registered Sensei profiles, granting/setting Pyroxenes via [[Hoshino-Frontend/components/settings/SenseiGrantPanel|SenseiGrantPanel]], viewing students & MomoTalk bonds and claiming Elephs via nested [[Hoshino-Frontend/components/settings/SenseiDetailModal|SenseiDetailModal]], and resetting individual Senseis. Shared helpers live in [[Hoshino-Frontend/components/settings/senseiHelpers|senseiHelpers]].
 
 ## Props & API Operations
 - `SenseiTabProps`: `{ agentId: string; profiles: SenseiProfileItem[]; contacts?: ContactItem[]; loading: boolean; onRefresh: () => void; onShowToast: (type: "success" | "error", message: string) => void }`

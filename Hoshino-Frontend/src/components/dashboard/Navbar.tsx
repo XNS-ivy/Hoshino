@@ -1,5 +1,19 @@
-import React from "react"
-import { BarChart3, Bot, Bug, Cookie, Database, Plus, RefreshCw } from "lucide-react"
+import type React from "react"
+import { useState } from "react"
+import {
+	BarChart3,
+	Bug,
+	Cookie,
+	Database,
+	Menu,
+	Plus,
+	RefreshCw,
+	X,
+} from "lucide-react"
+import { useNavigate } from "react-router-dom"
+import { HoshinoMark } from "../ui/HoshinoMark"
+import { SharpButton } from "../ui/SharpButton"
+import { ThemeToggle } from "../ui/ThemeToggle"
 import { BackendStatus } from "./BackendStatus"
 
 interface NavbarProps {
@@ -16,6 +30,7 @@ interface NavbarProps {
 	cookieCount?: number
 }
 
+/** Console header bar aligned to Page 2 (`10882`) with mobile drawer support. */
 export const Navbar: React.FC<NavbarProps> = ({
 	isOnline,
 	isLoading,
@@ -29,179 +44,180 @@ export const Navbar: React.FC<NavbarProps> = ({
 	realtimeUsers30m = 0,
 	cookieCount = 0,
 }) => {
+	const navigate = useNavigate()
+	const [drawerOpen, setDrawerOpen] = useState(false)
+
+	const navActions: Array<{
+		key: string
+		label: string
+		icon: React.ReactNode
+		badge?: number
+		dangerBadge?: boolean
+		title: string
+		onClick?: () => void
+	}> = [
+		{
+			key: "analytics",
+			label: "Analytics",
+			icon: <BarChart3 size={14} color="var(--color-primary-pink)" />,
+			badge: realtimeUsers30m > 0 ? realtimeUsers30m : undefined,
+			title: "Open Self-Hosted Hoshino Analytics",
+			onClick: onOpenAnalyticsModal,
+		},
+		{
+			key: "crashlytics",
+			label: "Crashlytics",
+			icon: (
+				<Bug
+					size={14}
+					color={
+						openCrashCount > 0
+							? "var(--color-status-red)"
+							: "var(--color-status-amber)"
+					}
+				/>
+			),
+			badge: openCrashCount > 0 ? openCrashCount : undefined,
+			dangerBadge: openCrashCount > 0,
+			title: "Open Self-Hosted Hoshino Crashlytics",
+			onClick: onOpenCrashlyticsModal,
+		},
+		{
+			key: "database",
+			label: "Database",
+			icon: <Database size={14} color="var(--color-accent-lavender)" />,
+			title: "Open Database Storage & Retention Management",
+			onClick: onOpenDatabaseModal,
+		},
+		{
+			key: "cookies",
+			label: "Cookies",
+			icon: <Cookie size={14} color="var(--color-status-amber)" />,
+			badge: cookieCount > 0 ? cookieCount : undefined,
+			title: "Manage yt-dlp Downloader Cookies (*-cookie.txt)",
+			onClick: onOpenCookiesModal,
+		},
+	].filter((item) => Boolean(item.onClick))
+
 	return (
-		<header
-			className="glass-panel"
-			style={{
-				margin: "20px 24px",
-				padding: "16px 28px",
-				display: "flex",
-				alignItems: "center",
-				justifyContent: "space-between",
-				position: "sticky",
-				top: "20px",
-				zIndex: 50,
-			}}
-		>
-			<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-				<div
-					style={{
-						width: "42px",
-						height: "42px",
-						borderRadius: "12px",
-						background: "linear-gradient(135deg, #00f2fe 0%, #4facfe 100%)",
-						display: "flex",
-						alignItems: "center",
-						justifyContent: "center",
-						boxShadow: "0 0 20px rgba(0, 242, 254, 0.4)",
-					}}
-				>
-					<Bot size={24} color="#040914" />
-				</div>
-				<div>
-					<h1 style={{ fontSize: "1.3rem", fontWeight: 700, letterSpacing: "-0.02em" }}>
-						Hoshino <span className="gradient-text">Web Console</span>
-					</h1>
-					<p style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>
-						Multi-Instance WhatsApp Agent Manager
-					</p>
-				</div>
-			</div>
+		<>
+			<header className="hoshino-navbar">
+				<HoshinoMark tag="CONSOLE" onClick={() => navigate("/")} />
 
-			<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-				<BackendStatus isOnline={isOnline} />
+				<nav className="hoshino-nav-links" aria-label="Console utilities">
+					{navActions.map((item, idx) => (
+						<span
+							key={item.key}
+							style={{ display: "inline-flex", alignItems: "center", gap: "16px" }}
+						>
+							{idx > 0 && <span className="hoshino-brand__slash" aria-hidden="true" />}
+							<button
+								type="button"
+								onClick={item.onClick}
+								title={item.title}
+								className="hoshino-nav-item"
+							>
+								{item.icon}
+								<span>{item.label}</span>
+								{item.badge !== undefined && (
+									<span
+										className={`hoshino-nav-badge ${item.dangerBadge ? "hoshino-nav-badge--danger" : ""}`}
+									>
+										{item.badge}
+									</span>
+								)}
+							</button>
+						</span>
+					))}
+				</nav>
 
-				{onOpenAnalyticsModal && (
-					<button
-						type="button"
-						onClick={onOpenAnalyticsModal}
-						className="secondary-btn"
+				<div className="hoshino-nav-actions hoshino-nav-actions--desktop">
+					<BackendStatus isOnline={isOnline} />
+					<SharpButton
+						variant="surface"
+						size="sm"
+						iconOnly
+						onClick={onRefresh}
+						title="Refresh agent sessions"
+						aria-label="Refresh agent sessions"
+					>
+						<RefreshCw size={14} className={isLoading ? "spin" : ""} />
+					</SharpButton>
+					<ThemeToggle />
+					<SharpButton variant="primary" onClick={onOpenCreateModal}>
+						<Plus size={16} />
+						<span>Add Agent</span>
+					</SharpButton>
+				</div>
+
+				<div className="hoshino-mobile-controls">
+					<ThemeToggle />
+					<SharpButton variant="primary" size="sm" onClick={onOpenCreateModal}>
+						<Plus size={14} />
+						<span>Add Agent</span>
+					</SharpButton>
+					<SharpButton
+						variant="surface"
+						size="sm"
+						iconOnly
+						onClick={() => setDrawerOpen((prev) => !prev)}
+						aria-label={drawerOpen ? "Close console menu" : "Open console menu"}
+						aria-expanded={drawerOpen}
+					>
+						{drawerOpen ? <X size={16} /> : <Menu size={16} />}
+					</SharpButton>
+				</div>
+			</header>
+
+			{drawerOpen && (
+				<nav className="hoshino-mobile-drawer" aria-label="Console mobile menu">
+					<div
 						style={{
-							padding: "8px 14px",
 							display: "flex",
 							alignItems: "center",
-							gap: "6px",
-							borderColor:
-								realtimeUsers30m > 0 ? "rgba(0, 242, 254, 0.4)" : undefined,
+							justifyContent: "space-between",
+							paddingBottom: "8px",
+							borderBottom: "1px solid var(--color-border-subtle)",
 						}}
-						title="Open Self-Hosted Hoshino Analytics"
 					>
-						<BarChart3 size={15} color="#00f2fe" />
-						Analytics
-						{realtimeUsers30m > 0 && (
-							<span
-								style={{
-									fontSize: "0.7rem",
-									fontWeight: 700,
-									padding: "1px 6px",
-									borderRadius: "999px",
-									background: "rgba(16, 185, 129, 0.2)",
-									border: "1px solid rgba(16, 185, 129, 0.45)",
-									color: "#34d399",
-								}}
-								title={`${realtimeUsers30m} active user(s) in the last 30 minutes`}
-							>
-								{realtimeUsers30m}
-							</span>
-						)}
-					</button>
-				)}
+						<BackendStatus isOnline={isOnline} />
+						<SharpButton
+							variant="surface"
+							size="sm"
+							onClick={() => {
+								onRefresh()
+								setDrawerOpen(false)
+							}}
+						>
+							<RefreshCw size={13} className={isLoading ? "spin" : ""} />
+							<span>Refresh</span>
+						</SharpButton>
+					</div>
 
-				{onOpenCrashlyticsModal && (
-					<button
-						type="button"
-						onClick={onOpenCrashlyticsModal}
-						className="secondary-btn"
-						style={{
-							padding: "8px 14px",
-							display: "flex",
-							alignItems: "center",
-							gap: "6px",
-							borderColor:
-								openCrashCount > 0 ? "rgba(239, 68, 68, 0.45)" : undefined,
-						}}
-						title="Open Self-Hosted Hoshino Crashlytics"
-					>
-						<Bug size={15} color={openCrashCount > 0 ? "#f87171" : "#fb923c"} />
-						Crashlytics
-						{openCrashCount > 0 && (
-							<span
-								style={{
-									fontSize: "0.7rem",
-									fontWeight: 700,
-									padding: "1px 6px",
-									borderRadius: "999px",
-									background: "rgba(239, 68, 68, 0.2)",
-									border: "1px solid rgba(239, 68, 68, 0.5)",
-									color: "#fca5a5",
-								}}
-							>
-								{openCrashCount}
-							</span>
-						)}
-					</button>
-				)}
-
-				{onOpenDatabaseModal && (
-					<button
-						type="button"
-						onClick={onOpenDatabaseModal}
-						className="secondary-btn"
-						style={{ padding: "8px 14px", display: "flex", alignItems: "center", gap: "6px" }}
-						title="Open Database Storage & Retention Management"
-					>
-						<Database size={15} color="#00f2fe" />
-						Database
-					</button>
-				)}
-
-				{onOpenCookiesModal && (
-					<button
-						type="button"
-						onClick={onOpenCookiesModal}
-						className="secondary-btn"
-						style={{ padding: "8px 14px", display: "flex", alignItems: "center", gap: "6px" }}
-						title="Manage yt-dlp Downloader Cookies (*-cookie.txt)"
-					>
-						<Cookie size={15} color="#f59e0b" />
-						Cookies
-						{cookieCount > 0 && (
-							<span
-								style={{
-									fontSize: "0.7rem",
-									fontWeight: 700,
-									padding: "1px 6px",
-									borderRadius: "999px",
-									background: "rgba(245, 158, 11, 0.18)",
-									border: "1px solid rgba(245, 158, 11, 0.45)",
-									color: "#fbbf24",
-								}}
-							>
-								{cookieCount}
-							</span>
-						)}
-					</button>
-				)}
-
-				<button
-					type="button"
-					onClick={onRefresh}
-					className="secondary-btn"
-					style={{ padding: "8px 14px" }}
-				>
-					<RefreshCw size={14} className={isLoading ? "spin" : ""} />
-					Refresh
-				</button>
-
-				<button
-					type="button"
-					onClick={onOpenCreateModal}
-					className="gradient-btn"
-				>
-					<Plus size={18} />
-					Add Agent
-				</button>
-			</div>
-		</header>
+					{navActions.map((item) => (
+						<SharpButton
+							key={item.key}
+							variant="surface"
+							size="sm"
+							fullWidth
+							onClick={() => {
+								setDrawerOpen(false)
+								item.onClick?.()
+							}}
+						>
+							{item.icon}
+							<span>{item.label}</span>
+							{item.badge !== undefined && (
+								<span
+									className={`hoshino-nav-badge ${item.dangerBadge ? "hoshino-nav-badge--danger" : ""}`}
+								>
+									{item.badge}
+								</span>
+							)}
+						</SharpButton>
+					))}
+				</nav>
+			)}
+		</>
 	)
 }

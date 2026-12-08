@@ -1,4 +1,5 @@
-import React, { useState } from "react"
+import type React from "react"
+import { useState } from "react"
 import { Check, Code2, Copy, Key, Play, Plus, Power, Trash2 } from "lucide-react"
 import {
 	API_BASE_URL,
@@ -8,6 +9,10 @@ import {
 	toggleAnalyticsApp,
 } from "../../services/api"
 import type { AnalyticsAppRecord } from "../../types"
+import { SharpButton } from "../ui/SharpButton"
+import { SharpTabs } from "../ui/SharpTabs"
+import { StatusPill } from "../ui/StatusPill"
+import type { SharpTabOption } from "../ui/uiTypes"
 import { formatRelativeTime } from "./analyticsHelpers"
 
 interface AnalyticsSdkTabProps {
@@ -16,6 +21,15 @@ interface AnalyticsSdkTabProps {
 	onNotify: (type: "success" | "error", message: string) => void
 }
 
+type SnippetLanguage = "ts" | "node" | "curl"
+
+const SNIPPET_TABS: ReadonlyArray<SharpTabOption<SnippetLanguage>> = [
+	{ id: "ts", label: "Browser TS" },
+	{ id: "node", label: "Bun / Node" },
+	{ id: "curl", label: "cURL" },
+]
+
+/** Measurement Protocol apps, API keys, drop-in snippets & playground tab (`11761`). */
 export const AnalyticsSdkTab: React.FC<AnalyticsSdkTabProps> = ({
 	apps,
 	onRefreshApps,
@@ -28,9 +42,8 @@ export const AnalyticsSdkTab: React.FC<AnalyticsSdkTabProps> = ({
 	const [selectedSnippetAppId, setSelectedSnippetAppId] = useState<string>(
 		apps.find((a) => a.appId !== "hoshino-internal")?.appId || "hoshino-internal",
 	)
-	const [snippetLang, setSnippetLang] = useState<"ts" | "node" | "curl">("ts")
+	const [snippetLang, setSnippetLang] = useState<SnippetLanguage>("ts")
 
-	// Custom Event Playground state
 	const [pgEventName, setPgEventName] = useState("custom_feature_used")
 	const [pgCategory, setPgCategory] = useState("custom")
 	const [pgUserId, setPgUserId] = useState("playground-user-1")
@@ -61,7 +74,10 @@ export const AnalyticsSdkTab: React.FC<AnalyticsSdkTabProps> = ({
 			const created = await createAnalyticsApp(newAppName.trim(), newAppPlatform)
 			setNewAppName("")
 			setSelectedSnippetAppId(created.appId)
-			onNotify("success", `Created analytics app "${created.name}" (${created.appId})`)
+			onNotify(
+				"success",
+				`Created analytics app "${created.name}" (${created.appId})`,
+			)
 			await onRefreshApps()
 		} catch (err) {
 			onNotify("error", err instanceof Error ? err.message : String(err))
@@ -74,7 +90,10 @@ export const AnalyticsSdkTab: React.FC<AnalyticsSdkTabProps> = ({
 		setBusy(true)
 		try {
 			await toggleAnalyticsApp(app.appId, !app.isActive)
-			onNotify("success", `App "${app.name}" ${!app.isActive ? "enabled" : "disabled"}`)
+			onNotify(
+				"success",
+				`App "${app.name}" ${!app.isActive ? "enabled" : "disabled"}`,
+			)
 			await onRefreshApps()
 		} catch (err) {
 			onNotify("error", err instanceof Error ? err.message : String(err))
@@ -84,7 +103,11 @@ export const AnalyticsSdkTab: React.FC<AnalyticsSdkTabProps> = ({
 	}
 
 	const handleDeleteApp = async (app: AnalyticsAppRecord) => {
-		if (!confirm(`Delete analytics app "${app.name}" (${app.appId})? Its API key will stop working immediately.`)) {
+		if (
+			!confirm(
+				`Delete analytics app "${app.name}" (${app.appId})? Its API key will stop working immediately.`,
+			)
+		) {
 			return
 		}
 		setBusy(true)
@@ -132,7 +155,7 @@ export const AnalyticsSdkTab: React.FC<AnalyticsSdkTabProps> = ({
 		}
 	}
 
-	const snippets: Record<"ts" | "node" | "curl", string> = {
+	const snippets: Record<SnippetLanguage, string> = {
 		ts: `// Lightweight Self-Hosted Hoshino Analytics Client (Browser / TS)
 const ANALYTICS_URL = "${API_BASE_URL}/api/analytics/collect";
 const ANALYTICS_KEY = "${activeApiKey}";
@@ -198,14 +221,23 @@ await fetch("${API_BASE_URL}/api/analytics/collect", {
 	return (
 		<div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
 			{/* App & Measurement Protocol API Keys */}
-			<div className="glass-card" style={{ padding: "16px 18px" }}>
-				<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap", marginBottom: "12px" }}>
+			<div className="sharp-card" style={{ padding: "16px 18px" }}>
+				<div
+					style={{
+						display: "flex",
+						justifyContent: "space-between",
+						alignItems: "center",
+						gap: "12px",
+						flexWrap: "wrap",
+						marginBottom: "14px",
+					}}
+				>
 					<div>
-						<h4 style={{ fontSize: "0.92rem", fontWeight: 600, display: "flex", alignItems: "center", gap: "6px" }}>
-							<Key size={15} color="#fbbf24" />
-							Measurement Protocol Apps & API Keys
-						</h4>
-						<p style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+						<h3 style={{ fontSize: "15px", fontWeight: 600, display: "flex", alignItems: "center", gap: "8px" }}>
+							<Key size={15} color="var(--color-status-amber)" />
+							<span>Measurement Protocol Apps & API Keys</span>
+						</h3>
+						<p style={{ fontSize: "12px", color: "var(--color-text-muted)" }}>
 							Create dedicated API keys for external bots, websites, or services to send events to Hoshino Analytics
 						</p>
 					</div>
@@ -216,132 +248,136 @@ await fetch("${API_BASE_URL}/api/analytics/collect", {
 							value={newAppName}
 							onChange={(e) => setNewAppName(e.target.value)}
 							placeholder="New app name (e.g. Portfolio Web)"
-							style={{
-								padding: "7px 11px",
-								borderRadius: "8px",
-								border: "1px solid var(--border-color)",
-								background: "rgba(255,255,255,0.04)",
-								color: "var(--text-main)",
-								fontSize: "0.78rem",
-								minWidth: "210px",
-							}}
+							className="sharp-input"
+							style={{ width: "220px" }}
 						/>
 						<select
 							value={newAppPlatform}
 							onChange={(e) => setNewAppPlatform(e.target.value)}
-							style={{
-								padding: "7px 10px",
-								borderRadius: "8px",
-								border: "1px solid var(--border-color)",
-								background: "var(--bg-card)",
-								color: "var(--text-main)",
-								fontSize: "0.78rem",
-							}}
+							className="sharp-select"
+							aria-label="New app platform"
 						>
 							<option value="external">External App</option>
 							<option value="web">Web App</option>
 							<option value="bot">External Bot</option>
 							<option value="backend">Backend Service</option>
 						</select>
-						<button type="submit" disabled={busy || !newAppName.trim()} className="gradient-btn" style={{ padding: "7px 12px", fontSize: "0.78rem" }}>
+						<SharpButton
+							type="submit"
+							variant="primary"
+							size="sm"
+							disabled={busy || !newAppName.trim()}
+						>
 							<Plus size={14} />
-							Create App
-						</button>
+							<span>Create App</span>
+						</SharpButton>
 					</form>
 				</div>
 
-				<div style={{ overflowX: "auto" }}>
-					<table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.77rem" }}>
+				<div className="sharp-table-wrap">
+					<table className="sharp-table">
 						<thead>
-							<tr style={{ color: "var(--text-dim)", textAlign: "left", borderBottom: "1px solid var(--border-color)" }}>
-								<th style={{ padding: "6px 8px" }}>App</th>
-								<th style={{ padding: "6px 8px" }}>API Key (`x-analytics-key`)</th>
-								<th style={{ padding: "6px 8px", textAlign: "right" }}>Events</th>
-								<th style={{ padding: "6px 8px" }}>Status</th>
-								<th style={{ padding: "6px 8px", textAlign: "right" }}>Actions</th>
+							<tr>
+								<th>App</th>
+								<th>API Key (x-analytics-key)</th>
+								<th style={{ textAlign: "right" }}>Events</th>
+								<th>Status</th>
+								<th style={{ textAlign: "right" }}>Actions</th>
 							</tr>
 						</thead>
 						<tbody>
 							{apps.map((app) => {
 								const isInternal = app.appId === "hoshino-internal"
 								return (
-									<tr key={app.appId} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
-										<td style={{ padding: "8px" }}>
+									<tr key={app.appId}>
+										<td>
 											<div style={{ fontWeight: 600 }}>{app.name}</div>
-											<div style={{ fontSize: "0.7rem", fontFamily: "var(--font-mono)", color: "var(--text-dim)" }}>
-												{app.appId} • {app.platform}
+											<div className="mono" style={{ fontSize: "11px", color: "var(--color-text-dim)" }}>
+												{app.appId} · {app.platform}
 											</div>
 										</td>
-										<td style={{ padding: "8px" }}>
+										<td>
 											<div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-												<code style={{ fontFamily: "var(--font-mono)", fontSize: "0.72rem", padding: "3px 7px", borderRadius: "6px", background: "rgba(255,255,255,0.04)", color: "#00f2fe" }}>
+												<code
+													className="sharp-subcard mono"
+													style={{
+														fontSize: "12px",
+														padding: "3px 8px",
+														color: "var(--color-primary-pink)",
+													}}
+												>
 													{app.apiKey}
 												</code>
-												<button
-													type="button"
+												<SharpButton
+													variant="surface"
+													size="sm"
+													iconOnly
 													onClick={() => void handleCopy(`key-${app.appId}`, app.apiKey)}
-													className="secondary-btn"
-													style={{ padding: "3px 6px", fontSize: "0.7rem" }}
 													title="Copy API Key"
+													aria-label={`Copy key for ${app.name}`}
 												>
-													{copiedKey === `key-${app.appId}` ? <Check size={12} color="#34d399" /> : <Copy size={12} />}
-												</button>
+													{copiedKey === `key-${app.appId}` ? (
+														<Check size={12} color="var(--color-status-green)" />
+													) : (
+														<Copy size={12} />
+													)}
+												</SharpButton>
 											</div>
 										</td>
-										<td style={{ padding: "8px", textAlign: "right", fontFamily: "var(--font-mono)" }}>
+										<td className="mono" style={{ textAlign: "right" }}>
 											<div>{app.eventsCount.toLocaleString()}</div>
 											{app.lastEventAt && (
-												<div style={{ fontSize: "0.66rem", color: "var(--text-dim)" }}>
+												<div style={{ fontSize: "11px", color: "var(--color-text-dim)" }}>
 													{formatRelativeTime(app.lastEventAt)}
 												</div>
 											)}
 										</td>
-										<td style={{ padding: "8px" }}>
-											<span
-												style={{
-													fontSize: "0.7rem",
-													padding: "2px 8px",
-													borderRadius: "999px",
-													background: app.isActive ? "rgba(16,185,129,0.16)" : "rgba(239,68,68,0.16)",
-													color: app.isActive ? "#34d399" : "#f87171",
-													border: `1px solid ${app.isActive ? "rgba(16,185,129,0.4)" : "rgba(239,68,68,0.4)"}`,
-												}}
-											>
-												{app.isActive ? "Active" : "Disabled"}
-											</span>
+										<td>
+											<StatusPill
+												status={app.isActive ? "connected" : "disconnected"}
+												label={app.isActive ? "Active" : "Disabled"}
+											/>
 										</td>
-										<td style={{ padding: "8px", textAlign: "right" }}>
+										<td style={{ textAlign: "right" }}>
 											<div style={{ display: "inline-flex", gap: "6px" }}>
-												<button
-													type="button"
+												<SharpButton
+													variant="surface"
+													size="sm"
 													onClick={() => setSelectedSnippetAppId(app.appId)}
-													className="secondary-btn"
-													style={{ padding: "4px 8px", fontSize: "0.7rem" }}
 												>
 													Use in SDK
-												</button>
+												</SharpButton>
 												{!isInternal && (
 													<>
-														<button
-															type="button"
+														<SharpButton
+															variant="surface"
+															size="sm"
+															iconOnly
 															disabled={busy}
 															onClick={() => void handleToggleApp(app)}
-															className="secondary-btn"
-															style={{ padding: "4px 7px" }}
 															title={app.isActive ? "Disable app" : "Enable app"}
+															aria-label={app.isActive ? `Disable ${app.name}` : `Enable ${app.name}`}
 														>
-															<Power size={12} color={app.isActive ? "#fbbf24" : "#34d399"} />
-														</button>
-														<button
-															type="button"
+															<Power
+																size={13}
+																color={
+																	app.isActive
+																		? "var(--color-status-amber)"
+																		: "var(--color-status-green)"
+																}
+															/>
+														</SharpButton>
+														<SharpButton
+															variant="danger"
+															size="sm"
+															iconOnly
 															disabled={busy}
 															onClick={() => void handleDeleteApp(app)}
-															className="danger-btn"
-															style={{ padding: "4px 7px" }}
 															title="Delete app"
+															aria-label={`Delete ${app.name}`}
 														>
-															<Trash2 size={12} />
-														</button>
+															<Trash2 size={13} />
+														</SharpButton>
 													</>
 												)}
 											</div>
@@ -355,105 +391,70 @@ await fetch("${API_BASE_URL}/api/analytics/collect", {
 			</div>
 
 			{/* Bottom Grid: Drop-in SDK Snippets + Live Custom Event Playground */}
-			<div
-				style={{
-					display: "grid",
-					gridTemplateColumns: "minmax(360px, 1.35fr) minmax(300px, 1fr)",
-					gap: "14px",
-				}}
-			>
-				{/* SDK Snippets */}
-				<div className="glass-card" style={{ padding: "16px 18px" }}>
-					<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "10px", flexWrap: "wrap" }}>
-						<h4 style={{ fontSize: "0.9rem", fontWeight: 600, display: "flex", alignItems: "center", gap: "6px" }}>
-							<Code2 size={15} color="#00f2fe" />
-							SDK & Measurement Protocol Snippets
-						</h4>
-						<div style={{ display: "flex", gap: "6px" }}>
-							{(["ts", "node", "curl"] as const).map((lang) => (
-								<button
-									key={lang}
-									type="button"
-									onClick={() => setSnippetLang(lang)}
-									className={snippetLang === lang ? "gradient-btn" : "secondary-btn"}
-									style={{ padding: "4px 9px", fontSize: "0.72rem" }}
-								>
-									{lang === "ts" ? "Browser TS" : lang === "node" ? "Bun / Node" : "cURL"}
-								</button>
-							))}
-							<button
-								type="button"
-								onClick={() => void handleCopy("snippet", snippets[snippetLang])}
-								className="secondary-btn"
-								style={{ padding: "4px 8px", fontSize: "0.72rem" }}
-							>
-								{copiedKey === "snippet" ? <Check size={12} color="#34d399" /> : <Copy size={12} />}
-								Copy
-							</button>
-						</div>
+			<div className="analytics-split-wide">
+				<div className="sharp-card" style={{ padding: "16px 18px", display: "flex", flexDirection: "column", gap: "12px" }}>
+					<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+						<h3 style={{ fontSize: "15px", fontWeight: 600, display: "flex", alignItems: "center", gap: "8px" }}>
+							<Code2 size={15} color="var(--color-primary-pink)" />
+							<span>SDK & Measurement Protocol Snippets</span>
+						</h3>
+						<SharpButton
+							variant="surface"
+							size="sm"
+							onClick={() => void handleCopy("snippet", snippets[snippetLang])}
+						>
+							{copiedKey === "snippet" ? (
+								<Check size={12} color="var(--color-status-green)" />
+							) : (
+								<Copy size={12} />
+							)}
+							<span>Copy</span>
+						</SharpButton>
 					</div>
 
-					<pre
-						style={{
-							background: "rgba(4, 9, 20, 0.85)",
-							border: "1px solid var(--border-color)",
-							borderRadius: "10px",
-							padding: "12px",
-							fontFamily: "var(--font-mono)",
-							fontSize: "0.74rem",
-							color: "#e2e8f0",
-							overflowX: "auto",
-							lineHeight: 1.5,
-						}}
-					>
+					<SharpTabs
+						tabs={SNIPPET_TABS}
+						activeTab={snippetLang}
+						onChange={setSnippetLang}
+					/>
+
+					<pre className="sharp-codebox" style={{ whiteSpace: "pre", overflowX: "auto" }}>
 						{snippets[snippetLang]}
 					</pre>
 				</div>
 
 				{/* Custom Event Playground */}
-				<form onSubmit={handleSendPlayground} className="glass-card" style={{ padding: "16px 18px", display: "flex", flexDirection: "column", gap: "10px" }}>
-					<h4 style={{ fontSize: "0.9rem", fontWeight: 600, display: "flex", alignItems: "center", gap: "6px" }}>
-						<Play size={14} color="#34d399" />
-						Custom Event Playground
-					</h4>
+				<form
+					onSubmit={handleSendPlayground}
+					className="sharp-card"
+					style={{ padding: "16px 18px", display: "flex", flexDirection: "column", gap: "10px" }}
+				>
+					<h3 style={{ fontSize: "15px", fontWeight: 600, display: "flex", alignItems: "center", gap: "8px" }}>
+						<Play size={14} color="var(--color-status-green)" />
+						<span>Custom Event Playground</span>
+					</h3>
 
 					<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
 						<div>
-							<label style={{ fontSize: "0.7rem", color: "var(--text-dim)", display: "block", marginBottom: "3px" }}>
+							<label style={{ fontSize: "11px", color: "var(--color-text-dim)", display: "block", marginBottom: "4px" }}>
 								Event Name
 							</label>
 							<input
 								type="text"
 								value={pgEventName}
 								onChange={(e) => setPgEventName(e.target.value)}
-								style={{
-									width: "100%",
-									padding: "6px 9px",
-									borderRadius: "7px",
-									border: "1px solid var(--border-color)",
-									background: "rgba(255,255,255,0.04)",
-									color: "var(--text-main)",
-									fontFamily: "var(--font-mono)",
-									fontSize: "0.76rem",
-								}}
+								className="sharp-input mono"
 							/>
 						</div>
 						<div>
-							<label style={{ fontSize: "0.7rem", color: "var(--text-dim)", display: "block", marginBottom: "3px" }}>
+							<label style={{ fontSize: "11px", color: "var(--color-text-dim)", display: "block", marginBottom: "4px" }}>
 								Category
 							</label>
 							<select
 								value={pgCategory}
 								onChange={(e) => setPgCategory(e.target.value)}
-								style={{
-									width: "100%",
-									padding: "6px 9px",
-									borderRadius: "7px",
-									border: "1px solid var(--border-color)",
-									background: "var(--bg-card)",
-									color: "var(--text-main)",
-									fontSize: "0.76rem",
-								}}
+								className="sharp-select"
+								style={{ width: "100%" }}
 							>
 								<option value="custom">custom</option>
 								<option value="web">web</option>
@@ -467,73 +468,48 @@ await fetch("${API_BASE_URL}/api/analytics/collect", {
 
 					<div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: "8px" }}>
 						<div>
-							<label style={{ fontSize: "0.7rem", color: "var(--text-dim)", display: "block", marginBottom: "3px" }}>
+							<label style={{ fontSize: "11px", color: "var(--color-text-dim)", display: "block", marginBottom: "4px" }}>
 								User ID
 							</label>
 							<input
 								type="text"
 								value={pgUserId}
 								onChange={(e) => setPgUserId(e.target.value)}
-								style={{
-									width: "100%",
-									padding: "6px 9px",
-									borderRadius: "7px",
-									border: "1px solid var(--border-color)",
-									background: "rgba(255,255,255,0.04)",
-									color: "var(--text-main)",
-									fontFamily: "var(--font-mono)",
-									fontSize: "0.76rem",
-								}}
+								className="sharp-input mono"
 							/>
 						</div>
 						<div>
-							<label style={{ fontSize: "0.7rem", color: "var(--text-dim)", display: "block", marginBottom: "3px" }}>
+							<label style={{ fontSize: "11px", color: "var(--color-text-dim)", display: "block", marginBottom: "4px" }}>
 								Numeric Value
 							</label>
 							<input
 								type="number"
 								value={pgValue}
 								onChange={(e) => setPgValue(e.target.value)}
-								style={{
-									width: "100%",
-									padding: "6px 9px",
-									borderRadius: "7px",
-									border: "1px solid var(--border-color)",
-									background: "rgba(255,255,255,0.04)",
-									color: "var(--text-main)",
-									fontFamily: "var(--font-mono)",
-									fontSize: "0.76rem",
-								}}
+								className="sharp-input mono"
 							/>
 						</div>
 					</div>
 
 					<div>
-						<label style={{ fontSize: "0.7rem", color: "var(--text-dim)", display: "block", marginBottom: "3px" }}>
-							Event Params (JSON) — Target App: <strong style={{ color: "#00f2fe" }}>{selectedApp?.appId || "hoshino-internal"}</strong>
+						<label style={{ fontSize: "11px", color: "var(--color-text-dim)", display: "block", marginBottom: "4px" }}>
+							Event Params (JSON) — Target App:{" "}
+							<strong style={{ color: "var(--color-primary-pink)" }}>
+								{selectedApp?.appId || "hoshino-internal"}
+							</strong>
 						</label>
 						<textarea
 							rows={4}
 							value={pgParamsJson}
 							onChange={(e) => setPgParamsJson(e.target.value)}
-							style={{
-								width: "100%",
-								padding: "8px 10px",
-								borderRadius: "7px",
-								border: "1px solid var(--border-color)",
-								background: "rgba(4, 9, 20, 0.8)",
-								color: "#e2e8f0",
-								fontFamily: "var(--font-mono)",
-								fontSize: "0.74rem",
-								resize: "vertical",
-							}}
+							className="sharp-textarea"
 						/>
 					</div>
 
-					<button type="submit" disabled={busy} className="gradient-btn" style={{ justifyContent: "center", padding: "8px 14px", fontSize: "0.8rem" }}>
+					<SharpButton type="submit" variant="primary" fullWidth disabled={busy}>
 						<Play size={14} />
-						Send Live Event
-					</button>
+						<span>Send Live Event</span>
+					</SharpButton>
 				</form>
 			</div>
 		</div>

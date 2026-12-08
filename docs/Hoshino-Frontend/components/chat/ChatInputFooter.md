@@ -1,7 +1,7 @@
 ---
 tags: [memory, frontend, components, chat]
 aliases: [ChatInputFooter]
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # `ChatInputFooter`
@@ -17,5 +17,5 @@ Provides the 9-mode outgoing WhatsApp message composer and inline message editin
 - Initializes editing state cleanly via React `key` prop (`editingTarget.id`) without `useEffect` `setState` cascades.
 - **Supported Composer Modes (`ComposerMessageType`)**:
   - `text`, `image`, `video` (with `gifPlayback` toggle), `document`, `sticker` (optional `packname`/`publisher` EXIF), `audio` (with `ptt` Voice Note Ogg/Opus default + built-in `MediaRecorder` microphone capture), `poll` (dynamic 2–12 options + multi-select toggle), `location`, and `contact`.
-- Supports both **Local File** (`FileReader.readAsDataURL`, 24 MB guard) and **External URL** (`http(s)://`) attachments.
+- Supports both **Local File** (`FileReader.readAsDataURL`, 24 MB guard) and **External URL** (`http(s)://`) attachments via [[Hoshino-Frontend/components/chat/ChatAttachmentPanel|ChatAttachmentPanel]], using shared parsers from [[Hoshino-Frontend/components/chat/chatHelpers|chatHelpers]] and inline validation alerts.
 - Embeds [[Hoshino-Frontend/components/chat/QuotedPreviewBar|QuotedPreviewBar]] for reply and edit context headers.

@@ -8,9 +8,10 @@ updated: 2026-12-08
 **Source**: [AgentDetailPage.tsx](../../../../../Hoshino-Frontend/src/pages/AgentDetailPage.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 146
-- **Symbols**: 1
+- **Lines**: 400
+- **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `AgentDetailPage` | `component` | [L10-L145](../../../../../Hoshino-Frontend/src/pages/AgentDetailPage.tsx#L10-L145) | `export const AgentDetailPage: React.FC = () => {` |
+| `ConfigModuleCard` | `interface` | [L33-L38](../../../../../Hoshino-Frontend/src/pages/AgentDetailPage.tsx#L33-L38) | `interface ConfigModuleCard {` |
+| `AgentDetailPage` | `component` | [L92-L399](../../../../../Hoshino-Frontend/src/pages/AgentDetailPage.tsx#L92-L399) | Agent detail & configuration hub ('/console/agents/:agentId') aligned to Page 2 ('11201'). |

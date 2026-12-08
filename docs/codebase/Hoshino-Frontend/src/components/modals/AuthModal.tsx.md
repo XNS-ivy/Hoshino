@@ -8,10 +8,10 @@ updated: 2026-12-08
 **Source**: [AuthModal.tsx](../../../../../../Hoshino-Frontend/src/components/modals/AuthModal.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 108
+- **Lines**: 101
 - **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `AuthModalProps` | `interface` | [L7-L10](../../../../../../Hoshino-Frontend/src/components/modals/AuthModal.tsx#L7-L10) | `interface AuthModalProps {` |
-| `AuthModal` | `component` | [L12-L12](../../../../../../Hoshino-Frontend/src/components/modals/AuthModal.tsx#L12-L12) | `export const AuthModal: React.FC<AuthModalProps> = ({ agent, onClose }) => {` |
+| `AuthModalProps` | `interface` | [L10-L13](../../../../../../Hoshino-Frontend/src/components/modals/AuthModal.tsx#L10-L13) | `interface AuthModalProps {` |
+| `AuthModal` | `component` | [L16-L16](../../../../../../Hoshino-Frontend/src/components/modals/AuthModal.tsx#L16-L16) | WhatsApp device linking modal presenting QR scan, 8-digit pairing code, or active session state. |

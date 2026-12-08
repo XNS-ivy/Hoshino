@@ -1,16 +1,16 @@
 ---
 tags: [memory, frontend, components, settings, bluearchive]
 aliases: [BlueArchiveSettingsTab]
-updated: 2026-12-01
+updated: 2026-12-09
 ---
 
 # `BlueArchiveSettingsTab`
 
-> **Source Code**: [BlueArchiveSettingsTab.tsx](../../../../Hoshino-Frontend/src/components/settings/BlueArchiveSettingsTab.tsx) (1162 lines)
+> **Source Code**: [BlueArchiveSettingsTab.tsx](../../../../Hoshino-Frontend/src/components/settings/BlueArchiveSettingsTab.tsx) (572 lines)
 > **Directory MOC**: [[Hoshino-Frontend/components/settings/README|Settings Tabs MOC]]
 
 ## Role & Architectural Scope
-Fetches, validates, edits, and resets per-agent `AgentBlueArchiveSettings` governing Gacha rates/costs, Daily rewards/tickets, PvP Duel wagering rules, and Raid/Bounty/Bond multipliers.
+Fetches, validates, edits, and resets per-agent `AgentBlueArchiveSettings` governing Gacha rates/costs, Daily rewards/tickets, PvP Duel wagering rules, and Raid/Bounty/Bond multipliers using declarative `NumericFieldConfig[]` groups and skewed tactical switches.
 
 ## Props, Defaults & API Operations
 - `BlueArchiveSettingsTabProps`: `{ agentId: string; onShowToast: (type: "success" | "error", message: string) => void }`

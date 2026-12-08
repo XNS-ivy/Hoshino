@@ -8,9 +8,9 @@ updated: 2026-12-08
 **Source**: [AgentListPage.tsx](../../../../../Hoshino-Frontend/src/pages/AgentListPage.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 245
+- **Lines**: 326
 - **Symbols**: 1
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `AgentListPage` | `component` | [L27-L244](../../../../../Hoshino-Frontend/src/pages/AgentListPage.tsx#L27-L244) | `export const AgentListPage: React.FC = () => {` |
+| `AgentListPage` | `component` | [L33-L325](../../../../../Hoshino-Frontend/src/pages/AgentListPage.tsx#L33-L325) | Main multi-tenant WhatsApp console ('/console') aligned to Page 2 ('10875'). |

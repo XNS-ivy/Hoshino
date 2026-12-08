@@ -8,11 +8,10 @@ updated: 2026-12-08
 **Source**: [GroupSettingsTab.tsx](../../../../../../Hoshino-Frontend/src/components/settings/GroupSettingsTab.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 607
-- **Symbols**: 3
+- **Lines**: 539
+- **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `GroupSettingsItem` | `interface` | [L15-L30](../../../../../../Hoshino-Frontend/src/components/settings/GroupSettingsTab.tsx#L15-L30) | `export interface GroupSettingsItem {` |
-| `GroupSettingsTabProps` | `interface` | [L32-L41](../../../../../../Hoshino-Frontend/src/components/settings/GroupSettingsTab.tsx#L32-L41) | `interface GroupSettingsTabProps {` |
-| `GroupSettingsTab` | `component` | [L43-L49](../../../../../../Hoshino-Frontend/src/components/settings/GroupSettingsTab.tsx#L43-L49) | `export const GroupSettingsTab: React.FC<GroupSettingsTabProps> = ({` |
+| `GroupSettingsTabProps` | `interface` | [L20-L29](../../../../../../Hoshino-Frontend/src/components/settings/GroupSettingsTab.tsx#L20-L29) | `interface GroupSettingsTabProps {` |
+| `GroupSettingsTab` | `component` | [L32-L38](../../../../../../Hoshino-Frontend/src/components/settings/GroupSettingsTab.tsx#L32-L38) | Per-group WhatsApp listening, inline custom prefix, moderation policies & nested command override launcher. |

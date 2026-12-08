@@ -1,7 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from "react"
+import type React from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
+	AlertCircle,
 	Archive,
 	ArchiveRestore,
+	ArrowLeft,
 	BellOff,
 	Bot,
 	Mail,
@@ -31,27 +34,14 @@ import type {
 import { ChatInputFooter } from "./chat/ChatInputFooter"
 import { ChatMessageList } from "./chat/ChatMessageList"
 import { ChatSidebar } from "./chat/ChatSidebar"
+import { getContentText } from "./chat/chatHelpers"
 import type { EditingTarget, QuotedTarget } from "./chat/QuotedPreviewBar"
+import { ModalShell } from "./ui/ModalShell"
+import { SharpButton } from "./ui/SharpButton"
+import { StatusPill } from "./ui/StatusPill"
 
 const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
-
-const getContentText = (content: unknown): string => {
-	if (!content) return ""
-	if (typeof content === "string") {
-		try {
-			const parsed = JSON.parse(content)
-			return String(parsed.text || parsed.caption || parsed.name || content)
-		} catch {
-			return content
-		}
-	}
-	if (typeof content === "object" && content !== null) {
-		const obj = content as Record<string, unknown>
-		return String(obj.text || obj.caption || obj.name || "")
-	}
-	return String(content)
-}
 
 function sortChatsList(list: ChatSummary[]): ChatSummary[] {
 	return [...list].sort((a, b) => {
@@ -68,19 +58,7 @@ interface ChatConsoleModalProps {
 	onClose: () => void
 }
 
-const headerActionBtnStyle: React.CSSProperties = {
-	padding: "6px 10px",
-	borderRadius: "7px",
-	border: "1px solid var(--border-color)",
-	background: "rgba(255, 255, 255, 0.05)",
-	color: "var(--text-main)",
-	fontSize: "0.75rem",
-	cursor: "pointer",
-	display: "flex",
-	alignItems: "center",
-	gap: "5px",
-}
-
+/** Real-time split-pane WhatsApp console modal with WebSocket message streaming and composer actions. */
 export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 	agent,
 	onClose,
@@ -95,9 +73,10 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 	const [isMutatingChat, setIsMutatingChat] = useState(false)
 	const [quotedTarget, setQuotedTarget] = useState<QuotedTarget | null>(null)
 	const [editingTarget, setEditingTarget] = useState<EditingTarget | null>(null)
+	const [consoleError, setConsoleError] = useState<string | null>(null)
 	const [nowMs, setNowMs] = useState(() => Date.now())
 
-	const fetchChats = useCallback(async () => {
+	const refreshChats = useCallback(async () => {
 		try {
 			const data = await fetchAgentChats(agent.agentId)
 			setChats(sortChatsList(data))
@@ -108,31 +87,44 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 		}
 	}, [agent.agentId])
 
-	const fetchMessages = useCallback(
-		async (jid: string) => {
-			setIsLoadingMessages(true)
-			try {
-				const data = await fetchChatMessages(agent.agentId, jid)
-				setMessages(data)
-			} catch (err) {
-				console.error("Failed to fetch messages:", err)
-			} finally {
-				setIsLoadingMessages(false)
-			}
-		},
-		[agent.agentId],
-	)
-
 	useEffect(() => {
-		fetchChats()
-	}, [fetchChats])
+		let cancelled = false
+		async function loadInitialChats() {
+			try {
+				const data = await fetchAgentChats(agent.agentId)
+				if (!cancelled) setChats(sortChatsList(data))
+			} catch (err) {
+				console.error("Failed to fetch chats:", err)
+			} finally {
+				if (!cancelled) setIsLoadingChats(false)
+			}
+		}
+		void loadInitialChats()
+		return () => {
+			cancelled = true
+		}
+	}, [agent.agentId])
 
 	useEffect(() => {
 		activeJidRef.current = activeJid
-		if (activeJid) void fetchMessages(activeJid)
-	}, [activeJid, fetchMessages])
+		if (!activeJid) return
+		let cancelled = false
+		async function loadThread(jid: string) {
+			try {
+				const data = await fetchChatMessages(agent.agentId, jid)
+				if (!cancelled) setMessages(data)
+			} catch (err) {
+				console.error("Failed to fetch messages:", err)
+			} finally {
+				if (!cancelled) setIsLoadingMessages(false)
+			}
+		}
+		void loadThread(activeJid)
+		return () => {
+			cancelled = true
+		}
+	}, [activeJid, agent.agentId])
 
-	// WebSocket Realtime Handler
 	useEffect(() => {
 		const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:"
 		const wsHost = window.location.hostname || "localhost"
@@ -144,7 +136,7 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 				const data: WSEvent = JSON.parse(event.data)
 				if (data.type === "message_new") {
 					const newMsg = data.payload as ChatMessage
-					fetchChats()
+					void refreshChats()
 					if (activeJidRef.current && newMsg.jid === activeJidRef.current) {
 						setMessages((prev) => {
 							if (prev.some((m) => m.id === newMsg.id)) {
@@ -177,7 +169,15 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 		}
 
 		return () => ws.close()
-	}, [agent.agentId, fetchChats])
+	}, [agent.agentId, refreshChats])
+
+	const handleSelectChat = (jid: string) => {
+		setQuotedTarget(null)
+		setEditingTarget(null)
+		setConsoleError(null)
+		setIsLoadingMessages(true)
+		setActiveJid(jid)
+	}
 
 	const handleReplyToMessage = (msg: ChatMessage) => {
 		setEditingTarget(null)
@@ -205,6 +205,7 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 	const handleEditMessage = async (msgId: string, newText: string) => {
 		if (!activeJid) return
 		setIsSending(true)
+		setConsoleError(null)
 		try {
 			const updated = await performMessageAction(agent.agentId, msgId, {
 				action: "edit",
@@ -214,13 +215,14 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 			setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)))
 			setEditingTarget(null)
 		} catch (err) {
-			alert(`Failed to edit message: ${err}`)
+			setConsoleError(`Failed to edit message: ${err}`)
 		} finally {
 			setIsSending(false)
 		}
 	}
 
 	const handleReactTo = async (msg: ChatMessage, emoji: string) => {
+		setConsoleError(null)
 		try {
 			const updated = await performMessageAction(agent.agentId, msg.id, {
 				action: "react",
@@ -229,12 +231,13 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 			})
 			setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)))
 		} catch (err) {
-			alert(`Failed to react to message: ${err}`)
+			setConsoleError(`Failed to react to message: ${err}`)
 		}
 	}
 
 	const handleDeleteMessage = async (msg: ChatMessage) => {
 		if (!window.confirm("Delete this message for everyone on WhatsApp?")) return
+		setConsoleError(null)
 		try {
 			const updated = await performMessageAction(agent.agentId, msg.id, {
 				action: "delete",
@@ -242,11 +245,12 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 			})
 			setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)))
 		} catch (err) {
-			alert(`Failed to delete message: ${err}`)
+			setConsoleError(`Failed to delete message: ${err}`)
 		}
 	}
 
 	const handleTogglePinMessage = async (msg: ChatMessage, pin: boolean) => {
+		setConsoleError(null)
 		try {
 			const updated = await performMessageAction(agent.agentId, msg.id, {
 				action: pin ? "pin" : "unpin",
@@ -255,7 +259,7 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 			})
 			setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)))
 		} catch (err) {
-			alert(`Failed to ${pin ? "pin" : "unpin"} message: ${err}`)
+			setConsoleError(`Failed to ${pin ? "pin" : "unpin"} message: ${err}`)
 		}
 	}
 
@@ -264,14 +268,15 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 	) => {
 		if (!activeJid) return
 		setIsSending(true)
+		setConsoleError(null)
 		try {
 			await sendAgentMessage(agent.agentId, {
 				...payload,
 				recipient: activeJid,
 			})
-			await fetchChats()
+			await refreshChats()
 		} catch (err) {
-			alert(`Failed to send message: ${err}`)
+			setConsoleError(`Failed to send message: ${err}`)
 		} finally {
 			setIsSending(false)
 		}
@@ -280,6 +285,7 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 	const handleChatModify = async (payload: ChatModifyPayload) => {
 		if (!activeJid || isMutatingChat) return
 		setIsMutatingChat(true)
+		setConsoleError(null)
 		try {
 			const updatedChat = await modifyAgentChat(
 				agent.agentId,
@@ -293,7 +299,7 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 				),
 			)
 		} catch (err) {
-			alert(`Chat modification failed: ${err}`)
+			setConsoleError(`Chat modification failed: ${err}`)
 		} finally {
 			setIsMutatingChat(false)
 		}
@@ -306,279 +312,295 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 	)
 
 	return (
-		<div
-			style={{
-				position: "fixed",
-				top: 0,
-				left: 0,
-				right: 0,
-				bottom: 0,
-				background: "rgba(0, 0, 0, 0.82)",
-				backdropFilter: "blur(10px)",
-				display: "flex",
-				alignItems: "center",
-				justifyContent: "center",
-				zIndex: 120,
-				padding: "20px",
-			}}
+		<ModalShell
+			title={`Live Chat Console: ${agent.name}`}
+			eyebrow="SEC-09 // CHAT CONSOLE"
+			subtitle="Real-time WhatsApp message inspector & multi-format composer"
+			size="full"
+			flushBody
+			onClose={onClose}
+			headerExtra={<StatusPill status="online" label="WebSocket Connected" />}
 		>
-			<div
-				className="glass-panel"
-				style={{
-					width: "100%",
-					maxWidth: "1120px",
-					height: "88vh",
-					display: "flex",
-					flexDirection: "column",
-					background: "var(--bg-card)",
-					overflow: "hidden",
-				}}
-			>
-				{/* Modal Header */}
-				<div
-					style={{
-						padding: "16px 24px",
-						borderBottom: "1px solid var(--border-color)",
-						display: "flex",
-						alignItems: "center",
-						justifyContent: "space-between",
-					}}
-				>
-					<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-						<div
-							style={{
-								width: "36px",
-								height: "36px",
-								borderRadius: "10px",
-								background: "linear-gradient(135deg, #00f2fe 0%, #4facfe 100%)",
-								display: "flex",
-								alignItems: "center",
-								justifyContent: "center",
-							}}
-						>
-							<Bot size={20} color="#040914" />
-						</div>
-						<div>
-							<h3 style={{ fontSize: "1.1rem", fontWeight: 600 }}>
-								Live Chat Console: {agent.name}
-							</h3>
-							<span style={{ fontSize: "0.78rem", color: "var(--status-green)", display: "flex", alignItems: "center", gap: "6px" }}>
-								<span className="status-dot connected" /> Real-time WebSocket Connected
-							</span>
-						</div>
-					</div>
-
-					<button
-						type="button"
-						onClick={onClose}
-						style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }}
+			{consoleError && (
+				<div className="modal-inline-status">
+					<div
+						className="modal-alert modal-alert--error"
+						style={{ justifyContent: "space-between", alignItems: "center" }}
 					>
-						<X size={22} />
-					</button>
+						<span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+							<AlertCircle size={15} /> {consoleError}
+						</span>
+						<button
+							type="button"
+							onClick={() => setConsoleError(null)}
+							style={{
+								background: "none",
+								border: "none",
+								color: "inherit",
+								cursor: "pointer",
+								padding: "2px",
+							}}
+							aria-label="Dismiss error"
+						>
+							<X size={14} />
+						</button>
+					</div>
 				</div>
+			)}
 
-				{/* Body */}
-				<div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
-					<ChatSidebar
-						chats={chats}
-						activeJid={activeJid}
-						isLoading={isLoadingChats}
-						onSelectChat={(jid) => {
-							setQuotedTarget(null)
-							setEditingTarget(null)
-							setActiveJid(jid)
-						}}
-					/>
+			<div className="chat-split-shell" data-has-active={Boolean(activeJid)}>
+				<ChatSidebar
+					chats={chats}
+					activeJid={activeJid}
+					isLoading={isLoadingChats}
+					onSelectChat={handleSelectChat}
+				/>
 
-					{/* Right Panel: Message History & Composer */}
-					<div style={{ flex: 1, display: "flex", flexDirection: "column", background: "rgba(0, 0, 0, 0.1)" }}>
-						{activeJid ? (
-							<>
-								{/* Chat Header + WhatsApp Chat Modify Actions */}
+				<div className="chat-thread-pane">
+					{activeJid ? (
+						<>
+							<div className="chat-thread-header">
 								<div
 									style={{
-										padding: "12px 20px",
-										borderBottom: "1px solid var(--border-color)",
-										background: "rgba(0, 0, 0, 0.22)",
 										display: "flex",
 										alignItems: "center",
-										justifyContent: "space-between",
-										gap: "12px",
-										flexWrap: "wrap",
+										gap: "10px",
+										minWidth: 0,
 									}}
 								>
-									<div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-										<div
+									<SharpButton
+										variant="surface"
+										size="sm"
+										iconOnly
+										className="chat-mobile-back"
+										onClick={() => setActiveJid(null)}
+										title="Back to conversations"
+										aria-label="Back to conversations"
+									>
+										<ArrowLeft size={15} />
+									</SharpButton>
+
+									<div className="chat-item__avatar">
+										<img
+											src={`${API_BASE_URL}/api/agents/${agent.agentId}/avatar?jid=${encodeURIComponent(activeJid)}`}
+											alt="Chat avatar"
 											style={{
-												width: "34px",
-												height: "34px",
-												borderRadius: "50%",
-												background: "rgba(255, 255, 255, 0.1)",
-												display: "flex",
-												alignItems: "center",
-												justifyContent: "center",
-												overflow: "hidden",
+												width: "100%",
+												height: "100%",
+												objectFit: "cover",
 											}}
-										>
-											<img
-												src={`${API_BASE_URL}/api/agents/${agent.agentId}/avatar?jid=${encodeURIComponent(activeJid)}`}
-												alt="Chat avatar"
-												style={{ width: "100%", height: "100%", objectFit: "cover" }}
-												onError={(e) => {
-													e.currentTarget.style.display = "none"
-													const sibling = e.currentTarget.nextElementSibling as HTMLElement
-													if (sibling) sibling.style.display = "flex"
-												}}
-											/>
-											<span style={{ display: "none" }}>
-												<User size={16} />
-											</span>
-										</div>
-										<div>
-											<span style={{ fontWeight: 600, fontSize: "0.95rem", display: "block" }}>
-												{activeChat?.name || activeJid}
-											</span>
-											{activeChat?.name && (
-												<span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
-													{activeJid}
-												</span>
-											)}
-										</div>
+											onError={(e) => {
+												e.currentTarget.style.display = "none"
+												const sibling = e.currentTarget
+													.nextElementSibling as HTMLElement
+												if (sibling) sibling.style.display = "flex"
+											}}
+										/>
+										<span style={{ display: "none" }}>
+											<User size={16} />
+										</span>
 									</div>
 
-									{/* WhatsApp chatModify Actions */}
-									<div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-										<button
-											type="button"
-											disabled={isMutatingChat}
-											onClick={() =>
-												handleChatModify({ pin: !activeChat?.isPinned })
-											}
+									<div style={{ minWidth: 0 }}>
+										<span
 											style={{
-												...headerActionBtnStyle,
-												color: activeChat?.isPinned ? "var(--primary-cyan)" : "var(--text-main)",
+												fontWeight: 700,
+												fontSize: "14.5px",
+												display: "block",
+												color: "var(--color-text-main)",
 											}}
-											title={activeChat?.isPinned ? "Unpin chat" : "Pin chat"}
 										>
-											{activeChat?.isPinned ? <PinOff size={13} /> : <Pin size={13} />}
-											{activeChat?.isPinned ? "Unpin" : "Pin"}
-										</button>
-
-										<button
-											type="button"
-											disabled={isMutatingChat}
-											onClick={() =>
-												handleChatModify({ archive: !activeChat?.isArchived })
-											}
-											style={{
-												...headerActionBtnStyle,
-												color: activeChat?.isArchived ? "#f59e0b" : "var(--text-main)",
-											}}
-											title={activeChat?.isArchived ? "Unarchive chat" : "Archive chat"}
-										>
-											{activeChat?.isArchived ? (
-												<ArchiveRestore size={13} />
-											) : (
-												<Archive size={13} />
-											)}
-											{activeChat?.isArchived ? "Unarchive" : "Archive"}
-										</button>
-
-										{isActiveMuted ? (
-											<button
-												type="button"
-												disabled={isMutatingChat}
-												onClick={() => handleChatModify({ muteDurationMs: null })}
-												style={{ ...headerActionBtnStyle, color: "#34d399" }}
-												title="Unmute chat"
+											{activeChat?.name || activeJid}
+										</span>
+										{activeChat?.name && (
+											<span
+												style={{
+													fontFamily: "var(--font-mono)",
+													fontSize: "11.5px",
+													color: "var(--color-text-dim)",
+												}}
 											>
-												<Volume2 size={13} /> Unmute
-											</button>
-										) : (
-											<>
-												<button
-													type="button"
-													disabled={isMutatingChat}
-													onClick={() =>
-														handleChatModify({ muteDurationMs: EIGHT_HOURS_MS })
-													}
-													style={headerActionBtnStyle}
-													title="Mute chat for 8 hours"
-												>
-													<BellOff size={13} /> Mute 8h
-												</button>
-												<button
-													type="button"
-													disabled={isMutatingChat}
-													onClick={() =>
-														handleChatModify({ muteDurationMs: SEVEN_DAYS_MS })
-													}
-													style={headerActionBtnStyle}
-													title="Mute chat for 7 days"
-												>
-													<BellOff size={13} /> 7d
-												</button>
-											</>
+												{activeJid}
+											</span>
 										)}
-
-										<button
-											type="button"
-											disabled={isMutatingChat}
-											onClick={() =>
-												handleChatModify({
-													markRead: (activeChat?.unreadCount || 0) > 0,
-												})
-											}
-											style={headerActionBtnStyle}
-											title={
-												(activeChat?.unreadCount || 0) > 0
-													? "Mark WhatsApp chat read"
-													: "Mark WhatsApp chat unread"
-											}
-										>
-											{(activeChat?.unreadCount || 0) > 0 ? (
-												<>
-													<MailOpen size={13} /> Read
-												</>
-											) : (
-												<>
-													<Mail size={13} /> Unread
-												</>
-											)}
-										</button>
 									</div>
 								</div>
 
-								<ChatMessageList
-									messages={messages}
-									isLoading={isLoadingMessages}
-									onReplyTo={handleReplyToMessage}
-									onReactTo={handleReactTo}
-									onStartEdit={handleStartEdit}
-									onDeleteMessage={handleDeleteMessage}
-									onTogglePin={handleTogglePinMessage}
-								/>
+								<div
+									style={{
+										display: "flex",
+										alignItems: "center",
+										gap: "6px",
+										flexWrap: "wrap",
+									}}
+								>
+									<SharpButton
+										variant="surface"
+										size="sm"
+										disabled={isMutatingChat}
+										onClick={() =>
+											handleChatModify({ pin: !activeChat?.isPinned })
+										}
+										style={
+											activeChat?.isPinned
+												? {
+														borderColor: "var(--color-primary-pink)",
+														color: "var(--color-primary-pink)",
+													}
+												: undefined
+										}
+										title={activeChat?.isPinned ? "Unpin chat" : "Pin chat"}
+									>
+										{activeChat?.isPinned ? (
+											<PinOff size={13} />
+										) : (
+											<Pin size={13} />
+										)}
+										{activeChat?.isPinned ? "Unpin" : "Pin"}
+									</SharpButton>
 
-								<ChatInputFooter
-									key={editingTarget ? `edit-${editingTarget.id}` : "composer"}
-									isSending={isSending}
-									quotedTarget={quotedTarget}
-									editingTarget={editingTarget}
-									onCancelReply={() => setQuotedTarget(null)}
-									onCancelEdit={() => setEditingTarget(null)}
-									onSendMessage={handleSendMessage}
-									onEditMessage={handleEditMessage}
-								/>
-							</>
-						) : (
-							<div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "var(--text-muted)" }}>
-								<Bot size={48} style={{ opacity: 0.3, marginBottom: "12px" }} />
-								<p>Select a conversation on the left or type a new phone number to start messaging.</p>
+									<SharpButton
+										variant="surface"
+										size="sm"
+										disabled={isMutatingChat}
+										onClick={() =>
+											handleChatModify({ archive: !activeChat?.isArchived })
+										}
+										style={
+											activeChat?.isArchived
+												? {
+														borderColor: "var(--color-status-amber)",
+														color: "var(--color-status-amber)",
+													}
+												: undefined
+										}
+										title={
+											activeChat?.isArchived
+												? "Unarchive chat"
+												: "Archive chat"
+										}
+									>
+										{activeChat?.isArchived ? (
+											<ArchiveRestore size={13} />
+										) : (
+											<Archive size={13} />
+										)}
+										{activeChat?.isArchived ? "Unarchive" : "Archive"}
+									</SharpButton>
+
+									{isActiveMuted ? (
+										<SharpButton
+											variant="surface"
+											size="sm"
+											disabled={isMutatingChat}
+											onClick={() => handleChatModify({ muteDurationMs: null })}
+											style={{
+												borderColor: "var(--color-status-green)",
+												color: "var(--color-status-green)",
+											}}
+											title="Unmute chat"
+										>
+											<Volume2 size={13} /> Unmute
+										</SharpButton>
+									) : (
+										<>
+											<SharpButton
+												variant="surface"
+												size="sm"
+												disabled={isMutatingChat}
+												onClick={() =>
+													handleChatModify({ muteDurationMs: EIGHT_HOURS_MS })
+												}
+												title="Mute chat for 8 hours"
+											>
+												<BellOff size={13} /> Mute 8h
+											</SharpButton>
+											<SharpButton
+												variant="surface"
+												size="sm"
+												disabled={isMutatingChat}
+												onClick={() =>
+													handleChatModify({ muteDurationMs: SEVEN_DAYS_MS })
+												}
+												title="Mute chat for 7 days"
+											>
+												<BellOff size={13} /> 7d
+											</SharpButton>
+										</>
+									)}
+
+									<SharpButton
+										variant="surface"
+										size="sm"
+										disabled={isMutatingChat}
+										onClick={() =>
+											handleChatModify({
+												markRead: (activeChat?.unreadCount || 0) > 0,
+											})
+										}
+										title={
+											(activeChat?.unreadCount || 0) > 0
+												? "Mark WhatsApp chat read"
+												: "Mark WhatsApp chat unread"
+										}
+									>
+										{(activeChat?.unreadCount || 0) > 0 ? (
+											<>
+												<MailOpen size={13} /> Read
+											</>
+										) : (
+											<>
+												<Mail size={13} /> Unread
+											</>
+										)}
+									</SharpButton>
+								</div>
 							</div>
-						)}
-					</div>
+
+							<ChatMessageList
+								messages={messages}
+								isLoading={isLoadingMessages}
+								onReplyTo={handleReplyToMessage}
+								onReactTo={handleReactTo}
+								onStartEdit={handleStartEdit}
+								onDeleteMessage={handleDeleteMessage}
+								onTogglePin={handleTogglePinMessage}
+							/>
+
+							<ChatInputFooter
+								key={editingTarget ? `edit-${editingTarget.id}` : "composer"}
+								isSending={isSending}
+								quotedTarget={quotedTarget}
+								editingTarget={editingTarget}
+								onCancelReply={() => setQuotedTarget(null)}
+								onCancelEdit={() => setEditingTarget(null)}
+								onSendMessage={handleSendMessage}
+								onEditMessage={handleEditMessage}
+							/>
+						</>
+					) : (
+						<div
+							style={{
+								flex: 1,
+								display: "flex",
+								flexDirection: "column",
+								alignItems: "center",
+								justifyContent: "center",
+								color: "var(--color-text-muted)",
+								padding: "24px",
+								textAlign: "center",
+								gap: "10px",
+							}}
+						>
+							<Bot size={44} style={{ opacity: 0.35 }} />
+							<p style={{ maxWidth: "420px", fontSize: "13.5px" }}>
+								Select a conversation on the left or enter a new phone number to
+								start messaging.
+							</p>
+						</div>
+					)}
 				</div>
 			</div>
-		</div>
+		</ModalShell>
 	)
 }

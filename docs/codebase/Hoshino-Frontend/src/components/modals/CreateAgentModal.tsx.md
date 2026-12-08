@@ -8,10 +8,10 @@ updated: 2026-12-08
 **Source**: [CreateAgentModal.tsx](../../../../../../Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 180
+- **Lines**: 137
 - **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `CreateAgentModalProps` | `interface` | [L4-L8](../../../../../../Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx#L4-L8) | `interface CreateAgentModalProps {` |
-| `CreateAgentModal` | `component` | [L10-L14](../../../../../../Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx#L10-L14) | `export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({` |
+| `CreateAgentModalProps` | `interface` | [L7-L11](../../../../../../Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx#L7-L11) | `interface CreateAgentModalProps {` |
+| `CreateAgentModal` | `component` | [L14-L18](../../../../../../Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx#L14-L18) | Modal form to provision a new multi-tenant WhatsApp bot instance. |

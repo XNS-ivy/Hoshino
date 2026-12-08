@@ -1,6 +1,9 @@
-import React, { useState } from "react"
-import { AlertTriangle } from "lucide-react"
+import type React from "react"
+import { useState } from "react"
+import { AlertTriangle, Trash2 } from "lucide-react"
 import type { Agent } from "../../types"
+import { ModalShell } from "../ui/ModalShell"
+import { SharpButton } from "../ui/SharpButton"
 
 interface DeleteAgentModalProps {
 	agent: Agent | null
@@ -8,6 +11,7 @@ interface DeleteAgentModalProps {
 	onConfirmDelete: () => Promise<void>
 }
 
+/** Confirmation modal guarding permanent deletion of an agent session and auth credentials. */
 export const DeleteAgentModal: React.FC<DeleteAgentModalProps> = ({
 	agent,
 	onClose,
@@ -17,7 +21,11 @@ export const DeleteAgentModal: React.FC<DeleteAgentModalProps> = ({
 
 	if (!agent) return null
 
-	const handleConfirm = async () => {
+	const handleSafeClose = () => {
+		if (!isDeleting) onClose()
+	}
+
+	const handleDelete = async () => {
 		setIsDeleting(true)
 		try {
 			await onConfirmDelete()
@@ -27,81 +35,67 @@ export const DeleteAgentModal: React.FC<DeleteAgentModalProps> = ({
 	}
 
 	return (
-		<div
-			onClick={(e) => {
-				if (e.target === e.currentTarget && !isDeleting) onClose()
-			}}
-			style={{
-				position: "fixed",
-				top: 0,
-				left: 0,
-				right: 0,
-				bottom: 0,
-				background: "rgba(0, 0, 0, 0.8)",
-				backdropFilter: "blur(8px)",
-				display: "flex",
-				alignItems: "center",
-				justifyContent: "center",
-				zIndex: 110,
-				padding: "20px",
-			}}
-		>
-			<div
-				className="glass-panel"
-				style={{
-					width: "100%",
-					maxWidth: "420px",
-					padding: "28px",
-					background: "var(--bg-card)",
-					textAlign: "center",
-				}}
-			>
+		<ModalShell
+			title="Delete Agent?"
+			eyebrow="SEC-14 // LIFECYCLE"
+			subtitle="Permanent session teardown and credential cleanup"
+			size="sm"
+			onClose={handleSafeClose}
+			footer={
 				<div
 					style={{
-						width: "54px",
-						height: "54px",
-						borderRadius: "50%",
-						background: "rgba(239, 68, 68, 0.15)",
-						border: "1px solid rgba(239, 68, 68, 0.3)",
+						width: "100%",
 						display: "flex",
-						alignItems: "center",
-						justifyContent: "center",
-						margin: "0 auto 16px auto",
+						justifyContent: "flex-end",
+						gap: "10px",
 					}}
 				>
-					<AlertTriangle size={28} color="var(--status-red)" />
-				</div>
-
-				<h3 style={{ fontSize: "1.2rem", fontWeight: 600, marginBottom: "8px" }}>
-					Delete Agent Permanently?
-				</h3>
-
-				<p style={{ fontSize: "0.88rem", color: "var(--text-muted)", marginBottom: "24px", lineHeight: "1.4" }}>
-					Agent <strong style={{ color: "var(--text-main)" }}>{agent.name}</strong> and all authentication keys in PostgreSQL will be permanently deleted.
-				</p>
-
-				<div style={{ display: "flex", gap: "12px", justifyContent: "center" }}>
-					<button
-						type="button"
+					<SharpButton
+						variant="surface"
+						onClick={handleSafeClose}
 						disabled={isDeleting}
-						onClick={onClose}
-						className="secondary-btn"
-						style={{ flex: 1, justifyContent: "center" }}
 					>
 						Cancel
-					</button>
-
-					<button
-						type="button"
+					</SharpButton>
+					<SharpButton
+						variant="danger"
+						onClick={handleDelete}
 						disabled={isDeleting}
-						onClick={handleConfirm}
-						className="danger-btn"
-						style={{ flex: 1, justifyContent: "center", padding: "10px 18px", fontSize: "0.9rem" }}
 					>
-						{isDeleting ? "Deleting..." : "Yes, Delete Agent"}
-					</button>
+						<Trash2 size={15} />
+						{isDeleting ? "Deleting..." : "Confirm Delete"}
+					</SharpButton>
 				</div>
+			}
+		>
+			<div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+				<div className="modal-alert modal-alert--error">
+					<AlertTriangle size={18} style={{ flexShrink: 0, marginTop: "2px" }} />
+					<div>
+						Are you sure you want to delete agent{" "}
+						<strong style={{ color: "var(--color-text-main)" }}>
+							{agent.name}
+						</strong>{" "}
+						(
+						<code style={{ fontFamily: "var(--font-mono)" }}>
+							{agent.agentId}
+						</code>
+						)?
+					</div>
+				</div>
+
+				<p
+					style={{
+						fontSize: "13px",
+						color: "var(--color-text-muted)",
+						lineHeight: 1.55,
+					}}
+				>
+					This action removes the agent configuration, Baileys session keys, and
+					associated PostgreSQL agent data. Active WhatsApp links will disconnect
+					immediately.
+				</p>
 			</div>
-		</div>
+		</ModalShell>
 	)
 }

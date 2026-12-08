@@ -1,16 +1,16 @@
 ---
 tags: [memory, frontend, components, settings, groups, commands]
 aliases: [InGroupCommandModal]
-updated: 2026-12-01
+updated: 2026-12-09
 ---
 
 # `InGroupCommandModal`
 
-> **Source Code**: [InGroupCommandModal.tsx](../../../../Hoshino-Frontend/src/components/settings/InGroupCommandModal.tsx) (948 lines)
+> **Source Code**: [InGroupCommandModal.tsx](../../../../Hoshino-Frontend/src/components/settings/InGroupCommandModal.tsx) (526 lines)
 > **Directory MOC**: [[Hoshino-Frontend/components/settings/README|Settings Tabs MOC]]
 
 ## Role & Architectural Scope
-Deep-dive modal opened from [[Hoshino-Frontend/components/settings/GroupSettingsTab|GroupSettingsTab]] for managing per-group command overrides (`public.agent_group_commands`) across categories and statuses.
+Nested `ModalShell` (`SEC-10 // GROUP POLICY`, `nested={true}`) opened from [[Hoshino-Frontend/components/settings/GroupSettingsTab|GroupSettingsTab]] for managing per-group command overrides (`public.agent_group_commands`), delegating row rendering to [[Hoshino-Frontend/components/settings/InGroupCommandRow|InGroupCommandRow]] and category metadata to [[Hoshino-Frontend/components/settings/inGroupCommandHelpers|inGroupCommandHelpers]].
 
 ## Props & Constants
 - `InGroupCommandModalProps`: `{ agentId: string; groups: GroupSettingsItem[]; selectedGroupJid: string; onClose: () => void; onGroupChanged?: (newGroupJid: string) => void; onShowToast; onRefreshGroups? }`

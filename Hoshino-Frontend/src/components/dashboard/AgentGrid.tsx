@@ -1,6 +1,7 @@
-import React from "react"
+import type React from "react"
 import { ArrowRightLeft, Bot, Plus } from "lucide-react"
 import type { Agent } from "../../types"
+import { SharpButton } from "../ui/SharpButton"
 import { AgentCard } from "./AgentCard"
 
 interface AgentGridProps {
@@ -15,6 +16,7 @@ interface AgentGridProps {
 	onOpenCreateModal: () => void
 }
 
+/** Responsive 3-column grid listing multi-tenant WhatsApp sessions. */
 export const AgentGrid: React.FC<AgentGridProps> = ({
 	agents,
 	isLoading,
@@ -27,8 +29,7 @@ export const AgentGrid: React.FC<AgentGridProps> = ({
 	onOpenCreateModal,
 }) => {
 	return (
-		<>
-			{/* Header */}
+		<section aria-label="WhatsApp Agent List">
 			<div
 				style={{
 					display: "flex",
@@ -36,61 +37,63 @@ export const AgentGrid: React.FC<AgentGridProps> = ({
 					alignItems: "center",
 					marginBottom: "16px",
 					flexWrap: "wrap",
-					gap: "10px",
+					gap: "12px",
 				}}
 			>
-				<h2 style={{ fontSize: "1.2rem", fontWeight: 600 }}>WhatsApp Agent List</h2>
 				<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+					<span className="sharp-blade" style={{ width: "28px" }} aria-hidden="true" />
+					<h2 style={{ fontSize: "18px", fontWeight: 600 }}>
+						WhatsApp Agent Sessions
+					</h2>
+				</div>
+
+				<div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
 					{agents.length >= 2 && (
-						<button
-							type="button"
+						<SharpButton
+							variant="surface"
+							size="sm"
 							onClick={() => onOpenMigrate()}
-							className="secondary-btn"
-							style={{ fontSize: "0.82rem", padding: "6px 12px" }}
 						>
-							<ArrowRightLeft size={14} color="#00f2fe" />
-							Migrate Agent Data
-						</button>
+							<ArrowRightLeft size={14} color="var(--color-primary-pink)" />
+							<span>Migrate Agent Data</span>
+						</SharpButton>
 					)}
-					<span style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>
-						Auto-refreshing every 3 seconds
+					<span
+						className="mono"
+						style={{ fontSize: "12px", color: "var(--color-text-dim)" }}
+					>
+						POLLING // 3s
 					</span>
 				</div>
 			</div>
 
-			{/* Empty State */}
 			{!isLoading && agents.length === 0 && (
 				<div
-					className="glass-panel"
+					className="sharp-panel"
 					style={{
-						padding: "60px 20px",
+						padding: "56px 24px",
 						textAlign: "center",
-						color: "var(--text-muted)",
+						display: "flex",
+						flexDirection: "column",
+						alignItems: "center",
+						gap: "14px",
 					}}
 				>
-					<Bot size={48} style={{ opacity: 0.3, marginBottom: "16px" }} />
-					<h3 style={{ color: "var(--text-main)", marginBottom: "8px" }}>No Agents Available</h3>
-					<p style={{ fontSize: "0.9rem", marginBottom: "20px" }}>
-						Click the button below to create and connect a new WhatsApp agent.
+					<Bot size={44} color="var(--color-primary-pink)" />
+					<h3 style={{ fontSize: "18px", color: "var(--color-text-main)" }}>
+						No Agents Available
+					</h3>
+					<p style={{ fontSize: "14px", color: "var(--color-text-muted)", maxWidth: "400px" }}>
+						Create a new WhatsApp instance to start pairing, chat routing, and command execution.
 					</p>
-					<button
-						type="button"
-						onClick={onOpenCreateModal}
-						className="gradient-btn"
-					>
-						<Plus size={18} /> Create First Agent
-					</button>
+					<SharpButton variant="primary" onClick={onOpenCreateModal}>
+						<Plus size={16} />
+						<span>Create First Agent</span>
+					</SharpButton>
 				</div>
 			)}
 
-			{/* Grid Layout */}
-			<div
-				style={{
-					display: "grid",
-					gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
-					gap: "20px",
-				}}
-			>
+			<div className="agent-grid-3">
 				{agents.map((agent) => (
 					<AgentCard
 						key={agent.agentId}
@@ -104,6 +107,6 @@ export const AgentGrid: React.FC<AgentGridProps> = ({
 					/>
 				))}
 			</div>
-		</>
+		</section>
 	)
 }
