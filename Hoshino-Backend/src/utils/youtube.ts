@@ -1,11 +1,10 @@
 import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
-import youtubedl from "youtube-dl-exec"
 import { withYtdlpCookies } from "./cookies"
 import { logger } from "./logger"
-import { transcodeForWhatsapp } from "./media"
-import { withTimeout } from "./networkGuard"
+import { convertToMp3, transcodeForWhatsapp } from "./media"
+import { runYtdlpDownload, runYtdlpJson } from "./ytdlp"
 
 export interface YoutubeMetadata {
 	id: string
@@ -104,13 +103,16 @@ export async function fetchYoutubeMetadata(
 			noWarnings: true,
 			noCheckCertificates: true,
 			preferFreeFormats: true,
+			noPlaylist: true,
+			socketTimeout: 10,
+			retries: 2,
 		})
-		const rawInfo = (await withTimeout(
-			youtubedl(target, ytdlOpts),
-			20_000,
+		const rawInfo = await runYtdlpJson<Record<string, unknown>>(
+			target,
+			ytdlOpts,
+			15_000,
 			"YouTube metadata extraction timed out",
-			"DownloaderError",
-		)) as Record<string, unknown>
+		)
 
 		const entries = rawInfo.entries as Record<string, unknown>[] | undefined
 		const info = entries?.[0] ?? rawInfo
@@ -172,62 +174,72 @@ export async function downloadYoutubeMedia(
 		)
 	}
 
-	const tempDir = os.tmpdir()
+	const workDir = await fs.mkdtemp(path.join(os.tmpdir(), "hoshino_yt_"))
 	const safeTitle = sanitizeFileName(meta.title) || "youtube_media"
 	const ext = type === "video" ? "mp4" : "mp3"
-	const outputPath = path.join(
-		tempDir,
-		`hoshino_yt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`,
-	)
 
 	try {
 		if (type === "video") {
 			const ytdlOpts = await withYtdlpCookies("youtube", {
-				output: outputPath,
 				format:
 					"bestvideo[vcodec^=avc1][height<=720]+bestaudio[acodec^=mp4a]/bestvideo[height<=720]+bestaudio/best[height<=720][ext=mp4]/best[height<=720]/best",
 				mergeOutputFormat: "mp4",
 				noWarnings: true,
 				noCheckCertificates: true,
+				noPlaylist: true,
+				socketTimeout: 10,
+				retries: 2,
 			})
-			await withTimeout(
-				youtubedl(meta.url, ytdlOpts),
-				40_000,
+			const downloaded = await runYtdlpDownload(
+				meta.url,
+				ytdlOpts,
+				workDir,
+				["mp4", "mkv", "webm"],
+				35_000,
 				"YouTube video download timed out",
-				"DownloaderError",
 			)
-		} else {
-			const ytdlOpts = await withYtdlpCookies("youtube", {
-				output: outputPath,
-				extractAudio: true,
-				audioFormat: "mp3",
-				audioQuality: 0,
-				noWarnings: true,
-				noCheckCertificates: true,
-			})
-			await withTimeout(
-				youtubedl(meta.url, ytdlOpts),
-				40_000,
-				"YouTube audio download timed out",
-				"DownloaderError",
-			)
+			const finalBuffer = await transcodeForWhatsapp(downloaded.buffer, false)
+
+			return {
+				buffer: finalBuffer,
+				meta,
+				mimetype: "video/mp4",
+				fileName: `${safeTitle}.${ext}`,
+				sizeBytes: finalBuffer.length,
+			}
 		}
 
-		const rawBuffer = await fs.readFile(outputPath)
+		const ytdlOpts = await withYtdlpCookies("youtube", {
+			extractAudio: true,
+			audioFormat: "mp3",
+			audioQuality: 0,
+			noWarnings: true,
+			noCheckCertificates: true,
+			noPlaylist: true,
+			socketTimeout: 10,
+			retries: 2,
+		})
+		const downloaded = await runYtdlpDownload(
+			meta.url,
+			ytdlOpts,
+			workDir,
+			["mp3", "m4a", "opus", "ogg", "aac", "webm"],
+			35_000,
+			"YouTube audio download timed out",
+		)
 		const finalBuffer =
-			type === "video"
-				? await transcodeForWhatsapp(rawBuffer, false)
-				: rawBuffer
+			downloaded.ext === "mp3"
+				? downloaded.buffer
+				: await convertToMp3(downloaded.buffer)
 
 		return {
 			buffer: finalBuffer,
 			meta,
-			mimetype: type === "video" ? "video/mp4" : "audio/mpeg",
+			mimetype: "audio/mpeg",
 			fileName: `${safeTitle}.${ext}`,
 			sizeBytes: finalBuffer.length,
 		}
 	} finally {
-		// Clean up temporary file asynchronously
-		void fs.unlink(outputPath).catch(() => {})
+		await fs.rm(workDir, { recursive: true, force: true }).catch(() => {})
 	}
 }

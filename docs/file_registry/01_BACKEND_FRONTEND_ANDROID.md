@@ -11,7 +11,7 @@ updated: 2026-12-08
 ---
 
 ## 1. Hoshino-Backend (`Hoshino-Backend/`)
-- **1:1 Source Mirror (`154` files)**: [[Hoshino-Backend/README|Hoshino Backend MOC]] · [[codebase/INDEX|Codebase Symbol Index]]
+- **1:1 Source Mirror (`155` files)**: [[Hoshino-Backend/README|Hoshino Backend MOC]] · [[codebase/INDEX|Codebase Symbol Index]]
 - **Runtime & Tooling Configs**:
   - [package.json](../../Hoshino-Backend/package.json) — Bun scripts (`dev`, `build`, `typecheck`, `lint`, `pm2:*`), `baileys ^7.0.1`, `elysia ^1.4.30`, `typescript ^7.0.2`.
   - [tsconfig.json](../../Hoshino-Backend/tsconfig.json) — Strict ESNext TypeScript with path aliases (`@services/*`, `@repositories/*`, `@modules/*`, `@routes/*`, `@utils/*`, `@customTypes/*`).
@@ -19,7 +19,7 @@ updated: 2026-12-08
   - [bunfig.toml](../../Hoshino-Backend/bunfig.toml) — Bun runtime configuration.
   - [ecosystem.config.cjs](../../Hoshino-Backend/ecosystem.config.cjs) — Primary PM2 process definition (`hoshino-backend` + `hoshino-frontend`).
   - [.env.example](../../Hoshino-Backend/.env.example) — Required environment variables template.
-- **Automated Test Suite (`Hoshino-Backend/tests/`, `11` files)**:
+- **Automated Test Suite (`Hoshino-Backend/tests/`, `12` files)**:
   - [cookies.test.ts](../../Hoshino-Backend/tests/cookies.test.ts)
   - [creativeAiMedia.test.ts](../../Hoshino-Backend/tests/creativeAiMedia.test.ts)
   - [expressions.test.ts](../../Hoshino-Backend/tests/expressions.test.ts)
@@ -30,6 +30,7 @@ updated: 2026-12-08
   - [socketAutomations.test.ts](../../Hoshino-Backend/tests/socketAutomations.test.ts)
   - [soundSticker.test.ts](../../Hoshino-Backend/tests/soundSticker.test.ts)
   - [stickerMediaLookup.test.ts](../../Hoshino-Backend/tests/stickerMediaLookup.test.ts)
+  - [urgentCrashlyticsFixes.test.ts](../../Hoshino-Backend/tests/urgentCrashlyticsFixes.test.ts)
   - [webConsoleChat.test.ts](../../Hoshino-Backend/tests/webConsoleChat.test.ts)
 
 ---

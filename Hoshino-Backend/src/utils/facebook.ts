@@ -3,11 +3,11 @@ import os from "node:os"
 import path from "node:path"
 import { fbdown } from "btch-downloader"
 import { getLinkPreview } from "link-preview-js"
-import youtubedl from "youtube-dl-exec"
 import { withYtdlpCookies } from "./cookies"
 import { logger } from "./logger"
 import { transcodeForWhatsapp } from "./media"
 import { fetchBoundedBuffer, withTimeout } from "./networkGuard"
+import { runYtdlpDownload, runYtdlpJson } from "./ytdlp"
 
 export interface FacebookMediaResult {
 	type: "video" | "image" | "images"
@@ -60,13 +60,18 @@ export async function downloadFacebookMedia(
 	// ──────────────────────────────────────────
 	if (isFacebookPhotoUrl(clean)) {
 		try {
-			const preview = (await getLinkPreview(clean, {
-				followRedirects: "follow",
-				headers: {
-					"User-Agent":
-						"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-				},
-			})) as Record<string, unknown>
+			const preview = (await withTimeout(
+				getLinkPreview(clean, {
+					followRedirects: "follow",
+					headers: {
+						"User-Agent":
+							"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+					},
+				}),
+				12_000,
+				"Facebook photo metadata lookup timed out",
+				"DownloaderError",
+			)) as Record<string, unknown>
 
 			const rawImages = (preview.images as string[]) || []
 			const title =
@@ -113,25 +118,24 @@ export async function downloadFacebookMedia(
 	// ──────────────────────────────────────────
 	// Case 2: Facebook Video / Reel Extraction
 	// ──────────────────────────────────────────
-	const tempDir = os.tmpdir()
-	const outputPath = path.join(
-		tempDir,
-		`hoshino_fb_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.mp4`,
-	)
+	const workDir = await fs.mkdtemp(path.join(os.tmpdir(), "hoshino_fb_"))
 
-	// Attempt 1: yt-dlp native extraction (H.264 + AAC) with deadline so fallback still runs inside 60s
+	// Attempt 1: yt-dlp native extraction (H.264 + AAC) with deadline so fallback still runs inside budget
 	try {
 		const infoOpts = await withYtdlpCookies("facebook", {
 			dumpSingleJson: true,
 			noWarnings: true,
 			noCheckCertificates: true,
+			noPlaylist: true,
+			socketTimeout: 10,
+			retries: 2,
 		})
-		const rawInfo = (await withTimeout(
-			youtubedl(clean, infoOpts),
-			18_000,
+		const rawInfo = await runYtdlpJson<Record<string, unknown>>(
+			clean,
+			infoOpts,
+			15_000,
 			"Facebook metadata extraction timed out",
-			"DownloaderError",
-		)) as Record<string, unknown>
+		)
 
 		const title =
 			(rawInfo.title as string) ||
@@ -144,21 +148,24 @@ export async function downloadFacebookMedia(
 		const duration = (rawInfo.duration_string as string) || undefined
 
 		const dlOpts = await withYtdlpCookies("facebook", {
-			output: outputPath,
 			format:
 				"bestvideo[vcodec^=avc1][height<=720]+bestaudio[acodec^=mp4a]/best[height<=720][ext=mp4]/best[ext=mp4]/best",
 			noWarnings: true,
 			noCheckCertificates: true,
+			noPlaylist: true,
+			socketTimeout: 10,
+			retries: 2,
 		})
-		await withTimeout(
-			youtubedl(clean, dlOpts),
+		const downloaded = await runYtdlpDownload(
+			clean,
+			dlOpts,
+			workDir,
+			["mp4", "mkv", "webm"],
 			25_000,
 			"Facebook video download timed out",
-			"DownloaderError",
 		)
 
-		const rawBuffer = await fs.readFile(outputPath)
-		const finalBuffer = await transcodeForWhatsapp(rawBuffer, false)
+		const finalBuffer = await transcodeForWhatsapp(downloaded.buffer, false)
 
 		return {
 			type: "video",
@@ -207,9 +214,14 @@ export async function downloadFacebookMedia(
 		} catch (fallbackErr) {
 			// Attempt 3: Try photo fallback if yt-dlp threw "No video found"
 			try {
-				const preview = (await getLinkPreview(clean, {
-					followRedirects: "follow",
-				})) as Record<string, unknown>
+				const preview = (await withTimeout(
+					getLinkPreview(clean, {
+						followRedirects: "follow",
+					}),
+					10_000,
+					"Facebook fallback preview timed out",
+					"DownloaderError",
+				)) as Record<string, unknown>
 				const rawImages = (preview.images as string[]) || []
 				if (rawImages.length > 0 && rawImages[0]) {
 					const { buffer } = await fetchBoundedBuffer(rawImages[0], {
@@ -236,7 +248,7 @@ export async function downloadFacebookMedia(
 			throw primaryError
 		}
 	} finally {
-		void fs.unlink(outputPath).catch(() => {})
+		await fs.rm(workDir, { recursive: true, force: true }).catch(() => {})
 	}
 }
 

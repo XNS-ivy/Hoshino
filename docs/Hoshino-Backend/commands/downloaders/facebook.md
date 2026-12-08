@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, downloaders, facebook]
 aliases: [facebook command, fb command, fbdl]
-updated: 2026-12-02
+updated: 2026-12-08
 ---
 
 # 📘 `facebook` (`facebook.ts`)
@@ -14,7 +14,7 @@ updated: 2026-12-02
 ## 📋 Command Metadata (`ICommand`)
 - **Triggers**: `facebook`, `fb`, `fbdl`, `fbdown`
 - **Category**: `downloaders`
-- **Flags**: `textOnly: true` (default 60s timeout)
+- **Flags**: `textOnly: true`, `executionTimeout: 90000`
 - **Usage**: `fb <facebook link>`, `facebook <facebook link>`, `fbdl <facebook link>`
 
 ## ⚙️ Execution Logic & Error Handling

@@ -1,5 +1,8 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
-import { revealViewOnceMedia } from "@modules/baileys/utils/viewOnceHelper"
+import {
+	isExpectedUnavailableViewOnceError,
+	revealViewOnceMedia,
+} from "@modules/baileys/utils/viewOnceHelper"
 import { logger } from "@utils/logger"
 
 const command: ICommand = {
@@ -43,6 +46,16 @@ const command: ICommand = {
 				)
 			}
 		} catch (error) {
+			if (isExpectedUnavailableViewOnceError(error)) {
+				logger.warn(
+					"/commands/utility/viewonce.ts",
+					`ViewOnce media unavailable or expired: ${error}`,
+				)
+				await ctx.reply(
+					"⚠️ Unable to reveal ViewOnce message — the media payload is missing or has already expired on WhatsApp servers.",
+				)
+				return
+			}
 			logger.error(
 				"/commands/utility/viewonce.ts",
 				`Failed to unwrap ViewOnce: ${error}`,

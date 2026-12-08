@@ -10,6 +10,7 @@ const command: ICommand = {
 	description: "Download videos, photos, and GIFs from X (Twitter)",
 	usage: ["tw <twitter/x link>", "x <twitter/x link>", "twdl <twitter/x link>"],
 	textOnly: true,
+	executionTimeout: 90_000,
 	execute: async (args: string[], ctx: CommandContext) => {
 		const targetUrl = (args[0] || "").trim()
 

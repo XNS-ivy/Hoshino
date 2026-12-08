@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, utility, sticker, video]
 aliases: [tovideo command, tomp4, togif]
-updated: 2026-12-02
+updated: 2026-12-08
 ---
 
 # 🎞️ `tovideo` (`tovideo.ts`)
@@ -14,7 +14,7 @@ updated: 2026-12-02
 ## 📋 Command Metadata (`ICommand`)
 - **Triggers**: `tovideo`, `tomp4`, `togif`
 - **Category**: `utility`
-- **Flags**: `textOnly: true`, `executionTimeout: 60000`
+- **Flags**: `textOnly: true`, `executionTimeout: 90000`
 - **Usage**: `tovideo (replying to animated or sound sticker)`, `tomp4 (replying to animated or sound sticker)`, `togif (replying to animated sticker)`
 
 ## ⚙️ Execution Logic

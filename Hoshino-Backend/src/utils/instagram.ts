@@ -1,7 +1,6 @@
 import { sendMediaAlbumFromUrls } from "@modules/baileys/utils/albumHelper"
 import type { WAMessage, WASocket } from "baileys"
 import { aio, igdl, threads } from "btch-downloader"
-import youtubedl from "youtube-dl-exec"
 import { withYtdlpCookies } from "./cookies"
 import { logger } from "./logger"
 import { sniffMediaBuffer, transcodeForWhatsapp } from "./media"
@@ -10,6 +9,7 @@ import {
 	fetchBoundedBuffer,
 	withTimeout,
 } from "./networkGuard"
+import { runYtdlpJson } from "./ytdlp"
 
 export interface InstagramMediaItem {
 	kind: "image" | "video"
@@ -228,14 +228,12 @@ async function extractInstagramWithYtdlp(
 	const ytdlOpts = await withYtdlpCookies("instagram", {
 		dumpSingleJson: true,
 		noWarnings: true,
+		noPlaylist: true,
+		socketTimeout: 10,
+		retries: 2,
 		format: "b[ext=mp4]/b",
 	})
-	const ytdlInfo = (await withTimeout(
-		youtubedl(cleanUrl, ytdlOpts) as Promise<Record<string, unknown>>,
-		25_000,
-		"yt-dlp Instagram extraction timed out after 25s",
-		"DownloaderError",
-	)) as {
+	const ytdlInfo = await runYtdlpJson<{
 		url?: string
 		ext?: string
 		title?: string
@@ -244,7 +242,12 @@ async function extractInstagramWithYtdlp(
 		formats?: YtdlpFormatEntry[]
 		requested_formats?: YtdlpFormatEntry[]
 		entries?: YtdlpMediaNode[]
-	}
+	}>(
+		cleanUrl,
+		ytdlOpts,
+		25_000,
+		"yt-dlp Instagram extraction timed out after 25s",
+	)
 
 	const items: InstagramMediaItem[] = []
 	const caption =

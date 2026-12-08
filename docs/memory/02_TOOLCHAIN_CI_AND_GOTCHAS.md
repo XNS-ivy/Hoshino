@@ -19,6 +19,8 @@ updated: 2026-12-08
   - CI ([ci.yml](../../.github/workflows/ci.yml)) sets `YOUTUBE_DL_SKIP_DOWNLOAD: "true"` during `bun install` because typecheck/lint jobs do not execute `yt-dlp`.
   - VPS CD ([deploy.yml](../../.github/workflows/deploy.yml)) scopes `GITHUB_TOKEN` strictly to `bun install` so `pm2 startOrReload --update-env` never inherits the workflow token.
 - **Downloader Cookies Privacy**: `Hoshino-Backend/.gitignore` ignores `cookies/*` while tracking `cookies/.gitkeep`. Never commit real `*-cookie.txt` files.
+- **`Bun.SQL` Array Literals (`TEXT[]` / `INT[]`)**: Passing a bare JS `[]` into a `sql\`...\`` tagged template serializes as `""` and fails with `PostgresError: malformed array literal: ""`. Always format explicitly (e.g., `toPgTextArrayLiteral()` in [[Hoshino-Backend/repositories/command.repository|command.repository.ts]]) and cast with `::text[]` / `::int[]`.
+- **Cancellable `yt-dlp` & `ffmpeg` Subprocesses**: Never rely on JS `Promise.race` timeouts alone for `youtube-dl-exec` or `ffmpeg` — always use `runYtdlpJson()` / `runYtdlpDownload()` in [[Hoshino-Backend/utils/ytdlp|ytdlp.ts]] (kills child processes on timeout + resolves `media.%(ext)s` inside `fs.mkdtemp`) and `runCommandWithTimeout()` in [[Hoshino-Backend/utils/networkGuard|networkGuard.ts]].
 - **Frontend Oxlint Baseline**: `bun run lint` (`oxlint`) passes with `0` errors (`9` preexisting React hook warnings). Keep `react/only-export-components` clean by putting non-component helpers in `.ts` files.
 - **Android Host Constraint**: The Windows workstation currently has no JDK / Android SDK / Gradle CLI installed; Android edits require strict static cross-checking until verified in Android Studio.
 

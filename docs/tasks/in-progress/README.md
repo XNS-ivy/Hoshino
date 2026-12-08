@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, tasks, in-progress]
 aliases: [In-Progress Tasks MOC]
-updated: 2026-12-04
+updated: 2026-12-08
 ---
 
 # 🔄 In-Progress Tasks (`docs/tasks/in-progress/`)

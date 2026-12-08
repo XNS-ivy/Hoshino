@@ -1,5 +1,18 @@
 import { sql } from "@utils/db"
 
+/**
+ * Serializes a string array into a PostgreSQL `TEXT[]` literal (e.g., `{}` or `{"a","b"}`).
+ * Bun.SQL serializes bare empty JS arrays as `""`, which PostgreSQL rejects as malformed.
+ */
+export function toPgTextArrayLiteral(values: readonly string[]): string {
+	if (values.length === 0) return "{}"
+	const escaped = values.map((item) => {
+		const safe = String(item).replace(/\\/g, "\\\\").replace(/"/g, '\\"')
+		return `"${safe}"`
+	})
+	return `{${escaped.join(",")}}`
+}
+
 export interface GroupSettings {
 	agentId: string
 	jid: string
@@ -491,6 +504,7 @@ export class CommandRepository {
 						),
 					).slice(0, 100)
 				: (current.toxicWords ?? [])
+		const toxicWordsLiteral = toPgTextArrayLiteral(toxicWords)
 		const welcomeTemplate =
 			settings.welcomeTemplate !== undefined
 				? settings.welcomeTemplate
@@ -525,7 +539,7 @@ export class CommandRepository {
 			)
 			VALUES (
 				${agentId}, ${groupJid}, ${botEnabled}, ${welcomeEnabled}, ${goodbyeEnabled},
-				${antiLinkEnabled}, ${antiViewOnceEnabled}, ${antiToxicEnabled}, ${toxicWords},
+				${antiLinkEnabled}, ${antiViewOnceEnabled}, ${antiToxicEnabled}, ${toxicWordsLiteral}::text[],
 				${welcomeTemplate}, ${goodbyeTemplate}, ${customPrefix},
 				${cooldownEnabled}, ${cooldownWindowMinutes ?? null}, ${cooldownQuota ?? null}, CURRENT_TIMESTAMP
 			)

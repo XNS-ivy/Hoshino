@@ -32,12 +32,7 @@ flowchart LR
 ## 📊 Active & Awaiting-Verification Ledger
 
 ### ⏳ Pending (`pending/`)
-
-| Priority | ID | Task File | Related Modules | Created Date |
-| :--- | :--- | :--- | :--- | :--- |
-| `P0 Urgent` | `TASK-022` | [[tasks/pending/TASK-022-urgent-fix-postgres-malformed-array-group-settings\|Fix `PostgresError: malformed array literal: ""` in `updateGroupSettings()`]] | [[Hoshino-Backend/repositories/command.repository\|Command Repository]], [[Hoshino-Backend/commands/group/bot\|bot Command]], [[Hoshino-Backend/routes/agents\|Agents Routes]] | 2026-12-08 |
-| `P1 Urgent` | `TASK-023` | [[tasks/pending/TASK-023-urgent-fix-downloader-enoent-and-command-timeouts\|Fix YouTube MP3 `ENOENT` & 60s `CommandTimeoutError` in Downloaders / `tomp4`]] | [[Hoshino-Backend/utils/youtube\|youtube.ts]], [[Hoshino-Backend/utils/twitter\|twitter.ts]], [[Hoshino-Backend/utils/facebook\|facebook.ts]], [[Hoshino-Backend/services/commandLoader\|CommandLoader]], [[Hoshino-Backend/commands/utility/tovideo\|tovideo.ts]] | 2026-12-08 |
-| `P2` | `TASK-024` | [[tasks/pending/TASK-024-crashlytics-viewonce-and-stale-ai-triage\|Harden `viewonce.ts` Missing Media Handling & Triage Stale AI Crashlytics Issues]] | [[Hoshino-Backend/commands/utility/viewonce\|viewonce.ts]], [[Hoshino-Backend/routes/crashlytics\|Crashlytics Routes]] | 2026-12-08 |
+- *None — see [[tasks/pending/README|pending/README]]*
 
 ### 🔄 In Progress (`in-progress/`)
 - *None — see [[tasks/in-progress/README|in-progress/README]]*
@@ -67,6 +62,9 @@ flowchart LR
 | `TASK-019` | [[tasks/solved/TASK-019-fix-igdl-video-detection\|Fix .igdl Video Detection]] | [[Hoshino-Backend/utils/instagram\|instagram.ts]], [[Hoshino-Backend/utils/media\|media.ts]], [[Hoshino-Backend/modules/baileys/utils/albumHelper\|albumHelper.ts]] | 2026-12-04 |
 | `TASK-020` | [[tasks/solved/TASK-020-dynamic-cookies-crud\|Dynamic Cookies CRUD & yt-dlp]] | [[Hoshino-Backend/routes/README\|Routes MOC]], [[Hoshino-Backend/utils/instagram\|instagram.ts]], [[Hoshino-Frontend/components/dashboard/Navbar\|Navbar.tsx]] | 2026-12-04 |
 | `TASK-021` | [[tasks/solved/TASK-021-fix-ci-cd-ytdlp-postinstall\|Fix CI/CD yt-dlp Postinstall Rate Limit]] | [[tasks/README\|Task Tracker Hub]], [[README\|Memory Hub]] | 2026-12-04 |
+| `TASK-022` | [[tasks/solved/TASK-022-urgent-fix-postgres-malformed-array-group-settings\|Fix `PostgresError: malformed array literal: ""` in `updateGroupSettings()`]] | [[Hoshino-Backend/repositories/command.repository\|Command Repository]], [[Hoshino-Backend/commands/group/bot\|bot Command]], [[Hoshino-Backend/routes/agents\|Agents Routes]] | 2026-12-08 |
+| `TASK-023` | [[tasks/solved/TASK-023-urgent-fix-downloader-enoent-and-command-timeouts\|Fix YouTube MP3 `ENOENT` & 60s `CommandTimeoutError` in Downloaders / `tomp4`]] | [[Hoshino-Backend/utils/ytdlp\|ytdlp.ts]], [[Hoshino-Backend/utils/youtube\|youtube.ts]], [[Hoshino-Backend/utils/twitter\|twitter.ts]], [[Hoshino-Backend/utils/facebook\|facebook.ts]], [[Hoshino-Backend/utils/media\|media.ts]], [[Hoshino-Backend/commands/utility/tovideo\|tovideo.ts]] | 2026-12-08 |
+| `TASK-024` | [[tasks/solved/TASK-024-crashlytics-viewonce-and-stale-ai-triage\|Harden `viewonce.ts` Missing Media Handling & Triage Stale AI Crashlytics Issues]] | [[Hoshino-Backend/modules/baileys/utils/viewOnceHelper\|viewOnceHelper.ts]], [[Hoshino-Backend/commands/utility/viewonce\|viewonce.ts]], [[Hoshino-Backend/routes/crashlytics\|Crashlytics Routes]] | 2026-12-08 |
 
 ---
 

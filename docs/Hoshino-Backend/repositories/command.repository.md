@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, repositories, settings, permissions]
 aliases: [CommandRepository, command.repository.ts]
-updated: 2026-12-01
+updated: 2026-12-08
 ---
 
 # 🛡️ Command & Security Repository (`src/repositories/command.repository.ts`)
@@ -22,7 +22,8 @@ updated: 2026-12-01
 
 ## 🛠️ Complete Method Reference
 
-### 1. `normalizeJid(jid: string): string`, `normalizeJidList(jids): string[]` & `expandUserJidVariants(jids): string[]`
+### 1. `toPgTextArrayLiteral(values: readonly string[]): string` & JID Helpers (`normalizeJid`, `normalizeJidList`, `expandUserJidVariants`)
+- `toPgTextArrayLiteral(values: readonly string[]): string`: Serializes a JS `string[]` into a PostgreSQL `TEXT[]` literal (`{}` for empty arrays, escaping `\` and `"` inside items) so `Bun.SQL` never sends `""` (`PostgresError: malformed array literal: ""`).
 - `normalizeJid(jid: string): string`: Strips leading `@` mention prefixes (`replace(/^@+/, "")`), device IDs (`:device`), companion agent suffixes (`_agent`), and port suffixes from WhatsApp user JIDs while normalizing domains (`@c.us` / `@hosted` -> `@s.whatsapp.net`, `@hosted.lid` -> `@lid`, and preserving `@g.us`, `@broadcast`, `@newsletter`).
 - `normalizeJidList(jids: string | (string | undefined | null)[]): string[]`: Normalizes and deduplicates one or more candidate user JIDs/LIDs, filtering out group (`@g.us`) and broadcast JIDs.
 - `expandUserJidVariants(jids: string | (string | undefined | null)[]): string[]`: Expands normalized user JIDs so any numeric user ID (`>= 6` digits) includes both `${digits}@s.whatsapp.net` and `${digits}@lid` variants. Used by `isAutoDelete`, `addAutoDelete`, `removeAutoDelete`, `isBlacklisted`, `addBlacklist`, and `removeBlacklist` so `@digits` mentions match regardless of whether the target is using `@lid` or `@s.whatsapp.net`.
@@ -50,7 +51,7 @@ updated: 2026-12-01
 ### 5. Group Settings (`public.agent_group_settings`)
 - `getGroupSettings(agentId, groupJid): Promise<GroupSettings>`: Retrieves `botEnabled`, `welcomeEnabled`, `goodbyeEnabled`, `antiLinkEnabled`, `antiViewOnceEnabled`, `customPrefix`, and per-group anti-spam cooldown overrides (`cooldownEnabled`, `cooldownWindowMinutes`, `cooldownQuota`).
 - `getAllGroupSettings(agentId): Promise<GroupSettings[]>`: Retrieves settings for all known group chats (union of chats, settings, and group command overrides) along with `customizedCommandsCount`, passive moderation flags (`antiLinkEnabled`, `antiViewOnceEnabled`), and per-group cooldown overrides.
-- `updateGroupSettings(agentId, groupJid, settings): Promise<GroupSettings>`: Upserts group settings (including optional `antiLinkEnabled`, `antiViewOnceEnabled`, `cooldownEnabled`, `cooldownWindowMinutes`, and `cooldownQuota`; passing `null` clears overrides back to agent defaults).
+- `updateGroupSettings(agentId, groupJid, settings): Promise<GroupSettings>`: Upserts group settings (including optional `antiLinkEnabled`, `antiViewOnceEnabled`, `antiToxicEnabled`, `toxicWords` serialized via `toPgTextArrayLiteral()` with `::text[]` cast, `cooldownEnabled`, `cooldownWindowMinutes`, and `cooldownQuota`; passing `null` clears overrides back to agent defaults).
 
 ### 6. Command Toggles Matrix & Group Policies
 - `isCommandEnabledGlobally(agentId, commandName: string | string[]): Promise<boolean>`: Checks global enabled status across command primary name and all aliases (returns `false` if any alias is disabled; default: true).

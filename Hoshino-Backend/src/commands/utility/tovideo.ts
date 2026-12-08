@@ -15,7 +15,7 @@ const command: ICommand = {
 		"togif (replying to animated sticker)",
 	],
 	textOnly: true,
-	executionTimeout: 60_000,
+	executionTimeout: 90_000,
 	execute: async (_args: string[], ctx: CommandContext) => {
 		const sticker = await resolveQuotedSticker(ctx)
 		if (!sticker) {

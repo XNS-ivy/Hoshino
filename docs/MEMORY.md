@@ -14,7 +14,7 @@ updated: 2026-12-08
 
 ## 1. Active Stack Baseline
 - **Runtime & Tooling**: Bun + TypeScript (`^7.0.2` Backend / `~7.0.2` Frontend, `verbatimModuleSyntax: true`), PostgreSQL via native `Bun.SQL`, PM2 (`ecosystem.config.cjs`).
-- **Hoshino-Backend (Port `3040`)**: ElysiaJS (`^1.4.30`), Baileys (`^7.0.1`), Biome (`2.6.10`), `154` source modules (`93` single-responsibility commands across 6 categories), `11` test suites (`bun test`: 53 tests).
+- **Hoshino-Backend (Port `3040`)**: ElysiaJS (`^1.4.30`), Baileys (`^7.0.1`), Biome (`2.6.10`), `155` source modules (`93` single-responsibility commands across 6 categories), `12` test suites (`bun test`: 57 tests).
 - **Hoshino-Frontend (Port `3041`)**: React 19 (`^19.2.8`), Vite 8 (`^8.4.1`), React Router v7 (`^7.18.2`), Oxlint (`^1.75.0`), `52` source modules, custom vanilla dark-glassmorphism CSS tokens ([index.css](../Hoshino-Frontend/src/index.css), no Tailwind).
 - **Android Container (`android/`)**: Kotlin `2.1.0`, AGP `8.7.2`, Jetpack Compose BOM `2025.04.00`, `compileSdk 35`, `minSdk 26`, `com.xnsivy.hoshino` (`LOCAL_CONTAINER` + `REMOTE_HOST` modes).
 

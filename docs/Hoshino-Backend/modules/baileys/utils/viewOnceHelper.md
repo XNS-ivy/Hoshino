@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, utils, viewonce]
 aliases: [ViewOnceHelper, viewOnceHelper.ts, unwrapViewOnceContainer, revealViewOnceMedia]
-updated: 2026-12-02
+updated: 2026-12-08
 ---
 
 # 🔓 Baileys ViewOnce Helper (`viewOnceHelper.ts`)
@@ -29,6 +29,9 @@ updated: 2026-12-02
 
 ### `unwrapViewOnceContainer(rawMessageObj): UnwrappedViewOnceMedia | null`
 Unwraps outer `ephemeralMessage` first, then `viewOnceMessage`, `viewOnceMessageV2`, and `viewOnceMessageV2Extension`, returning extracted `imageMessage`, `videoMessage`, and `audioMessage` objects plus `hasExplicitViewOnceWrapperOrFlag`.
+
+### `isExpectedUnavailableViewOnceError(error: unknown): boolean`
+Identifies expected WhatsApp server-side ViewOnce media absence/expiry errors (missing `url`/`directPath`, `"Media locator missing"`, expired CDN stream, HTTP `404`/`410`) so commands log warnings instead of triggering Crashlytics errors.
 
 ### `revealViewOnceMedia(options: RevealViewOnceOptions): Promise<boolean>`
 - Guards against non-media payloads, verifies an explicit media locator (`url || directPath`) is present, and rejects ordinary non-ViewOnce media when `strictViewOnceOnly: true`.
