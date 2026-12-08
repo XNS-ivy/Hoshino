@@ -8,7 +8,7 @@ updated: 2026-12-08
 **Source**: [baileysRestartDurability.test.ts](../../../../Hoshino-Backend/tests/baileysRestartDurability.test.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Tests
-- **Lines**: 673
+- **Lines**: 661
 - **Symbols**: 8
 
 | Symbol | Kind | Lines | Summary / Signature |
@@ -20,4 +20,4 @@ updated: 2026-12-08
 | `PostgresAuth Restart Durability & Key Hydration` | `describe` | [L166-L399](../../../../Hoshino-Backend/tests/baileysRestartDurability.test.ts#L166-L399) | `describe("PostgresAuth Restart Durability & Key Hydration", () => {` |
 | `Baileys Logger Bridge & Semantic Telemetry` | `describe` | [L401-L491](../../../../Hoshino-Backend/tests/baileysRestartDurability.test.ts#L401-L491) | `describe("Baileys Logger Bridge & Semantic Telemetry", () => {` |
 | `Group Metadata Timeout, Deduplication & Negative Cooldown` | `describe` | [L493-L547](../../../../Hoshino-Backend/tests/baileysRestartDurability.test.ts#L493-L547) | `describe("Group Metadata Timeout, Deduplication & Negative Cooldown", () => {` |
-| `Handlers Isolation & Socket Identity Guards` | `describe` | [L549-L672](../../../../Hoshino-Backend/tests/baileysRestartDurability.test.ts#L549-L672) | `describe("Handlers Isolation & Socket Identity Guards", () => {` |
+| `Handlers Isolation & Socket Identity Guards` | `describe` | [L549-L660](../../../../Hoshino-Backend/tests/baileysRestartDurability.test.ts#L549-L660) | `describe("Handlers Isolation & Socket Identity Guards", () => {` |

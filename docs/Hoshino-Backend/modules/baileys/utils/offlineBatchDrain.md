@@ -15,7 +15,7 @@ updated: 2026-12-09
 
 ## 🔗 Dependencies
 - **Internal**: [[Hoshino-Backend/utils/logger|logger (`utils/logger.ts`)]]
-- **External**: `baileys` (`BinaryNode`, `getBinaryNodeChild`, `WASocket`)
+- **External**: `baileys` (`BinaryNode`, `getBinaryNodeChild`)
 - **Consumers**: [[Hoshino-Backend/modules/baileys/socket|socket.ts]]
 
 ---
@@ -23,7 +23,8 @@ updated: 2026-12-09
 ## 📦 Interfaces & Exports
 
 - **`OfflineBatchDrainOptions`**: `{ batchSize?, maxExtraBatches?, pacingMs?, idleProbeMs?, maxIdleProbes? }` configuring batch chunk size (`100`), cap (`100` extra batches), pacing (`200ms`), and idle stall probing (`3500ms`, max `2` probes).
-- **`OfflineBatchSocket`**: Minimal socket contract (`ws` `isOpen`/`on`/`off`, `sendNode`, optional `registerSocketEndHandler`) supporting both live `WASocket` instances and unit test EventEmitter mocks.
+- **`OfflineBatchWs`**: Typed socket WebSocket surface (`isOpen`, overloaded `on`/`off` listeners returning `unknown`) compatible with both Baileys' `WebSocketClient` (`EventEmitter`) and test doubles.
+- **`OfflineBatchSocket`**: Minimal socket contract (`ws: OfflineBatchWs`, `sendNode`, optional `registerSocketEndHandler`) supporting both live `WASocket` instances and unit test EventEmitter mocks.
 - **`attachOfflineBatchDrainer(sock, safeAgentId, options?): () => void`**:
   1. Listens to `CB:ib,,offline_preview` and reads `getBinaryNodeChild(node, "offline_preview")?.attrs.count` (protocol stores attributes on the child tag, not root `<ib>`). Leaves queues `<= batchSize` untouched so Baileys' single initial request completes normally.
   2. For queues `> batchSize`, tracks incoming binary frames on `ws.on("frame")` carrying `frame.attrs?.offline`. Once `batchSize` frames arrive, schedules one `<ib><offline_batch count="100"/></ib>` node after `pacingMs`.

@@ -552,22 +552,10 @@ describe("Handlers Isolation & Socket Identity Guards", () => {
 		const errorSpy = spyOn(logger, "error").mockImplementation(() => {})
 		let saveAttempts = 0
 		const saveSpy = spyOn(messageRepository, "saveMessage").mockImplementation(
-			async (record) => {
+			async () => {
 				saveAttempts++
 				if (saveAttempts === 1) {
 					throw new Error("Simulated transient DB write failure")
-				}
-				return {
-					id: record.id,
-					agentId: record.agentId,
-					jid: record.jid,
-					fromMe: Boolean(record.fromMe),
-					sender: record.sender ?? null,
-					pushName: record.pushName ?? null,
-					messageType: record.messageType ?? "text",
-					content: record.content ?? {},
-					status: record.status ?? "received",
-					timestamp: new Date(),
 				}
 			},
 		)
