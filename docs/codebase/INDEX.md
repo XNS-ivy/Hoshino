@@ -1,0 +1,261 @@
+---
+tags: [codebase-mirror, index, auto-generated, hoshino]
+aliases: [Codebase Symbol Index, Code Search Index]
+updated: 2026-12-08
+---
+
+# Hoshino — 1:1 Codebase Symbol Index (`docs/codebase/`)
+
+> [!NOTE]
+> Auto-generated 1:1 symbol and `#Lstart-Lend` line-anchor index complementing the curated narrative notes in [[README|Internal Memory Hub]].
+> Sync after code edits via `bun run .agents/skills/code-search/scripts/search-code.ts --sync`.
+
+- **Total Files Indexed**: 234
+- **Total Symbols Indexed**: 1074
+- **Vector Cache**: `docs/codebase/.cache/tfidf_vectors.json` *(gitignored)*
+
+## Backend Source (154 files)
+
+- [[codebase/Hoshino-Backend/src/commands/bluearchive/daily.ts|Hoshino-Backend/src/commands/bluearchive/daily.ts]] — 41 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/bluearchive/duel.ts|Hoshino-Backend/src/commands/bluearchive/duel.ts]] — 722 lines, 5 symbols
+- [[codebase/Hoshino-Backend/src/commands/bluearchive/eleph.ts|Hoshino-Backend/src/commands/bluearchive/eleph.ts]] — 201 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/bluearchive/gacha.ts|Hoshino-Backend/src/commands/bluearchive/gacha.ts]] — 135 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/bluearchive/hoshino.ts|Hoshino-Backend/src/commands/bluearchive/hoshino.ts]] — 422 lines, 4 symbols
+- [[codebase/Hoshino-Backend/src/commands/bluearchive/hoshinoemote.ts|Hoshino-Backend/src/commands/bluearchive/hoshinoemote.ts]] — 76 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/bluearchive/inventory.ts|Hoshino-Backend/src/commands/bluearchive/inventory.ts]] — 109 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/bluearchive/momotalk.ts|Hoshino-Backend/src/commands/bluearchive/momotalk.ts]] — 768 lines, 2 symbols
+- [[codebase/Hoshino-Backend/src/commands/bluearchive/mystudent.ts|Hoshino-Backend/src/commands/bluearchive/mystudent.ts]] — 545 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/bluearchive/raid.ts|Hoshino-Backend/src/commands/bluearchive/raid.ts]] — 707 lines, 8 symbols
+- [[codebase/Hoshino-Backend/src/commands/bluearchive/spark.ts|Hoshino-Backend/src/commands/bluearchive/spark.ts]] — 81 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/bluearchive/squad.ts|Hoshino-Backend/src/commands/bluearchive/squad.ts]] — 251 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/bluearchive/student.ts|Hoshino-Backend/src/commands/bluearchive/student.ts]] — 115 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/bluearchive/upgrade.ts|Hoshino-Backend/src/commands/bluearchive/upgrade.ts]] — 875 lines, 4 symbols
+- [[codebase/Hoshino-Backend/src/commands/bluearchive/weeklyboss.ts|Hoshino-Backend/src/commands/bluearchive/weeklyboss.ts]] — 159 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/downloaders/facebook.ts|Hoshino-Backend/src/commands/downloaders/facebook.ts]] — 141 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/downloaders/instagram.ts|Hoshino-Backend/src/commands/downloaders/instagram.ts]] — 91 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/downloaders/pinterest.ts|Hoshino-Backend/src/commands/downloaders/pinterest.ts]] — 145 lines, 2 symbols
+- [[codebase/Hoshino-Backend/src/commands/downloaders/spotify.ts|Hoshino-Backend/src/commands/downloaders/spotify.ts]] — 126 lines, 3 symbols
+- [[codebase/Hoshino-Backend/src/commands/downloaders/tiktok.ts|Hoshino-Backend/src/commands/downloaders/tiktok.ts]] — 177 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/downloaders/twitter.ts|Hoshino-Backend/src/commands/downloaders/twitter.ts]] — 140 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/downloaders/youtube.ts|Hoshino-Backend/src/commands/downloaders/youtube.ts]] — 166 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/add.ts|Hoshino-Backend/src/commands/group/add.ts]] — 102 lines, 2 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/addnote.ts|Hoshino-Backend/src/commands/group/addnote.ts]] — 66 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/antilink.ts|Hoshino-Backend/src/commands/group/antilink.ts]] — 50 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/antitoxic.ts|Hoshino-Backend/src/commands/group/antitoxic.ts]] — 141 lines, 2 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/antiviewonce.ts|Hoshino-Backend/src/commands/group/antiviewonce.ts]] — 48 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/approve.ts|Hoshino-Backend/src/commands/group/approve.ts]] — 19 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/autodelete.ts|Hoshino-Backend/src/commands/group/autodelete.ts]] — 137 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/bot.ts|Hoshino-Backend/src/commands/group/bot.ts]] — 47 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/closegroup.ts|Hoshino-Backend/src/commands/group/closegroup.ts]] — 25 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/cooldown.ts|Hoshino-Backend/src/commands/group/cooldown.ts]] — 189 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/delete.ts|Hoshino-Backend/src/commands/group/delete.ts]] — 81 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/delnote.ts|Hoshino-Backend/src/commands/group/delnote.ts]] — 36 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/demote.ts|Hoshino-Backend/src/commands/group/demote.ts]] — 98 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/disableautodelete.ts|Hoshino-Backend/src/commands/group/disableautodelete.ts]] — 91 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/disablebot.ts|Hoshino-Backend/src/commands/group/disablebot.ts]] — 24 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/disablecmd.ts|Hoshino-Backend/src/commands/group/disablecmd.ts]] — 81 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/enablebot.ts|Hoshino-Backend/src/commands/group/enablebot.ts]] — 24 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/enablecmd.ts|Hoshino-Backend/src/commands/group/enablecmd.ts]] — 69 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/ephemeral.ts|Hoshino-Backend/src/commands/group/ephemeral.ts]] — 81 lines, 2 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/goodbye.ts|Hoshino-Backend/src/commands/group/goodbye.ts]] — 68 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/hidetag.ts|Hoshino-Backend/src/commands/group/hidetag.ts]] — 92 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/joinrequests.ts|Hoshino-Backend/src/commands/group/joinrequests.ts]] — 74 lines, 2 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/kick.ts|Hoshino-Backend/src/commands/group/kick.ts]] — 79 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/linkgroup.ts|Hoshino-Backend/src/commands/group/linkgroup.ts]] — 33 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/note.ts|Hoshino-Backend/src/commands/group/note.ts]] — 54 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/opengroup.ts|Hoshino-Backend/src/commands/group/opengroup.ts]] — 25 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/promote.ts|Hoshino-Backend/src/commands/group/promote.ts]] — 86 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/reject.ts|Hoshino-Backend/src/commands/group/reject.ts]] — 19 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/revokelink.ts|Hoshino-Backend/src/commands/group/revokelink.ts]] — 33 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/setgoodbye.ts|Hoshino-Backend/src/commands/group/setgoodbye.ts]] — 84 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/setwelcome.ts|Hoshino-Backend/src/commands/group/setwelcome.ts]] — 84 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/tagall.ts|Hoshino-Backend/src/commands/group/tagall.ts]] — 51 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/welcome.ts|Hoshino-Backend/src/commands/group/welcome.ts]] — 68 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/owner/blacklist.ts|Hoshino-Backend/src/commands/owner/blacklist.ts]] — 89 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/owner/botprofile.ts|Hoshino-Backend/src/commands/owner/botprofile.ts]] — 94 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/owner/broadcast.ts|Hoshino-Backend/src/commands/owner/broadcast.ts]] — 240 lines, 6 symbols
+- [[codebase/Hoshino-Backend/src/commands/owner/privacy.ts|Hoshino-Backend/src/commands/owner/privacy.ts]] — 91 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/owner/story.ts|Hoshino-Backend/src/commands/owner/story.ts]] — 102 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/owner/whitelist.ts|Hoshino-Backend/src/commands/owner/whitelist.ts]] — 63 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/afk.ts|Hoshino-Backend/src/commands/utility/afk.ts]] — 50 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/ai.ts|Hoshino-Backend/src/commands/utility/ai.ts]] — 153 lines, 2 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/album.ts|Hoshino-Backend/src/commands/utility/album.ts]] — 100 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/bio.ts|Hoshino-Backend/src/commands/utility/bio.ts]] — 91 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/brat.ts|Hoshino-Backend/src/commands/utility/brat.ts]] — 74 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/cekwa.ts|Hoshino-Backend/src/commands/utility/cekwa.ts]] — 93 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/channelinfo.ts|Hoshino-Backend/src/commands/utility/channelinfo.ts]] — 72 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/event.ts|Hoshino-Backend/src/commands/utility/event.ts]] — 104 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/eventresult.ts|Hoshino-Backend/src/commands/utility/eventresult.ts]] — 30 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/getpp.ts|Hoshino-Backend/src/commands/utility/getpp.ts]] — 76 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/help.ts|Hoshino-Backend/src/commands/utility/help.ts]] — 275 lines, 4 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/math.ts|Hoshino-Backend/src/commands/utility/math.ts]] — 110 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/ping.ts|Hoshino-Backend/src/commands/utility/ping.ts]] — 28 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/pinmsg.ts|Hoshino-Backend/src/commands/utility/pinmsg.ts]] — 23 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/poll.ts|Hoshino-Backend/src/commands/utility/poll.ts]] — 64 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/pollresult.ts|Hoshino-Backend/src/commands/utility/pollresult.ts]] — 30 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/qc.ts|Hoshino-Backend/src/commands/utility/qc.ts]] — 147 lines, 2 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/qrcode.ts|Hoshino-Backend/src/commands/utility/qrcode.ts]] — 46 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/remind.ts|Hoshino-Backend/src/commands/utility/remind.ts]] — 198 lines, 3 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/soundsticker.ts|Hoshino-Backend/src/commands/utility/soundsticker.ts]] — 131 lines, 3 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/sticker.ts|Hoshino-Backend/src/commands/utility/sticker.ts]] — 113 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/swm.ts|Hoshino-Backend/src/commands/utility/swm.ts]] — 74 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/toaudio.ts|Hoshino-Backend/src/commands/utility/toaudio.ts]] — 75 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/toimg.ts|Hoshino-Backend/src/commands/utility/toimg.ts]] — 53 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/toptv.ts|Hoshino-Backend/src/commands/utility/toptv.ts]] — 77 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/tovideo.ts|Hoshino-Backend/src/commands/utility/tovideo.ts]] — 87 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/tovn.ts|Hoshino-Backend/src/commands/utility/tovn.ts]] — 79 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/unpinmsg.ts|Hoshino-Backend/src/commands/utility/unpinmsg.ts]] — 17 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/viewonce.ts|Hoshino-Backend/src/commands/utility/viewonce.ts]] — 58 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/utility/whatanime.ts|Hoshino-Backend/src/commands/utility/whatanime.ts]] — 162 lines, 3 symbols
+- [[codebase/Hoshino-Backend/src/commands/waifuImages/nsfw.ts|Hoshino-Backend/src/commands/waifuImages/nsfw.ts]] — 168 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/waifuImages/sfw.ts|Hoshino-Backend/src/commands/waifuImages/sfw.ts]] — 154 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/index.ts|Hoshino-Backend/src/index.ts]] — 196 lines, 3 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/auth.ts|Hoshino-Backend/src/modules/baileys/auth.ts]] — 404 lines, 12 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/handlers/connection.handler.ts|Hoshino-Backend/src/modules/baileys/handlers/connection.handler.ts]] — 462 lines, 7 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/handlers/group.handler.ts|Hoshino-Backend/src/modules/baileys/handlers/group.handler.ts]] — 198 lines, 6 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/handlers/message.handler.ts|Hoshino-Backend/src/modules/baileys/handlers/message.handler.ts]] — 164 lines, 2 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/socket.ts|Hoshino-Backend/src/modules/baileys/socket.ts]] — 650 lines, 15 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/types.ts|Hoshino-Backend/src/modules/baileys/types.ts]] — 25 lines, 3 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/utils/afkHelper.ts|Hoshino-Backend/src/modules/baileys/utils/afkHelper.ts]] — 178 lines, 3 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/utils/albumHelper.ts|Hoshino-Backend/src/modules/baileys/utils/albumHelper.ts]] — 223 lines, 6 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/utils/chatConsoleHelper.ts|Hoshino-Backend/src/modules/baileys/utils/chatConsoleHelper.ts]] — 517 lines, 14 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/utils/groupHelper.ts|Hoshino-Backend/src/modules/baileys/utils/groupHelper.ts]] — 440 lines, 12 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/utils/groupModeration.ts|Hoshino-Backend/src/modules/baileys/utils/groupModeration.ts]] — 261 lines, 7 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/utils/interactiveMessages.ts|Hoshino-Backend/src/modules/baileys/utils/interactiveMessages.ts]] — 877 lines, 17 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/utils/messageParser.ts|Hoshino-Backend/src/modules/baileys/utils/messageParser.ts]] — 392 lines, 3 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/utils/progressMessage.ts|Hoshino-Backend/src/modules/baileys/utils/progressMessage.ts]] — 57 lines, 2 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/utils/socketAutomations.ts|Hoshino-Backend/src/modules/baileys/utils/socketAutomations.ts]] — 668 lines, 11 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts|Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts]] — 432 lines, 17 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/utils/stickerMediaHelper.ts|Hoshino-Backend/src/modules/baileys/utils/stickerMediaHelper.ts]] — 662 lines, 14 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/utils/viewOnceHelper.ts|Hoshino-Backend/src/modules/baileys/utils/viewOnceHelper.ts]] — 226 lines, 4 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/utils/waVersion.ts|Hoshino-Backend/src/modules/baileys/utils/waVersion.ts]] — 200 lines, 8 symbols
+- [[codebase/Hoshino-Backend/src/repositories/agent.repository.ts|Hoshino-Backend/src/repositories/agent.repository.ts]] — 340 lines, 8 symbols
+- [[codebase/Hoshino-Backend/src/repositories/command.repository.ts|Hoshino-Backend/src/repositories/command.repository.ts]] — 750 lines, 13 symbols
+- [[codebase/Hoshino-Backend/src/repositories/database.repository.ts|Hoshino-Backend/src/repositories/database.repository.ts]] — 487 lines, 12 symbols
+- [[codebase/Hoshino-Backend/src/repositories/gacha.repository.ts|Hoshino-Backend/src/repositories/gacha.repository.ts]] — 1923 lines, 19 symbols
+- [[codebase/Hoshino-Backend/src/repositories/interactive.repository.ts|Hoshino-Backend/src/repositories/interactive.repository.ts]] — 252 lines, 7 symbols
+- [[codebase/Hoshino-Backend/src/repositories/message.repository.ts|Hoshino-Backend/src/repositories/message.repository.ts]] — 457 lines, 12 symbols
+- [[codebase/Hoshino-Backend/src/repositories/migration.repository.ts|Hoshino-Backend/src/repositories/migration.repository.ts]] — 634 lines, 10 symbols
+- [[codebase/Hoshino-Backend/src/repositories/momo.repository.ts|Hoshino-Backend/src/repositories/momo.repository.ts]] — 229 lines, 10 symbols
+- [[codebase/Hoshino-Backend/src/repositories/productivity.repository.ts|Hoshino-Backend/src/repositories/productivity.repository.ts]] — 364 lines, 7 symbols
+- [[codebase/Hoshino-Backend/src/routes/agents.ts|Hoshino-Backend/src/routes/agents.ts]] — 1422 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/routes/analytics.ts|Hoshino-Backend/src/routes/analytics.ts]] — 543 lines, 2 symbols
+- [[codebase/Hoshino-Backend/src/routes/cookies.ts|Hoshino-Backend/src/routes/cookies.ts]] — 136 lines, 2 symbols
+- [[codebase/Hoshino-Backend/src/routes/crashlytics.ts|Hoshino-Backend/src/routes/crashlytics.ts]] — 284 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/routes/database.ts|Hoshino-Backend/src/routes/database.ts]] — 282 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/routes/messages.ts|Hoshino-Backend/src/routes/messages.ts]] — 572 lines, 3 symbols
+- [[codebase/Hoshino-Backend/src/services/analytics.ts|Hoshino-Backend/src/services/analytics.ts]] — 2017 lines, 32 symbols
+- [[codebase/Hoshino-Backend/src/services/commandLoader.ts|Hoshino-Backend/src/services/commandLoader.ts]] — 1142 lines, 7 symbols
+- [[codebase/Hoshino-Backend/src/services/contextBuilder.ts|Hoshino-Backend/src/services/contextBuilder.ts]] — 1115 lines, 11 symbols
+- [[codebase/Hoshino-Backend/src/services/crashlytics.ts|Hoshino-Backend/src/services/crashlytics.ts]] — 607 lines, 21 symbols
+- [[codebase/Hoshino-Backend/src/services/databaseMaintenance.ts|Hoshino-Backend/src/services/databaseMaintenance.ts]] — 118 lines, 6 symbols
+- [[codebase/Hoshino-Backend/src/services/reminderScheduler.ts|Hoshino-Backend/src/services/reminderScheduler.ts]] — 111 lines, 6 symbols
+- [[codebase/Hoshino-Backend/src/services/wsManager.ts|Hoshino-Backend/src/services/wsManager.ts]] — 77 lines, 6 symbols
+- [[codebase/Hoshino-Backend/src/types/command.ts|Hoshino-Backend/src/types/command.ts]] — 75 lines, 4 symbols
+- [[codebase/Hoshino-Backend/src/types/node-webpmux.d.ts|Hoshino-Backend/src/types/node-webpmux.d.ts]] — 21 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/utils/ai.ts|Hoshino-Backend/src/utils/ai.ts]] — 878 lines, 24 symbols
+- [[codebase/Hoshino-Backend/src/utils/cookies.ts|Hoshino-Backend/src/utils/cookies.ts]] — 542 lines, 18 symbols
+- [[codebase/Hoshino-Backend/src/utils/db.ts|Hoshino-Backend/src/utils/db.ts]] — 564 lines, 2 symbols
+- [[codebase/Hoshino-Backend/src/utils/expressions.ts|Hoshino-Backend/src/utils/expressions.ts]] — 976 lines, 21 symbols
+- [[codebase/Hoshino-Backend/src/utils/facebook.ts|Hoshino-Backend/src/utils/facebook.ts]] — 245 lines, 4 symbols
+- [[codebase/Hoshino-Backend/src/utils/instagram.ts|Hoshino-Backend/src/utils/instagram.ts]] — 591 lines, 16 symbols
+- [[codebase/Hoshino-Backend/src/utils/logger.ts|Hoshino-Backend/src/utils/logger.ts]] — 796 lines, 30 symbols
+- [[codebase/Hoshino-Backend/src/utils/media.ts|Hoshino-Backend/src/utils/media.ts]] — 592 lines, 9 symbols
+- [[codebase/Hoshino-Backend/src/utils/momotalkScraper.ts|Hoshino-Backend/src/utils/momotalkScraper.ts]] — 657 lines, 11 symbols
+- [[codebase/Hoshino-Backend/src/utils/networkGuard.ts|Hoshino-Backend/src/utils/networkGuard.ts]] — 240 lines, 6 symbols
+- [[codebase/Hoshino-Backend/src/utils/quoteSticker.ts|Hoshino-Backend/src/utils/quoteSticker.ts]] — 336 lines, 9 symbols
+- [[codebase/Hoshino-Backend/src/utils/schaledb.ts|Hoshino-Backend/src/utils/schaledb.ts]] — 1089 lines, 31 symbols
+- [[codebase/Hoshino-Backend/src/utils/sticker.ts|Hoshino-Backend/src/utils/sticker.ts]] — 497 lines, 15 symbols
+- [[codebase/Hoshino-Backend/src/utils/tiktok.ts|Hoshino-Backend/src/utils/tiktok.ts]] — 226 lines, 6 symbols
+- [[codebase/Hoshino-Backend/src/utils/twitter.ts|Hoshino-Backend/src/utils/twitter.ts]] — 205 lines, 4 symbols
+- [[codebase/Hoshino-Backend/src/utils/waifu.ts|Hoshino-Backend/src/utils/waifu.ts]] — 158 lines, 11 symbols
+- [[codebase/Hoshino-Backend/src/utils/youtube.ts|Hoshino-Backend/src/utils/youtube.ts]] — 234 lines, 9 symbols
+
+## Frontend Source (52 files)
+
+- [[codebase/Hoshino-Frontend/src/App.tsx|Hoshino-Frontend/src/App.tsx]] — 30 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/AgentSettingsModal.tsx|Hoshino-Frontend/src/components/AgentSettingsModal.tsx]] — 870 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/components/ChatConsoleModal.tsx|Hoshino-Frontend/src/components/ChatConsoleModal.tsx]] — 585 lines, 4 symbols
+- [[codebase/Hoshino-Frontend/src/components/CrashErrorBoundary.tsx|Hoshino-Frontend/src/components/CrashErrorBoundary.tsx]] — 114 lines, 7 symbols
+- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsDashboard.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsDashboard.tsx]] — 572 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsEventsCommandsTab.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsEventsCommandsTab.tsx]] — 445 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsOverviewTab.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsOverviewTab.tsx]] — 344 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsRealtimeTab.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsRealtimeTab.tsx]] — 354 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsSdkTab.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsSdkTab.tsx]] — 542 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/analytics/AnalyticsUsersRetentionTab.tsx|Hoshino-Frontend/src/components/analytics/AnalyticsUsersRetentionTab.tsx]] — 376 lines, 4 symbols
+- [[codebase/Hoshino-Frontend/src/components/analytics/analyticsHelpers.ts|Hoshino-Frontend/src/components/analytics/analyticsHelpers.ts]] — 46 lines, 7 symbols
+- [[codebase/Hoshino-Frontend/src/components/chat/ChatInputFooter.tsx|Hoshino-Frontend/src/components/chat/ChatInputFooter.tsx]] — 828 lines, 4 symbols
+- [[codebase/Hoshino-Frontend/src/components/chat/ChatItem.tsx|Hoshino-Frontend/src/components/chat/ChatItem.tsx]] — 106 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/chat/ChatMessageBubble.tsx|Hoshino-Frontend/src/components/chat/ChatMessageBubble.tsx]] — 604 lines, 8 symbols
+- [[codebase/Hoshino-Frontend/src/components/chat/ChatMessageList.tsx|Hoshino-Frontend/src/components/chat/ChatMessageList.tsx]] — 66 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/chat/ChatSidebar.tsx|Hoshino-Frontend/src/components/chat/ChatSidebar.tsx]] — 181 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/chat/QuotedPreviewBar.tsx|Hoshino-Frontend/src/components/chat/QuotedPreviewBar.tsx]] — 90 lines, 4 symbols
+- [[codebase/Hoshino-Frontend/src/components/dashboard/AgentCard.tsx|Hoshino-Frontend/src/components/dashboard/AgentCard.tsx]] — 198 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/dashboard/AgentGrid.tsx|Hoshino-Frontend/src/components/dashboard/AgentGrid.tsx]] — 110 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/dashboard/BackendStatus.tsx|Hoshino-Frontend/src/components/dashboard/BackendStatus.tsx]] — 41 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/dashboard/MetricCard.tsx|Hoshino-Frontend/src/components/dashboard/MetricCard.tsx]] — 36 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/dashboard/MetricsSummary.tsx|Hoshino-Frontend/src/components/dashboard/MetricsSummary.tsx]] — 56 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/dashboard/Navbar.tsx|Hoshino-Frontend/src/components/dashboard/Navbar.tsx]] — 208 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/AnalyticsModal.tsx|Hoshino-Frontend/src/components/modals/AnalyticsModal.tsx]] — 62 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/AuthModal.tsx|Hoshino-Frontend/src/components/modals/AuthModal.tsx]] — 108 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/CookiesModal.tsx|Hoshino-Frontend/src/components/modals/CookiesModal.tsx]] — 791 lines, 5 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/CrashlyticsModal.tsx|Hoshino-Frontend/src/components/modals/CrashlyticsModal.tsx]] — 1081 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx|Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx]] — 180 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/DatabaseModal.tsx|Hoshino-Frontend/src/components/modals/DatabaseModal.tsx]] — 1189 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/DeleteAgentModal.tsx|Hoshino-Frontend/src/components/modals/DeleteAgentModal.tsx]] — 108 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/MigrateAgentModal.tsx|Hoshino-Frontend/src/components/modals/MigrateAgentModal.tsx]] — 995 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/PairingCodeGuide.tsx|Hoshino-Frontend/src/components/modals/PairingCodeGuide.tsx]] — 69 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/QRCodeGuide.tsx|Hoshino-Frontend/src/components/modals/QRCodeGuide.tsx]] — 48 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/AutoDeleteTab.tsx|Hoshino-Frontend/src/components/settings/AutoDeleteTab.tsx]] — 326 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/BlacklistTab.tsx|Hoshino-Frontend/src/components/settings/BlacklistTab.tsx]] — 155 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/BlueArchiveSettingsTab.tsx|Hoshino-Frontend/src/components/settings/BlueArchiveSettingsTab.tsx]] — 1163 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/CommandTogglesTab.tsx|Hoshino-Frontend/src/components/settings/CommandTogglesTab.tsx]] — 181 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/ContactSelector.tsx|Hoshino-Frontend/src/components/settings/ContactSelector.tsx]] — 51 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/GeneralSettingsTab.tsx|Hoshino-Frontend/src/components/settings/GeneralSettingsTab.tsx]] — 491 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/GroupSettingsTab.tsx|Hoshino-Frontend/src/components/settings/GroupSettingsTab.tsx]] — 607 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/InGroupCommandModal.tsx|Hoshino-Frontend/src/components/settings/InGroupCommandModal.tsx]] — 949 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/OwnersTab.tsx|Hoshino-Frontend/src/components/settings/OwnersTab.tsx]] — 153 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/components/settings/SenseiTab.tsx|Hoshino-Frontend/src/components/settings/SenseiTab.tsx]] — 1415 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/main.tsx|Hoshino-Frontend/src/main.tsx]] — 19 lines, 1 symbols
+- [[codebase/Hoshino-Frontend/src/pages/AgentDetailPage.tsx|Hoshino-Frontend/src/pages/AgentDetailPage.tsx]] — 146 lines, 1 symbols
+- [[codebase/Hoshino-Frontend/src/pages/AgentListPage.tsx|Hoshino-Frontend/src/pages/AgentListPage.tsx]] — 245 lines, 1 symbols
+- [[codebase/Hoshino-Frontend/src/pages/AnalyticsPage.tsx|Hoshino-Frontend/src/pages/AnalyticsPage.tsx]] — 31 lines, 1 symbols
+- [[codebase/Hoshino-Frontend/src/pages/NotFoundPage.tsx|Hoshino-Frontend/src/pages/NotFoundPage.tsx]] — 27 lines, 1 symbols
+- [[codebase/Hoshino-Frontend/src/services/analyticsTracker.ts|Hoshino-Frontend/src/services/analyticsTracker.ts]] — 265 lines, 10 symbols
+- [[codebase/Hoshino-Frontend/src/services/api.ts|Hoshino-Frontend/src/services/api.ts]] — 675 lines, 48 symbols
+- [[codebase/Hoshino-Frontend/src/services/crashReporter.ts|Hoshino-Frontend/src/services/crashReporter.ts]] — 113 lines, 3 symbols
+- [[codebase/Hoshino-Frontend/src/types.ts|Hoshino-Frontend/src/types.ts]] — 740 lines, 59 symbols
+
+## Backend Tests (11 files)
+
+- [[codebase/Hoshino-Backend/tests/cookies.test.ts|Hoshino-Backend/tests/cookies.test.ts]] — 133 lines, 1 symbols
+- [[codebase/Hoshino-Backend/tests/creativeAiMedia.test.ts|Hoshino-Backend/tests/creativeAiMedia.test.ts]] — 233 lines, 1 symbols
+- [[codebase/Hoshino-Backend/tests/expressions.test.ts|Hoshino-Backend/tests/expressions.test.ts]] — 121 lines, 1 symbols
+- [[codebase/Hoshino-Backend/tests/groupModeration.test.ts|Hoshino-Backend/tests/groupModeration.test.ts]] — 120 lines, 1 symbols
+- [[codebase/Hoshino-Backend/tests/interactiveMessages.test.ts|Hoshino-Backend/tests/interactiveMessages.test.ts]] — 256 lines, 1 symbols
+- [[codebase/Hoshino-Backend/tests/productivityBroadcast.test.ts|Hoshino-Backend/tests/productivityBroadcast.test.ts]] — 103 lines, 1 symbols
+- [[codebase/Hoshino-Backend/tests/securityTelemetry.test.ts|Hoshino-Backend/tests/securityTelemetry.test.ts]] — 144 lines, 1 symbols
+- [[codebase/Hoshino-Backend/tests/socketAutomations.test.ts|Hoshino-Backend/tests/socketAutomations.test.ts]] — 163 lines, 1 symbols
+- [[codebase/Hoshino-Backend/tests/soundSticker.test.ts|Hoshino-Backend/tests/soundSticker.test.ts]] — 171 lines, 1 symbols
+- [[codebase/Hoshino-Backend/tests/stickerMediaLookup.test.ts|Hoshino-Backend/tests/stickerMediaLookup.test.ts]] — 210 lines, 2 symbols
+- [[codebase/Hoshino-Backend/tests/webConsoleChat.test.ts|Hoshino-Backend/tests/webConsoleChat.test.ts]] — 214 lines, 1 symbols
+
+## Android Source (17 files)
+
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/HoshinoApplication.kt|android/app/src/main/java/com/xnsivy/hoshino/HoshinoApplication.kt]] — 37 lines, 3 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/MainActivity.kt|android/app/src/main/java/com/xnsivy/hoshino/MainActivity.kt]] — 77 lines, 3 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/bridge/HoshinoWebBridge.kt|android/app/src/main/java/com/xnsivy/hoshino/bridge/HoshinoWebBridge.kt]] — 62 lines, 6 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/ContainerConfig.kt|android/app/src/main/java/com/xnsivy/hoshino/container/ContainerConfig.kt]] — 64 lines, 4 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/ContainerFilesystemLayout.kt|android/app/src/main/java/com/xnsivy/hoshino/container/ContainerFilesystemLayout.kt]] — 117 lines, 13 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/ContainerState.kt|android/app/src/main/java/com/xnsivy/hoshino/container/ContainerState.kt]] — 60 lines, 5 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt|android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt]] — 413 lines, 14 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerService.kt|android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerService.kt]] — 155 lines, 10 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/HoshinoAppShell.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/HoshinoAppShell.kt]] — 191 lines, 2 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/components/GlassComponents.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/components/GlassComponents.kt]] — 179 lines, 4 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerLogsScreen.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerLogsScreen.kt]] — 239 lines, 4 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerScreen.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerScreen.kt]] — 707 lines, 8 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/screens/WebConsoleScreen.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/screens/WebConsoleScreen.kt]] — 289 lines, 5 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/theme/Color.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/theme/Color.kt]] — 32 lines, 1 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/theme/Theme.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/theme/Theme.kt]] — 54 lines, 1 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/theme/Type.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/theme/Type.kt]] — 74 lines, 1 symbols
+- [[codebase/android/app/src/test/java/com/xnsivy/hoshino/container/ContainerConfigTest.kt|android/app/src/test/java/com/xnsivy/hoshino/container/ContainerConfigTest.kt]] — 30 lines, 3 symbols

@@ -1,5 +1,7 @@
 # Hoshino WhatsApp Architecture & Module Specification
 
+> **Note (Superseded Legacy Overview)**: The canonical, 1:1-mirrored documentation and architecture memory vault now lives at the repository root in [`docs/README.md`](../../docs/README.md), [`docs/MEMORY.md`](../../docs/MEMORY.md), and [`docs/Hoshino-Backend/README.md`](../../docs/Hoshino-Backend/README.md). This file is retained strictly as a historical backend overview.
+
 ## Core Modules & Design
 
 1. **Baileys Module (`/src/modules/baileys`)**:

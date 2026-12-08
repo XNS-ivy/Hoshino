@@ -1,0 +1,16 @@
+---
+tags: [codebase-mirror, auto-generated, backend-source]
+updated: 2026-12-08
+---
+
+# `Hoshino-Backend/src/commands/group/opengroup.ts`
+
+**Source**: [opengroup.ts](../../../../../../Hoshino-Backend/src/commands/group/opengroup.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
+
+- **Category**: Backend Source
+- **Lines**: 25
+- **Symbols**: 1
+
+| Symbol | Kind | Lines | Summary / Signature |
+| :--- | :--- | :--- | :--- |
+| `command` | `command` | [L3-L22](../../../../../../Hoshino-Backend/src/commands/group/opengroup.ts#L3-L22) | `const command: ICommand = {` |

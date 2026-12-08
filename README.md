@@ -53,7 +53,7 @@ Hoshino lets you run multiple isolated WhatsApp agent sessions from a single bac
 ## Key Features
 
 ### Multi-Instance WhatsApp Engine (`Hoshino-Backend`)
-- **Isolated Multi-Tenant Sessions**: Run multiple concurrent WhatsApp accounts backed by PostgreSQL auth state (`auth.credentials`, `auth.keys`) via Baileys (`^7.0.0-rc14`).
+- **Isolated Multi-Tenant Sessions**: Run multiple concurrent WhatsApp accounts backed by PostgreSQL auth state (`auth.credentials`, `auth.keys`) via Baileys (`^7.0.1`).
 - **Flexible Authentication & Stability**: Supports **QR Code** and **Pairing Code** onboarding, automatic reconnection, and an automatic WhatsApp Web version resolver with PostgreSQL last-known-good fallback (`auth.runtime_metadata`).
 - **Bidirectional LID & Phone Number Resolution**: Automatically resolves and syncs WhatsApp `@lid` and `@s.whatsapp.net` identities across bot owners, group admins, blacklists, lookups, and player profiles.
 - **Dynamic Command Pipeline & Automations**: Auto-discovers **93** single-responsibility command modules across 6 categories (`15` Blue Archive, `7` Downloaders, `33` Group Management, `6` Owner, `30` Utility, `2` Waifu Images) with deduplication, sliding-window anti-spam cooldowns & auto-blacklist thresholds, global & group command matrices, passive **Anti-Link** / **Anti-Toxic** / **Anti-ViewOnce** moderation, **Anti-Call** protection, **Auto-Read / Auto-React Status**, **AFK** auto-replies, and persistent background **Reminders** (`reminderScheduler`).
@@ -447,7 +447,7 @@ Located in `.github/workflows/`:
 
 ## Documentation & License
 
-- Internal architecture & subsystem docs: [`docs/README.md`](./docs/README.md) and [`Hoshino-Backend/docs/architecture.md`](./Hoshino-Backend/docs/architecture.md)
+- Internal memory vault & architecture docs: [`docs/README.md`](./docs/README.md), [`docs/MEMORY.md`](./docs/MEMORY.md), [`AGENTS.md`](./AGENTS.md), and legacy backend overview [`Hoshino-Backend/docs/architecture.md`](./Hoshino-Backend/docs/architecture.md)
 - Licensed under the [MIT License](./LICENSE) — Copyright (c) 2026 XNS-ivy.
 
 <div align="center">

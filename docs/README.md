@@ -1,7 +1,7 @@
 ---
 tags: [moc, root, internal-memory, hoshino]
 aliases: [Hoshino Knowledge Base, Workspace Master Index]
-updated: 2026-12-04
+updated: 2026-12-08
 ---
 
 # 🌌 Hoshino Workspace - Internal Memory Hub (Obsidian Vault)
@@ -17,14 +17,22 @@ updated: 2026-12-04
 ```mermaid
 graph TD
     MOC["[[README|Internal Memory Hub]]"]
+    MEM["[[MEMORY|Project Memory & Gotchas]]"]
+    URG["[[URGENT_TASKS|Urgent Tasks Queue]]"]
     TASKS["[[tasks/README|Task Tracker (pending / in-progress / solved)]]"]
     ARCH["[[architecture/README|Architecture Blueprints]]"]
+    REG["[[FILE_REGISTRY|Master File Registry]]"]
+    IDX["[[codebase/INDEX|Codebase Symbol Index]]"]
     BE["[[Hoshino-Backend/README|Hoshino Backend]]"]
     FE["[[Hoshino-Frontend/README|Hoshino Frontend]]"]
     AND["[[android/README|Hoshino Android]]"]
 
+    MOC --> MEM
+    MOC --> URG
     MOC --> TASKS
     MOC --> ARCH
+    MOC --> REG
+    MOC --> IDX
     MOC --> BE
     MOC --> FE
     MOC --> AND
@@ -62,8 +70,13 @@ graph TD
 
 | Source Path | Folder / Note MOC | Direct Source Link | Architectural Scope |
 | :--- | :--- | :--- | :--- |
+| `AGENTS.md` | Agent Operational Hub | [AGENTS.md](../AGENTS.md) | Top-level workspace invariants, skill dispatch & mandatory verification checklist |
+| `docs/MEMORY.md` | [[MEMORY\|MEMORY.md]] | [memory/](./memory/) | Active baseline, verified milestones (`01`), CI/Baileys gotchas & refactor watch list (`02`) |
+| `docs/URGENT_TASKS.md` | [[URGENT_TASKS\|URGENT_TASKS.md]] | [URGENT_TASKS.md](./URGENT_TASKS.md) | Active ad-hoc urgent blocker/hotfix queue (auto-cleared upon completion) |
 | `docs/tasks/` | [[tasks/README\|tasks/README]] | [tasks/](./tasks/) | Stage-based task folders (`pending/`, `in-progress/`, `solved/`) with per-task blueprints |
 | `docs/architecture/` | [[architecture/README\|architecture/README]] | [architecture/](./architecture/) | Cross-cutting system blueprints (Self-Hosted Analytics, FigCraft MCP tooling) |
+| `docs/FILE_REGISTRY.md` | [[FILE_REGISTRY\|FILE_REGISTRY.md]] | [file_registry/](./file_registry/) | Inventory of tests, configs, FigCraft designs, CI workflows, docs & `.agents/` (`01`..`03`) |
+| `docs/codebase/` | [[codebase/INDEX\|codebase/INDEX]] | [codebase/](./codebase/) | Auto-generated 1:1 symbol & `#Lstart-Lend` index with TF-IDF search (`code-search`) |
 | `Hoshino-Backend/src/index.ts` | [[Hoshino-Backend/index\|index.ts]] | [index.ts](../Hoshino-Backend/src/index.ts) | Elysia HTTP server boot, analytics/crashlytics hooks & shutdown flush |
 | `Hoshino-Backend/src/types/` | [[Hoshino-Backend/types/README\|types/README]] | [types/](../Hoshino-Backend/src/types/) | Core `ICommand`, `CommandContext`, `MessageKind` & `ParsedQuotedMessage` contracts |
 | `Hoshino-Backend/src/modules/baileys/` | [[Hoshino-Backend/modules/baileys/README\|modules/baileys/README]] | [modules/baileys/](../Hoshino-Backend/src/modules/baileys/) | Multi-tenant WhatsApp socket manager, PostgreSQL auth, handlers & parsers |
@@ -74,20 +87,18 @@ graph TD
 | `Hoshino-Backend/src/utils/` | [[Hoshino-Backend/utils/README\|utils/README]] | [utils/](../Hoshino-Backend/src/utils/) | SQL pool, Crashlytics-hooked logger, Gemini AI, SchaleDB, MomoTalk, media & scrapers |
 | `Hoshino-Frontend/src/` | [[Hoshino-Frontend/README\|Hoshino-Frontend/README]] | [Hoshino-Frontend/src/](../Hoshino-Frontend/src/) | Entrypoint (`main.tsx`), Router (`App.tsx`), `types.ts`, 4 pages, 3 services & 42 components |
 | `android/` | [[android/README\|android/README]] | [android/](../android/) | Kotlin + Jetpack Compose self-hosted Hoshino Android container shell, `ForegroundService`, process supervisor & WebView bridge |
-| `.agents/rules/` | Workspace AI Rules | [rules/](../.agents/rules/) | Project stack ([project-architecture-rule.md](../.agents/rules/project-architecture-rule.md)), Ask mode ([ask-mode-rule.md](../.agents/rules/ask-mode-rule.md)), Baileys MCP ([baileys-mcp-rule.md](../.agents/rules/baileys-mcp-rule.md)), FigCraft MCP ([figcraft-rule.md](../.agents/rules/figcraft-rule.md)), English, Memory & Task rules |
-| `.agents/skills/ask/` | `/ask` Q&A Skill | [SKILL.md](../.agents/skills/ask/SKILL.md) | Read-only project & code Q&A workflow without file edits or execution |
-| `.agents/skills/figcraft-design/` | `figcraft-design` Skill | [SKILL.md](../.agents/skills/figcraft-design/SKILL.md) | FigCraft `v0.18.1` UI prototyping, native vector icons, Hoshino tokens & visual verification |
-| `.agents/skills/path-resolver/` | `path-resolver` Skill | [SKILL.md](../.agents/skills/path-resolver/SKILL.md) | Relative link resolver & vault integrity auditor (`--resolve`, `--link`, `--audit`) |
+| `.agents/rules/` | Workspace AI Rules (`13`) | [rules/](../.agents/rules/) | `always_on` architecture, memory, language, modularization, search, scratch, urgent, task & auto-skill rules + `model_decision` Baileys, FigCraft & Android rules |
+| `.agents/skills/` | Workspace Skills (`11`) | [skills/](../.agents/skills/) | `ask`, `code-search`, `path-resolver`, `project-memory`, `urgent-tasks`, `commit`, `skill-router`, `hoshino-backend`, `hoshino-frontend`, `android-container`, `figcraft-design` (full list in [[file_registry/03_DOCS_AND_AGENTS\|Registry 03]]) |
 | `.github/workflows/` | CI/CD Automation | [workflows/](../.github/workflows/) | GitHub Actions (`ci.yml`, `deploy.yml`, `sync-private.yml`) |
 
 ---
 
 ## ⚡ AI Agent & Vault Conventions
-1. **Memory First**: Check the corresponding `README.md` MOC and module notes inside `docs/` before scanning raw `.ts`/`.tsx` files.
-2. **Continuous 1:1 Sync**: Every `.ts`/`.tsx` file created, refactored, or deleted in `Hoshino-Backend/src/` or `Hoshino-Frontend/src/` must stay synchronized 1:1 with its mirrored `docs/` note and folder MOC.
+1. **Memory First**: Check [[URGENT_TASKS|URGENT_TASKS.md]], [[MEMORY|MEMORY.md]], the relevant subsystem MOC, and [[codebase/INDEX|docs/codebase/INDEX.md]] (`search-code.ts --query`) before scanning raw `.ts`/`.tsx`/`.kt` files.
+2. **Continuous 1:1 Sync**: Every `.ts`/`.tsx`/`.kt` file created, refactored, or deleted must stay synchronized 1:1 with its mirrored `docs/` note, folder MOC, and auto-generated `docs/codebase/` mirror (`bun run .agents/skills/code-search/scripts/search-code.ts --sync`).
 3. **Dual Linking Standard**:
    - **Note-to-Note (Obsidian Graph)**: Always use vault-root wikilinks `[[Subfolder/NoteName|Label]]` without `./`, `../`, `docs/`, or enclosing backticks (matching `docs/.obsidian/app.json`).
    - **Note-to-Source (IDE Code Jump)**: Always include relative local Markdown links (`[file.ts](../../.../Hoshino-Backend/src/...)`) — never hardcoded `C:/` or `file:///` paths. Use [resolve-path.ts](../.agents/skills/path-resolver/scripts/resolve-path.ts) (`--link` / `--audit`) to compute and validate links.
 4. **Language Rule**: All code, comments, and documentation in `docs/` must strictly be written in English.
-5. **Task Tracking**: Record all active (`⏳ pending/`, `🔄 in-progress/`) and awaiting-verification (`✅ solved/`) task files inside [[tasks/README|Task Tracker Hub (`docs/tasks/`)]], and prune solved task files once confirmed running cleanly.
+5. **Task & Urgent Tracking**: Record planned tasks in [[tasks/README|Task Tracker Hub (`docs/tasks/`)]] (archive key lessons into [[MEMORY|docs/MEMORY.md]] / `docs/memory/` before pruning verified `solved/` files) and ad-hoc urgent hotfixes in [[URGENT_TASKS|docs/URGENT_TASKS.md]] (auto-cleared on completion).
 6. **Zero External `brain/` Artifacts**: All plans, cross-cutting architecture blueprints (`docs/architecture/`), and verification summaries belong inside `docs/` — never write project artifacts into Antigravity's external `<appDataDir>/brain/` folder.
