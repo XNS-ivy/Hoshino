@@ -28,10 +28,25 @@ export interface ParticipantActionResult {
 /**
  * Fetches group metadata from cache or socket fallback.
  */
+const GROUP_METADATA_TIMEOUT_MS = 5000
+const GROUP_METADATA_FAILURE_TTL_MS = 30_000
+
+const inFlightGroupQueries = new WeakMap<
+	WASocket,
+	Map<string, Promise<GroupMetadata | undefined>>
+>()
+const failedGroupUntil = new WeakMap<WASocket, Map<string, number>>()
+
+/**
+ * Fetches group metadata with caching, per-socket in-flight deduplication,
+ * negative failure cooldown, and a bounded timeout so message processing
+ * cannot stall when WhatsApp group queries hang or error.
+ */
 export async function getOrFetchGroupMetadata(
 	sock: WASocket,
 	jid: string,
 	groupCache: NodeCache<unknown>,
+	timeoutMs: number = GROUP_METADATA_TIMEOUT_MS,
 ): Promise<GroupMetadata | undefined> {
 	if (!jid.endsWith("@g.us")) {
 		return undefined
@@ -43,16 +58,60 @@ export async function getOrFetchGroupMetadata(
 		return cached
 	}
 
-	try {
-		const meta = await sock.groupMetadata(jid)
-		if (meta) {
-			groupCache.set(jid, meta)
-			setCachedGroupMetadata(jid, meta, sock)
-		}
-		return meta
-	} catch {
-		return undefined
+	let cooldownMap = failedGroupUntil.get(sock)
+	if (!cooldownMap) {
+		cooldownMap = new Map()
+		failedGroupUntil.set(sock, cooldownMap)
 	}
+
+	const retryAfter = cooldownMap.get(jid)
+	if (retryAfter !== undefined) {
+		if (Date.now() < retryAfter) {
+			return undefined
+		}
+		cooldownMap.delete(jid)
+	}
+
+	let socketInFlight = inFlightGroupQueries.get(sock)
+	if (!socketInFlight) {
+		socketInFlight = new Map()
+		inFlightGroupQueries.set(sock, socketInFlight)
+	}
+
+	const existing = socketInFlight.get(jid)
+	if (existing) {
+		return existing
+	}
+
+	const fetchPromise = (async (): Promise<GroupMetadata | undefined> => {
+		let timer: ReturnType<typeof setTimeout> | undefined
+		try {
+			const timeoutPromise = new Promise<never>((_, reject) => {
+				timer = setTimeout(() => {
+					reject(new Error(`Group metadata timeout after ${timeoutMs}ms`))
+				}, timeoutMs)
+			})
+
+			const meta = await Promise.race([sock.groupMetadata(jid), timeoutPromise])
+			if (meta) {
+				cooldownMap.delete(jid)
+				groupCache.set(jid, meta)
+				setCachedGroupMetadata(jid, meta, sock)
+			}
+			return meta
+		} catch {
+			cooldownMap.set(jid, Date.now() + GROUP_METADATA_FAILURE_TTL_MS)
+			return undefined
+		} finally {
+			if (timer) {
+				clearTimeout(timer)
+			}
+			socketInFlight.delete(jid)
+		}
+	})()
+
+	socketInFlight.set(jid, fetchPromise)
+	return fetchPromise
 }
 
 /**

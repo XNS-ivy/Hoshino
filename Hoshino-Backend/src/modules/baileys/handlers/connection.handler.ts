@@ -142,7 +142,7 @@ async function handleQrUpdate(
 /**
  * Handles closed connection, evaluating reconnect backoff vs logged out session cleanup.
  */
-async function handleConnectionClose(
+export async function handleConnectionClose(
 	lastDisconnect: ConnectionState["lastDisconnect"],
 	ctx: ConnectionHandlerContext,
 ): Promise<void> {
@@ -160,7 +160,17 @@ async function handleConnectionClose(
 		onVersionMismatch,
 	} = ctx
 
-	sessions.delete(safeAgentId)
+	const activeSock = sessions.get(safeAgentId)
+	if (activeSock && activeSock !== ctx.sock) {
+		logger.warn(
+			"/modules/baileys/handlers/connection.handler.ts",
+			`Agent [${agentName}] ignoring close event from superseded socket instance`,
+		)
+		return
+	}
+	if (activeSock === ctx.sock) {
+		sessions.delete(safeAgentId)
+	}
 
 	if (isStopping.has(safeAgentId)) {
 		isStopping.delete(safeAgentId)

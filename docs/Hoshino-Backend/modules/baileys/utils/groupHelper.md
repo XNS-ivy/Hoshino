@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, utils, group]
 aliases: [GroupHelper, getOrFetchGroupMetadata, resolveGroupSubject, refreshGroupCache, resolveGroupTarget, updateParticipantWithFallback]
-updated: 2026-12-02
+updated: 2026-12-08
 ---
 
 # 🏢 Baileys Group Helper (`groupHelper.ts`)
@@ -22,7 +22,8 @@ updated: 2026-12-02
 ## 🔧 Functions
 
 ### Metadata & Cache Helpers
-- `getOrFetchGroupMetadata(sock, jid, groupCache)` / `resolveGroupSubject(jid, sock, groupCache)` / `refreshGroupCache(sock, groupId, groupCache)`
+- `getOrFetchGroupMetadata(sock, jid, groupCache, timeoutMs = 5000)`: Fetches WhatsApp group metadata with `NodeCache` hits, per-socket `WeakMap` in-flight deduplication, a 5s bounded timeout race, and a 30s negative failure cooldown so unresponsive group RPCs never stall `handleMessagesUpsert()`.
+- `resolveGroupSubject(jid, sock, groupCache)` / `refreshGroupCache(sock, groupId, groupCache)`
 
 ### Participant & Action Helpers
 - `parseToggleFlag(cmdName, args, enableAliases?, disableAliases?)`: Parses `on`/`off` toggle flags cleanly.

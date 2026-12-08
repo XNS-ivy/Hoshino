@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, utils, logger, telemetry]
 aliases: [Logger, logger, getCallerLocation, formatBytes]
-updated: 2026-12-01
+updated: 2026-12-08
 ---
 
 # 📋 Global Logger & Log Retention (`logger.ts`)
@@ -39,7 +39,7 @@ updated: 2026-12-01
 - **`formatBytes(bytes: number): string`**: Formats byte counts (`B`, `KB`, `MB`, `GB`, `TB`) to 2 decimal places (`"0 B"` for zero).
 - **`redactSensitiveText(text: string): string`**: Masks API keys (`?key=...`, `AIza...`) and `Bearer` tokens before console, file log, or Crashlytics emission.
 - **`cleanLoggerStackFrames(stack?: string): string | undefined`**: Strips internal `logger.ts` stack frames so Crashlytics top-frame fingerprinting targets the actual caller line.
-- **`inferSemanticErrorName(messageText: string, source?: string): string`**: Classifies string-logged or generic errors into descriptive error titles (`CommandTimeoutError`, `MediaDecryptionError`, `MediaConversionError`, `DownloaderError`, `AIServiceError`, `DatabaseError`, `WhatsAppSocketError`, `CommandExecutionError`, `RouteHandlerError`, etc.) rather than `"LoggedError"`.
+- **`inferSemanticErrorName(messageText: string, source?: string): string`**: Classifies string-logged or generic errors into descriptive error titles (`SignalSessionError`, `AppStateSyncError`, `CommandTimeoutError`, `MediaDecryptionError`, `MediaConversionError`, `DownloaderError`, `AIServiceError`, `DatabaseError`, `WhatsAppSocketError`, `CommandExecutionError`, `RouteHandlerError`, etc.) rather than `"LoggedError"`. Recognizes explicit Signal classes (`MessageCounterError`, `SessionError`, `PreKeyError`, `UntrustedIdentityKeyError`) and preserves `MediaDecryptionError` for media/viewonce flows.
 - **`getCallerLocation(): string`**: Walks `new Error().stack` skipping `logger.ts`/`node_modules`/`node:internal`/`bun:main` frames, extracting `relativePath:lineNumber` (normalizing `file://` URLs and Windows `\` separators).
 
 ### `Logger` Singleton Methods
@@ -55,7 +55,8 @@ updated: 2026-12-01
 - **`flushLogs(options: { retentionDays?: number; flushAll?: boolean } = {}): FlushLogsResult`**:
   - Default `retentionDays = 7`. Deletes non-current files older than `retentionDays`.
   - With `flushAll: true`: deletes non-current files and safely truncates today's active log file (`logStream.end()` -> `fs.truncateSync(filePath, 0)` -> `rotateStream(todayKey)`), preventing Windows file-lock crashes.
+- **`async closeStream(): Promise<void>`**: Logs `"Shutting down — flushing log stream"` and awaits `this.logStream.end(...)` cleanly for coordinated shutdown from [[Hoshino-Backend/index|src/index.ts]].
 - **`private registerGlobalHandlers(): void`**:
   - `process.on("uncaughtException")`: Logs `"fatal"` crash then exits cleanly after `200ms`.
   - `process.on("unhandledRejection")`: Downgrades expected Baileys background network events (`Connection Closed`, `Stream Errored`, `Connection Terminated`, `Cancelled`, `Timed Out`, `QR refs attempts ended`, `rate-overlimit`) to `"warn"`; logs unexpected rejections as `"error"`.
-  - `SIGINT` / `SIGTERM`: Flushes `this.logStream` before exiting `0`.
+  - *(Shutdown hooks `SIGINT` / `SIGTERM` moved to [[Hoshino-Backend/index|src/index.ts]] so sockets and `PostgresAuth` flush before `logger.closeStream()` and `process.exit(0)`.)*

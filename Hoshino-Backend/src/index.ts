@@ -167,13 +167,34 @@ const app = new Elysia()
 	.use(analyticsRoutes)
 	.listen(PORT)
 
+let shuttingDown = false
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
-	process.on(signal, () => {
+	process.once(signal, () => {
+		if (shuttingDown) return
+		shuttingDown = true
+
+		const forceExitTimer = setTimeout(() => {
+			process.exit(1)
+		}, 5000)
+		forceExitTimer.unref?.()
+
 		reminderScheduler.stop()
 		databaseMaintenance.stop()
-		void analytics.flush().finally(() => {
+		void (async () => {
+			try {
+				await socketManager.shutdownAll()
+			} catch (err) {
+				logger.error("/index.ts", `Socket shutdown error: ${err}`, err)
+			}
+			try {
+				await analytics.flush()
+			} catch {
+				/* ignore */
+			}
+			await logger.closeStream()
+			clearTimeout(forceExitTimer)
 			process.exit(0)
-		})
+		})()
 	})
 }
 
