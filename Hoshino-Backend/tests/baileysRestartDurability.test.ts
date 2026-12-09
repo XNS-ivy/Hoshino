@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, spyOn } from "bun:test"
 import NodeCache from "@cacheable/node-cache"
+import { Boom } from "@hapi/boom"
 import {
 	type AuthSqlClient,
 	type AuthSqlRow,
@@ -10,7 +11,10 @@ import {
 	toSafeSignalKey,
 	usePostgresAuthState,
 } from "@modules/baileys/auth"
-import { handleConnectionClose } from "@modules/baileys/handlers/connection.handler"
+import {
+	handleConnectionClose,
+	requestPairingCode,
+} from "@modules/baileys/handlers/connection.handler"
 import { handleMessagesUpsert } from "@modules/baileys/handlers/message.handler"
 import type { AgentSession } from "@modules/baileys/types"
 import {
@@ -18,16 +22,23 @@ import {
 	forwardBaileysPinoRecord,
 } from "@modules/baileys/utils/baileysLogger"
 import { getOrFetchGroupMetadata } from "@modules/baileys/utils/groupHelper"
+import {
+	resolveStoredProtoMessage,
+	storeCachedMessage,
+} from "@modules/baileys/utils/interactiveMessages"
+import { agentRepository } from "@repositories/agent.repository"
 import { messageRepository } from "@repositories/message.repository"
 import { analytics } from "@services/analytics"
 import { commandLoader } from "@services/commandLoader"
 import { wsManager } from "@services/wsManager"
 import { inferSemanticErrorName, logger } from "@utils/logger"
 import {
+	DisconnectReason,
 	type GroupMetadata,
 	initAuthCreds,
 	makeCacheableSignalKeyStore,
 	proto,
+	type WAMessage,
 	WAMessageStubType,
 	type WASocket,
 } from "baileys"
@@ -87,6 +98,24 @@ class MockAuthDatabase {
 				this.credentials.set(agentId, jsonStr)
 				this.writeOrder.push(`creds:${agentId}`)
 				return []
+			}
+
+			if (queryText.startsWith("select key_id from auth.keys")) {
+				const agentId = String(values[0])
+				const likePattern = String(values[1])
+				const unescaped = likePattern
+					.replace(/%$/, "")
+					.replace(/!([!%_])/g, "$1")
+				const rows: AuthSqlRow[] = []
+				for (const fullKey of this.keys.keys()) {
+					const prefix = `${agentId}::`
+					if (!fullKey.startsWith(prefix)) continue
+					const keyId = fullKey.slice(prefix.length)
+					if (keyId.startsWith(unescaped)) {
+						rows.push({ key_id: keyId })
+					}
+				}
+				return rows
 			}
 
 			if (queryText.startsWith("select key_id, value from auth.keys")) {
@@ -396,6 +425,94 @@ describe("PostgresAuth Restart Durability & Key Hydration", () => {
 		await auth.close()
 		await authReloaded.close()
 	})
+
+	it("persists message-secret records, enumerates IDs via listIds, and clears keys without wiping credentials", async () => {
+		const mockDb = new MockAuthDatabase()
+		const db = mockDb.createClient()
+
+		const auth1 = await PostgresAuth.init("agent_secrets", db)
+		const authOther = await PostgresAuth.init("agent_other", db)
+		const secretBytes = Uint8Array.from({ length: 32 }, (_, i) => i + 1)
+
+		await auth1.keys.set({
+			"message-secret": {
+				"120363000%40g.us_628111%40s.whatsapp.net_MSG1": {
+					secret: secretBytes,
+					timestampS: 1_700_000_000,
+				},
+				"120363000%40g.us_628111%40s.whatsapp.net_MSG2": {
+					secret: Buffer.from(secretBytes).reverse(),
+					timestampS: 1_700_000_100,
+					expiresAtS: 1_700_086_500,
+				},
+			},
+			session: {
+				"628111@s.whatsapp.net": Buffer.from("keep-or-clear-test"),
+			},
+		})
+		await authOther.keys.set({
+			"message-secret": {
+				"999999%40s.whatsapp.net_999999%40s.whatsapp.net_OTHER": {
+					secret: secretBytes,
+				},
+			},
+		})
+
+		// Delete MSG2 and ensure listIds skips it while keeping agent_other isolated
+		await auth1.keys.set({
+			"message-secret": {
+				"120363000%40g.us_628111%40s.whatsapp.net_MSG2": null,
+			},
+		})
+
+		const auth2 = await PostgresAuth.init("agent_secrets", db)
+		const cacheStore2 = makeCacheableSignalKeyStore(
+			auth2.state.keys,
+			createBaileysLogger("agent_secrets", { log: () => {} }),
+		)
+
+		const enumeratedIds: string[] = []
+		if (cacheStore2.listIds) {
+			for await (const id of cacheStore2.listIds("message-secret")) {
+				enumeratedIds.push(id)
+			}
+		}
+		expect(enumeratedIds).toEqual([
+			"120363000%40g.us_628111%40s.whatsapp.net_MSG1",
+		])
+
+		const loadedSecrets = await cacheStore2.get("message-secret", [
+			"120363000%40g.us_628111%40s.whatsapp.net_MSG1",
+		])
+		const loadedRec =
+			loadedSecrets["120363000%40g.us_628111%40s.whatsapp.net_MSG1"]
+		expect(loadedRec?.secret).toBeInstanceOf(Uint8Array)
+		expect(Buffer.from(loadedRec?.secret ?? [])).toEqual(
+			Buffer.from(secretBytes),
+		)
+		expect(loadedRec?.timestampS).toBe(1_700_000_000)
+
+		// keys.clear() deletes auth.keys for agent_secrets without deleting auth.credentials or agent_other keys
+		await cacheStore2.clear?.()
+		expect(mockDb.credentials.has("agent_secrets")).toBe(true)
+		expect(
+			mockDb.keys.has(
+				"agent_other::message-secret-999999%40s.whatsapp.net_999999%40s.whatsapp.net_OTHER",
+			),
+		).toBe(true)
+
+		const afterClearIds: string[] = []
+		if (cacheStore2.listIds) {
+			for await (const id of cacheStore2.listIds("message-secret")) {
+				afterClearIds.push(id)
+			}
+		}
+		expect(afterClearIds).toEqual([])
+
+		await auth1.close()
+		await auth2.close()
+		await authOther.close()
+	})
 })
 
 describe("Baileys Logger Bridge & Semantic Telemetry", () => {
@@ -656,5 +773,222 @@ describe("Handlers Isolation & Socket Identity Guards", () => {
 		expect(sessionInfo.status).toBe("connected")
 		expect(reconnectCount).toBe(0)
 		expect(warnSpy).toHaveBeenCalledTimes(1)
+	})
+
+	it("enforces fromMe isolation in resolveStoredProtoMessage while keeping pre-upgrade fallback", async () => {
+		const store = new Map<string, WAMessage>()
+		storeCachedMessage(store, "120363000@g.us", {
+			key: {
+				remoteJid: "120363000@g.us",
+				id: "INCOMING_ID",
+				fromMe: false,
+			},
+			message: { conversation: "hello from third party" },
+		})
+		storeCachedMessage(store, "120363000@g.us", {
+			key: {
+				remoteJid: "120363000@g.us",
+				id: "OWN_ID",
+				fromMe: true,
+			},
+			message: { conversation: "hello from agent" },
+		})
+
+		const blocked = await resolveStoredProtoMessage(
+			"agent_test",
+			"120363000@g.us",
+			"INCOMING_ID",
+			store,
+			{ expectedFromMe: true, requireFromMe: true },
+		)
+		expect(blocked).toBeUndefined()
+
+		const allowedOwn = await resolveStoredProtoMessage(
+			"agent_test",
+			"120363000@g.us",
+			"OWN_ID",
+			store,
+			{ expectedFromMe: true, requireFromMe: true },
+		)
+		expect(allowedOwn?.conversation).toBe("hello from agent")
+
+		const blockedReverse = await resolveStoredProtoMessage(
+			"agent_test",
+			"120363000@g.us",
+			"OWN_ID",
+			store,
+			{ expectedFromMe: false },
+		)
+		expect(blockedReverse).toBeUndefined()
+
+		const allowedThirdParty = await resolveStoredProtoMessage(
+			"agent_test",
+			"120363000@g.us",
+			"INCOMING_ID",
+			store,
+			{ expectedFromMe: false },
+		)
+		expect(allowedThirdParty?.conversation).toBe("hello from third party")
+	})
+
+	it("stops reconnecting on 440 connectionReplaced without clearing DB auth session", async () => {
+		const errorSpy = spyOn(logger, "error").mockImplementation(() => {})
+		const upsertSpy = spyOn(
+			agentRepository,
+			"upsertAgentStatus",
+		).mockImplementation(async () => {})
+		const broadcastSpy = spyOn(wsManager, "broadcast").mockImplementation(
+			() => {},
+		)
+		const trackSpy = spyOn(analytics, "track").mockImplementation(() => {})
+		restoreFns.push(
+			() => errorSpy.mockRestore(),
+			() => upsertSpy.mockRestore(),
+			() => broadcastSpy.mockRestore(),
+			() => trackSpy.mockRestore(),
+		)
+
+		const sock = { id: "replaced-sock" } as unknown as WASocket
+		const sessions = new Map<string, WASocket>([["hoshino", sock]])
+		const sessionInfo: AgentSession = {
+			agentId: "hoshino",
+			agentName: "Hoshino",
+			status: "connected",
+			socket: sock,
+			updatedAt: new Date(),
+		}
+
+		let clearCalls = 0
+		let reconnectCalls = 0
+		await handleConnectionClose(
+			{
+				error: new Boom("Stream Errored (conflict)", {
+					statusCode: DisconnectReason.connectionReplaced,
+				}),
+				date: new Date(),
+			},
+			{
+				sock,
+				safeAgentId: "hoshino",
+				agentName: "Hoshino",
+				sessionInfo,
+				sessions,
+				isStopping: new Set(),
+				reconnectAttempts: new Map([["hoshino", 2]]),
+				consecutive405Attempts: new Map(),
+				waVersion: [2, 3000, 102],
+				clearSession: async () => {
+					clearCalls++
+				},
+				onReconnect: async () => {
+					reconnectCalls++
+				},
+			},
+		)
+
+		expect(clearCalls).toBe(0)
+		expect(reconnectCalls).toBe(0)
+		expect(sessionInfo.status).toBe("disconnected")
+		expect(broadcastSpy).toHaveBeenCalledWith({
+			type: "status_change",
+			agentId: "hoshino",
+			payload: { status: "disconnected", reason: "connection_replaced" },
+		})
+	})
+
+	it("surfaces requestPairingCode server rejections over status broadcast in Baileys 7.2.0", async () => {
+		const errorSpy = spyOn(logger, "error").mockImplementation(() => {})
+		const upsertSpy = spyOn(
+			agentRepository,
+			"upsertAgentStatus",
+		).mockImplementation(async () => {})
+		const broadcastSpy = spyOn(wsManager, "broadcast").mockImplementation(
+			() => {},
+		)
+		restoreFns.push(
+			() => errorSpy.mockRestore(),
+			() => upsertSpy.mockRestore(),
+			() => broadcastSpy.mockRestore(),
+		)
+
+		const sessionInfo: AgentSession = {
+			agentId: "hoshino",
+			agentName: "Hoshino",
+			phoneNumber: "628123456789",
+			status: "connecting",
+			updatedAt: new Date(),
+		}
+		const failingSock = {
+			requestPairingCode: async () => {
+				throw new Boom("rate-overlimit", { statusCode: 429 })
+			},
+		} as unknown as WASocket
+
+		await requestPairingCode(
+			failingSock,
+			"hoshino",
+			"Hoshino",
+			"+62 812-3456-789",
+			sessionInfo,
+			new Set(),
+		)
+
+		expect(sessionInfo.status).toBe("disconnected")
+		expect(broadcastSpy).toHaveBeenCalledWith({
+			type: "status_change",
+			agentId: "hoshino",
+			payload: { status: "disconnected", reason: "rate-overlimit" },
+		})
+	})
+
+	it("skips command dispatch and DB timeline persistence for incoming group status messages", async () => {
+		const findAgentSpy = spyOn(
+			agentRepository,
+			"findAgentByIdCached",
+		).mockImplementation(async () => null)
+		const saveSpy = spyOn(messageRepository, "saveMessage").mockImplementation(
+			async () => {},
+		)
+		const execSpy = spyOn(commandLoader, "executeMessage").mockImplementation(
+			async () => {},
+		)
+		restoreFns.push(
+			() => findAgentSpy.mockRestore(),
+			() => saveSpy.mockRestore(),
+			() => execSpy.mockRestore(),
+		)
+
+		const fakeSock = {
+			user: { id: "628000@s.whatsapp.net", name: "Hoshino" },
+		} as unknown as WASocket
+
+		await handleMessagesUpsert(
+			{
+				type: "notify",
+				messages: [
+					{
+						key: {
+							remoteJid: "120363000@g.us",
+							participant: "628111@s.whatsapp.net",
+							id: "GRP-STATUS-1",
+							fromMe: false,
+						},
+						isGroupStatus: true,
+						statusKind: "group",
+						message: { conversation: ".ping" },
+					},
+				],
+			},
+			{
+				sock: fakeSock,
+				safeAgentId: "hoshino",
+				groupCache: new NodeCache(),
+				messageStore: new Map(),
+				baileysLogger: createBaileysLogger("hoshino", { log: () => {} }),
+			},
+		)
+
+		expect(saveSpy).toHaveBeenCalledTimes(0)
+		expect(execSpy).toHaveBeenCalledTimes(0)
 	})
 })

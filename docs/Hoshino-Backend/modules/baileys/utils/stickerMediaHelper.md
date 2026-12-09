@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, utils, sticker, media, lookup]
 aliases: [StickerMediaHelper, stickerMediaHelper.ts, resolveQuotedSticker, resolveSourceMedia]
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # 🧰 Sticker, Media & Lookup Helper (`stickerMediaHelper.ts`)
@@ -27,7 +27,7 @@ updated: 2026-12-02
 - **`ResolvedLookupTarget`**: `{ targetJid, pnJid, displayNumber }`
 
 ### Functions
-1. **`resolveQuotedSticker(ctx, store?)`**: Extracts replied `stickerMessage` from both the reply stub and cached `messageStore` full `WAMessage`, downloads WebP bytes, checks animation frames via `sharp`, and exposes `downloadAudioBuffer()` (`downloadContentFromMessage(audioMessage, "audio")`) for Sound Stickers.
+1. **`resolveQuotedSticker(ctx, store?)`**: Extracts replied `stickerMessage` (including `audioStickerMessage.message.stickerMessage` under `protococktail`) from both the reply stub and cached `messageStore` full `WAMessage`, downloads WebP bytes, checks animation frames via `sharp`, and exposes `downloadAudioBuffer()` (`downloadContentFromMessage(audioMessage, "audio")`) for Sound Stickers.
 2. **`resolveSourceMedia(ctx, allowedKinds, store?)`**: Extracts binary media (`image` / `video` / `audio` / `sticker` / `document`) from the current message or quoted message with `reuploadRequest` fallback.
 3. **`normalizeLookupPhone(rawInput)`**: Maps bare/formatted/Indonesian (`08...` -> `62...`) phone inputs to clean E.164 digits (`7–16` chars).
 4. **`resolveLookupTargetJid(args, ctx)`**: Resolves lookup targets from `@mentions`, quoted `senderJid`, phone args, or `ctx.senderJid`, resolving `@lid` -> `@s.whatsapp.net` PN via `lidMapping.getPNForLID()`.

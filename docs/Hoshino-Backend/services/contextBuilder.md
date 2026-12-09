@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, services, context, lazy-resolvers]
 aliases: [ContextBuilder, contextBuilder.ts, CommandContext]
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # 🧩 High-Performance Context Builder (`src/services/contextBuilder.ts`)
@@ -65,7 +65,7 @@ Each resolver contains single-flight memoization per message instance to avoid r
 - Evaluates sender admin status and bot admin status in the group chat by resolving all sender identities (`key.participant`, `key.participantAlt`, `authState.keys`, and `lidMapping`) and all bot identities (`sock.user.id`, `sock.user.lid`, `sock.authState.creds.me.id`, `sock.authState.creds.me.lid`) against all participant fields (`p.id`, `p.lid`, `p.phoneNumber`). If sender or bot could NOT be found in participants (e.g. unlinked LID), it resolves admin identities via `lidMapping.getLIDsForPNs()` / `getPNForLID()`. Relies on reactive cache invalidation from `groupHelper.ts` (`invalidateCachedGroupMetadata` on participant updates) to ensure 0ms cached evaluations without redundant live network round-trips.
 
 ### 4. `getQuotedMessage(): Promise<ParsedQuotedMessage | null>`
-- Extracts quoted message details (text, sender JID, stanzaId, and `getMediaBuffer()` for quoted media) from unwrapped `rawContent` and `m`. Checks both `participantAlt` and `participant`, prevents `@g.us` group JID fallback when `isGroup` is true, and resolves `@lid` quoted participants to `@s.whatsapp.net` via `resolveUserIdentities`.
+- Extracts quoted message details (text, sender JID, stanzaId, and `getMediaBuffer()` for quoted media) from `normalizeMessageContent()`-unwrapped `rawContent` and `m` (including `ptvMessage.contextInfo`). Checks both `participantAlt` and `participant`, prevents `@g.us` group JID fallback when `isGroup` is true, and resolves `@lid` quoted participants to `@s.whatsapp.net` via `resolveUserIdentities`.
 
 ### 5. `getMediaBuffer(): Promise<Buffer | null>`
 - Decrypts and downloads the message's binary media buffer on demand via `downloadMediaMessage()`.

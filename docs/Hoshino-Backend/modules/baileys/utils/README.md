@@ -19,7 +19,6 @@ updated: 2026-12-09
 - [[Hoshino-Backend/modules/baileys/utils/groupModeration|Group Auto-Moderation (`groupModeration.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|Interactive Messages (`interactiveMessages.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/messageParser|Message Parser (`messageParser.ts`)]]
-- [[Hoshino-Backend/modules/baileys/utils/offlineBatchDrain|Offline Batch Drain (`offlineBatchDrain.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/progressMessage|Progress Message Helper (`progressMessage.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/socketAutomations|Socket Automations (`socketAutomations.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/soundSticker|Sound Sticker Codec (`soundSticker.ts`)]]

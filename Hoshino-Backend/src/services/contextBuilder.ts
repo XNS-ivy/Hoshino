@@ -11,7 +11,7 @@ import type {
 	WAMessage,
 	WASocket,
 } from "baileys"
-import { downloadMediaMessage } from "baileys"
+import { downloadMediaMessage, normalizeMessageContent } from "baileys"
 import NodeCache from "node-cache"
 
 // Cache group metadata in-memory for 5 minutes to prevent network spam
@@ -389,13 +389,9 @@ export function buildCommandContext(
 	const { senderJid, senderIdentities } = extractSenderIdentities(sock, rawMsg)
 	const pushName = rawMsg.pushName || undefined
 
-	// Extract raw message body text & detect message type
+	// Extract raw message body text & detect message type across nested wrappers
 	const m = rawMsg.message
-	const rawContent =
-		m?.ephemeralMessage?.message ||
-		m?.viewOnceMessage?.message ||
-		m?.viewOnceMessageV2?.message ||
-		m
+	const rawContent = (m ? normalizeMessageContent(m) : undefined) || m
 
 	const messageType = detectMessageType(rawContent)
 	let body = ""
@@ -800,11 +796,13 @@ export function buildCommandContext(
 
 	const getQuotedMessage = async (): Promise<ParsedQuotedMessage | null> => {
 		if (quotedCache !== undefined) return quotedCache
-		const unwrapped = rawContent || m
+		const unwrapped =
+			(m ? normalizeMessageContent(m) : undefined) || rawContent || m
 		const contextInfo =
 			unwrapped?.extendedTextMessage?.contextInfo ||
 			unwrapped?.imageMessage?.contextInfo ||
 			unwrapped?.videoMessage?.contextInfo ||
+			unwrapped?.ptvMessage?.contextInfo ||
 			unwrapped?.documentMessage?.contextInfo ||
 			unwrapped?.stickerMessage?.contextInfo ||
 			unwrapped?.audioMessage?.contextInfo ||
@@ -968,11 +966,13 @@ export function buildCommandContext(
 	}
 
 	const getMentions = async (): Promise<string[]> => {
-		const unwrapped = rawContent || m
+		const unwrapped =
+			(m ? normalizeMessageContent(m) : undefined) || rawContent || m
 		const contextInfo =
 			unwrapped?.extendedTextMessage?.contextInfo ||
 			unwrapped?.imageMessage?.contextInfo ||
 			unwrapped?.videoMessage?.contextInfo ||
+			unwrapped?.ptvMessage?.contextInfo ||
 			unwrapped?.documentMessage?.contextInfo ||
 			unwrapped?.stickerMessage?.contextInfo ||
 			unwrapped?.audioMessage?.contextInfo ||

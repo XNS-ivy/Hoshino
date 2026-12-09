@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # `Hoshino-Backend/src/commands/utility/viewonce.ts`
@@ -8,9 +8,9 @@ updated: 2026-12-08
 **Source**: [viewonce.ts](../../../../../../Hoshino-Backend/src/commands/utility/viewonce.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 71
+- **Lines**: 94
 - **Symbols**: 1
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `command` | `command` | [L8-L68](../../../../../../Hoshino-Backend/src/commands/utility/viewonce.ts#L8-L68) | `const command: ICommand = {` |
+| `command` | `command` | [L10-L91](../../../../../../Hoshino-Backend/src/commands/utility/viewonce.ts#L10-L91) | `const command: ICommand = {` |

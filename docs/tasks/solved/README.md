@@ -41,3 +41,4 @@ updated: 2026-12-09
 - [[tasks/solved/TASK-028-overhaul-page4-modals-sharp-system-and-mobile|TASK-028 — Overhaul Page 4 Modals & Console to Sharp Parallelogram System + Mobile Suite (24 Screens)]] (`2026-12-09`)
 - [[tasks/solved/TASK-029-build-interactive-figcraft-prototype|TASK-029 — Build Interactive Runnable FigCraft Prototype (`webui.figcraft`)]] (`2026-12-09`)
 - [[tasks/solved/TASK-030-frontend-redesign-sharp-parallelogram-system|TASK-030 — Rebuild Hoshino-Frontend UI From `webui.figcraft` (Sharp Parallelogram System + Dark/Light)]] (`2026-12-09`)
+- [[tasks/solved/TASK-031-upgrade-baileys-7.2.0|TASK-031 — Upgrade `baileys` (`7.0.2` → `7.2.0`) & Adapt Hoshino Backend]] (`2026-12-09`)

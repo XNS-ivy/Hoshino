@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # `Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts`
@@ -8,7 +8,7 @@ updated: 2026-12-08
 **Source**: [soundSticker.ts](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 432
+- **Lines**: 449
 - **Symbols**: 17
 
 | Symbol | Kind | Lines | Summary / Signature |
@@ -23,10 +23,10 @@ updated: 2026-12-08
 | `findFieldBytes` | `function` | [L132-L139](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L132-L139) | `function findFieldBytes(` |
 | `buildSoundStickerWrapper` | `function` | [L145-L159](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L145-L159) | Encodes the inner FutureProofMessage payload for WhatsApp's field-134 Sound Sticker envelope: FutureProofMessage (1) -> Message.stickerMessage (26) -> StickerMessage + field 24 (0) + field 26 (AudioMessage). |
 | `readSoundSticker` | `function` | [L164-L168](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L164-L168) | Parses an incoming raw Message payload containing field 134 -> 1 -> 26 (StickerMessage + nested field 26 AudioMessage). |
-| `getStickerAudio` | `function` | [L191-L195](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L191-L195) | Extracts the attached AudioMessage from a decoded incoming Sound Sticker, if present. |
-| `installSoundStickerEncoder` | `function` | [L204-L222](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L204-L222) | Installs a proto.Message.encode hook that emits field 134 instead of top-level field 26 for messages marked with SOUND_STICKER_BYTES while keeping Baileys mediatype="sticker" detection intact. |
-| `installSoundStickerDecoder` | `function` | [L228-L265](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L228-L265) | Installs a proto.Message.decode hook so incoming field-134 sound stickers decode into stickerMessage with attached audio metadata instead of being dropped as empty messages. |
-| `installSoundStickerCodec` | `function` | [L270-L273](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L270-L273) | Idempotently installs both Sound Sticker encode and decode protobuf hooks. |
-| `createStreamingSidecar` | `function` | [L279-L327](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L279-L327) | Generates the WhatsApp streamingSidecar (10-byte truncated HMAC-SHA256 per 64 KiB encrypted chunk) required by mobile clients to play audio embedded inside a Sound Sticker. |
-| `uploadStickerAudio` | `function` | [L332-L366](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L332-L366) | Encrypts and uploads the Ogg/Opus sound sticker audio track and attaches its streamingSidecar. |
-| `sendSoundSticker` | `function` | [L372-L431](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L372-L431) | Uploads visual WebP and Ogg/Opus audio in parallel, wraps them in WhatsApp's field-134 envelope, and relays the resulting Sound Sticker message to the chat. |
+| `getStickerAudio` | `function` | [L192-L200](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L192-L200) | Extracts the attached AudioMessage from a decoded incoming Sound Sticker, checking both the custom field-134 wire attachment property and protococktail's native 'StickerMessage.audioMessage'. |
+| `installSoundStickerEncoder` | `function` | [L209-L231](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L209-L231) | Installs a proto.Message.encode hook that emits field 134 instead of top-level field 26 for messages marked with SOUND_STICKER_BYTES while keeping Baileys mediatype="sticker" detection intact. |
+| `installSoundStickerDecoder` | `function` | [L237-L282](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L237-L282) | Installs a proto.Message.decode hook so incoming field-134 sound stickers decode into stickerMessage with attached audio metadata instead of being dropped as empty messages. |
+| `installSoundStickerCodec` | `function` | [L287-L290](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L287-L290) | Idempotently installs both Sound Sticker encode and decode protobuf hooks. |
+| `createStreamingSidecar` | `function` | [L296-L344](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L296-L344) | Generates the WhatsApp streamingSidecar (10-byte truncated HMAC-SHA256 per 64 KiB encrypted chunk) required by mobile clients to play audio embedded inside a Sound Sticker. |
+| `uploadStickerAudio` | `function` | [L349-L383](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L349-L383) | Encrypts and uploads the Ogg/Opus sound sticker audio track and attaches its streamingSidecar. |
+| `sendSoundSticker` | `function` | [L389-L448](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts#L389-L448) | Uploads visual WebP and Ogg/Opus audio in parallel, wraps them in WhatsApp's field-134 envelope, and relays the resulting Sound Sticker message to the chat. |

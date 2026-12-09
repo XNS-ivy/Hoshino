@@ -15,6 +15,7 @@ import makeWASocket, {
 	downloadMediaMessage,
 	type GroupMetadata,
 	isJidBroadcast,
+	isJidStatusBroadcast,
 	type MiscMessageGenerationOptions,
 	makeCacheableSignalKeyStore,
 	type WAMessage,
@@ -36,11 +37,12 @@ import { normalizeIncomingMuteEndTime } from "./utils/chatConsoleHelper"
 import { resolveGroupSubject } from "./utils/groupHelper"
 import {
 	cacheAndPersistInteractiveMessage,
+	getCachedMessage,
 	handleMessagesUpdateEvents,
 	resolveStoredProtoMessage,
+	storeCachedMessage,
 } from "./utils/interactiveMessages"
 import { parseOutgoingContent } from "./utils/messageParser"
-import { attachOfflineBatchDrainer } from "./utils/offlineBatchDrain"
 import { handleIncomingCalls } from "./utils/socketAutomations"
 import { installSoundStickerCodec } from "./utils/soundSticker"
 import {
@@ -64,13 +66,17 @@ export function findStoredMessage(
 	jid?: string,
 ): WAMessage | undefined {
 	if (jid) {
-		const exact = messageStore.get(`${jid}:${msgId}`)
+		const exact = getCachedMessage(messageStore, jid, msgId)
 		if (exact) return exact
 	}
 	const direct = messageStore.get(msgId)
 	if (direct) return direct
 	for (const [key, value] of messageStore.entries()) {
-		if (key.endsWith(`:${msgId}`)) {
+		if (
+			key.endsWith(`:${msgId}`) ||
+			key.endsWith(`:${msgId}:me`) ||
+			key.endsWith(`:${msgId}:them`)
+		) {
 			return value
 		}
 	}
@@ -261,35 +267,39 @@ export class SocketManager {
 				},
 			} as unknown as undefined,
 			msgRetryCounterCache,
+			recentMessageCache: {
+				maxMessages: 512,
+				ttlMs: 300_000,
+			},
 			maxMsgRetryCount: 5,
 			connectTimeoutMs: 20_000,
 			defaultQueryTimeoutMs: 60_000,
 			keepAliveIntervalMs: 30_000,
-			shouldIgnoreJid: (jid) => isJidBroadcast(jid),
+			shouldIgnoreJid: (jid) =>
+				isJidBroadcast(jid) && !isJidStatusBroadcast(jid),
 			getMessage: async (key) =>
 				resolveStoredProtoMessage(
 					safeAgentId,
 					key.remoteJid,
 					key.id,
 					messageStore,
-					key.fromMe === false
-						? undefined
-						: {
-								requireFromMe: true,
-								ownJids: [
-									state.creds.me?.id,
-									state.creds.me?.lid,
-									sockRef?.user?.id,
-									sockRef?.user?.lid,
-								],
-							},
+					{
+						expectedFromMe:
+							typeof key.fromMe === "boolean" ? key.fromMe : undefined,
+						requireFromMe: key.fromMe === true,
+						ownJids: [
+							state.creds.me?.id,
+							state.creds.me?.lid,
+							sockRef?.user?.id,
+							sockRef?.user?.lid,
+						],
+					},
 				),
 			cachedGroupMetadata: async (jid) =>
 				groupCache.get(jid) as GroupMetadata | undefined,
 		})
 
 		sockRef = sock
-		attachOfflineBatchDrainer(sock, safeAgentId)
 		sessionInfo.socket = sock
 		this.sessions.set(safeAgentId, sock)
 
@@ -532,7 +542,7 @@ export class SocketManager {
 		}
 
 		if (sentMsg.key.id) {
-			messageStore.set(`${cleanJid}:${sentMsg.key.id}`, sentMsg)
+			storeCachedMessage(messageStore, cleanJid, sentMsg)
 			await cacheAndPersistInteractiveMessage(safeAgentId, sock, sentMsg)
 		}
 

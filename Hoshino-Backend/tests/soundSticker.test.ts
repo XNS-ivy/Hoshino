@@ -78,6 +78,21 @@ describe("Sound Sticker Wire Codec & Media Pipeline", () => {
 				?.seconds,
 		).toBe(4)
 
+		// Native protococktail audioStickerMessage envelope also hydrates cleanly
+		const nativeAudioStickerEncoded = proto.Message.encode({
+			audioStickerMessage: {
+				message: {
+					stickerMessage: {
+						...sticker,
+						audioMessage: audio,
+					},
+				},
+			},
+		}).finish()
+		const nativeDecoded = proto.Message.decode(nativeAudioStickerEncoded)
+		expect(nativeDecoded.stickerMessage?.url).toBe(sticker.url)
+		expect(getStickerAudio(nativeDecoded.stickerMessage)?.url).toBe(audio.url)
+
 		// Ordinary text messages remain unaffected
 		const plain = proto.Message.decode(
 			proto.Message.encode({ conversation: "hello hoshino" }).finish(),

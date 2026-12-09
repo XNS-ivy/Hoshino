@@ -89,6 +89,23 @@ describe("Urgent Crashlytics Fixes (TASK-022 / TASK-023 / TASK-024)", () => {
 		).toBe(true)
 		expect(
 			isExpectedUnavailableViewOnceError(
+				new Error("Cannot derive from empty media key"),
+			),
+		).toBe(true)
+		expect(
+			isExpectedUnavailableViewOnceError(
+				new Error(
+					"ViewOnce media key is empty or withheld by WhatsApp server (view_once_unavailable_fanout).",
+				),
+			),
+		).toBe(true)
+		expect(
+			isExpectedUnavailableViewOnceError(
+				new Error('"imageMessage" message is not a media message'),
+			),
+		).toBe(true)
+		expect(
+			isExpectedUnavailableViewOnceError(
 				new Error("Unexpected socket decryption panic"),
 			),
 		).toBe(false)

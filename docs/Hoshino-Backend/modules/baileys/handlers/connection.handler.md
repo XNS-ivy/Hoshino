@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, handlers, connection]
 aliases: [ConnectionHandler, handleConnectionUpdate, handleConnectionClose, requestPairingCode, syncAgentOwnerLids]
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # 🔌 Baileys Connection Handler (`connection.handler.ts`)
@@ -53,7 +53,7 @@ updated: 2026-12-08
   2. Strips non-digits from `agentPhoneNumber` and calls `sock.requestPairingCode(cleanPhone)`.
   3. Updates `sessionInfo.pairingCode`, sets `status = "pairing_code"`, persists via `agentRepository.upsertAgentStatus()`, and broadcasts `wsManager` `"pairing_code"` event.
   4. Tracks `agent_pairing_code_generated` (`category: "system"`, `platform: "backend"`).
-- **Error Handling**: Logs `"Cancelled"` / `"Connection Closed"` at `warn` level without error escalation; logs all other failures via `logger.error`.
+- **Error Handling**: Logs `"Cancelled"` / `"Connection Closed"` at `warn` level without error escalation; for all other failures (including Baileys `7.2.0` server rejections such as `rate-overlimit`), logs via `logger.error`, resets `sessionInfo` to `"disconnected"` (clearing QR/pairing codes), persists status via `agentRepository.upsertAgentStatus()`, and broadcasts `status_change` (`{ status: "disconnected", reason }`).
 
 ### `handleQrUpdate(qr, ctx): Promise<void>` *(internal)*
 - **Logic**: Clears `consecutive405Attempts`, invokes `onVersionVerified?.(waVersion)`, sets `sessionInfo.qrCode = qr` and `status = "qr_code"`, upserts DB status, broadcasts `"qr_code"` WebSocket event, and tracks `agent_qr_generated`.
@@ -63,9 +63,10 @@ updated: 2026-12-08
   1. Checks `sessions.get(safeAgentId)`: if a newer socket instance already superseded `ctx.sock` (`activeSock && activeSock !== ctx.sock`), logs a warning and returns immediately so late stale close events never delete or tear down the live socket. Otherwise removes `safeAgentId` when `activeSock === ctx.sock`.
   2. If `isStopping.has(safeAgentId)`: clears stopping/attempt maps and returns without reconnecting (manual stop).
   3. Extracts `statusCode = (lastDisconnect?.error as Boom)?.output?.statusCode`.
-  4. **HTTP 405 Handling**: Calls `onVersionMismatch?.()` and increments `consecutive405Attempts`. Once `>= 5` (`MAX_CONSECUTIVE_405_ATTEMPTS`), clears attempt maps, resets socket/qr/pairing fields, sets DB status `"disconnected"`, broadcasts `"status_change"`, logs an actionable protocol-mismatch error advising `bun update baileys`, and stops reconnecting. Any non-405 close clears `consecutive405Attempts`.
-  5. **Reconnectable Close** (`statusCode !== DisconnectReason.loggedOut`): Increments `reconnectAttempts`, computes exponential backoff `Math.min(1000 * 2 ** (attempts - 1), 30000)` (1s up to 30s), updates status to `"connecting"`, broadcasts `"status_change"`, and schedules `onReconnect()` after `delay` unless `isStopping` is set.
-  6. **Logged Out (`DisconnectReason.loggedOut`)**: Sets status `"disconnected"`, clears DB credentials via `clearSession()`, broadcasts `"status_change"`, and tracks `agent_disconnected` (`reason: "logged_out"`).
+  4. **`440 connectionReplaced` Guard**: When `statusCode === DisconnectReason.connectionReplaced` (`440`), stops reconnection immediately without calling `clearSession()`, resets `sessionInfo` to `"disconnected"`, broadcasts `"status_change"` (`reason: "connection_replaced"`), logs an error explaining another client replaced the session, and tracks `agent_disconnected`.
+  5. **HTTP 405 Handling**: Calls `onVersionMismatch?.()` and increments `consecutive405Attempts`. Once `>= 5` (`MAX_CONSECUTIVE_405_ATTEMPTS`), clears attempt maps, resets socket/qr/pairing fields, sets DB status `"disconnected"`, broadcasts `"status_change"`, logs an actionable protocol-mismatch error advising `bun update baileys`, and stops reconnecting. Any non-405 close clears `consecutive405Attempts`.
+  6. **Reconnectable Close** (`statusCode !== DisconnectReason.loggedOut && !connectionReplaced`): Increments `reconnectAttempts`, computes exponential backoff `Math.min(1000 * 2 ** (attempts - 1), 30000)` (1s up to 30s), updates status to `"connecting"`, broadcasts `"status_change"`, and schedules `onReconnect()` after `delay` unless `isStopping` is set.
+  7. **Logged Out (`DisconnectReason.loggedOut`)**: Sets status `"disconnected"`, clears DB credentials via `clearSession()`, broadcasts `"status_change"`, and tracks `agent_disconnected` (`reason: "logged_out"`).
 
 ### `handleConnectionOpen(ctx): Promise<void>` *(internal)*
 - **Logic**:
