@@ -8,7 +8,7 @@ updated: 2026-12-09
 **Source**: [types.ts](../../../../Hoshino-Frontend/src/types.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 740
+- **Lines**: 742
 - **Symbols**: 59
 
 | Symbol | Kind | Lines | Summary / Signature |
@@ -30,45 +30,45 @@ updated: 2026-12-09
 | `ElephSummaryItem` | `interface` | [L172-L180](../../../../Hoshino-Frontend/src/types.ts#L172-L180) | `export interface ElephSummaryItem {` |
 | `ElephSummary` | `interface` | [L182-L192](../../../../Hoshino-Frontend/src/types.ts#L182-L192) | `export interface ElephSummary {` |
 | `ClaimElephResult` | `interface` | [L194-L200](../../../../Hoshino-Frontend/src/types.ts#L194-L200) | `export interface ClaimElephResult {` |
-| `AgentGeneralSettings` | `interface` | [L203-L218](../../../../Hoshino-Frontend/src/types.ts#L203-L218) | `export interface AgentGeneralSettings {` |
-| `AgentBlueArchiveSettings` | `interface` | [L220-L245](../../../../Hoshino-Frontend/src/types.ts#L220-L245) | `export interface AgentBlueArchiveSettings {` |
-| `GroupCommandItem` | `interface` | [L247-L257](../../../../Hoshino-Frontend/src/types.ts#L247-L257) | `export interface GroupCommandItem {` |
-| `DatabaseSettings` | `interface` | [L259-L271](../../../../Hoshino-Frontend/src/types.ts#L259-L271) | `export interface DatabaseSettings {` |
-| `TableStat` | `interface` | [L273-L281](../../../../Hoshino-Frontend/src/types.ts#L273-L281) | `export interface TableStat {` |
-| `LogFileInfo` | `interface` | [L283-L291](../../../../Hoshino-Frontend/src/types.ts#L283-L291) | `export interface LogFileInfo {` |
-| `LogStats` | `interface` | [L293-L299](../../../../Hoshino-Frontend/src/types.ts#L293-L299) | `export interface LogStats {` |
-| `FlushLogsResult` | `interface` | [L301-L306](../../../../Hoshino-Frontend/src/types.ts#L301-L306) | `export interface FlushLogsResult {` |
-| `DatabaseStats` | `interface` | [L308-L319](../../../../Hoshino-Frontend/src/types.ts#L308-L319) | `export interface DatabaseStats {` |
-| `DatabaseCleanResult` | `interface` | [L321-L326](../../../../Hoshino-Frontend/src/types.ts#L321-L326) | `export interface DatabaseCleanResult {` |
-| `DatabaseVacuumResult` | `interface` | [L328-L332](../../../../Hoshino-Frontend/src/types.ts#L328-L332) | `export interface DatabaseVacuumResult {` |
-| `MigrationConflictMode` | `type` | [L334-L341](../../../../Hoshino-Frontend/src/types.ts#L334-L341) | `export type MigrationConflictMode = "overwrite" \| "merge"` |
-| `MigrationTransferMode` | `type` | [L335-L341](../../../../Hoshino-Frontend/src/types.ts#L335-L341) | `export type MigrationTransferMode = "copy" \| "move"` |
-| `MigrationCategories` | `interface` | [L337-L341](../../../../Hoshino-Frontend/src/types.ts#L337-L341) | `export interface MigrationCategories {` |
-| `MigrationCategoryCounts` | `interface` | [L343-L369](../../../../Hoshino-Frontend/src/types.ts#L343-L369) | `export interface MigrationCategoryCounts {` |
-| `MigrationPreview` | `interface` | [L371-L384](../../../../Hoshino-Frontend/src/types.ts#L371-L384) | `export interface MigrationPreview {` |
-| `MigrateAgentRequest` | `interface` | [L386-L393](../../../../Hoshino-Frontend/src/types.ts#L386-L393) | `export interface MigrateAgentRequest {` |
-| `MigrateAgentResult` | `interface` | [L395-L404](../../../../Hoshino-Frontend/src/types.ts#L395-L404) | `export interface MigrateAgentResult {` |
-| `CrashPlatform` | `type` | [L407-L416](../../../../Hoshino-Frontend/src/types.ts#L407-L416) | ── Self-Hosted Crashlytics Types ── |
-| `CrashSeverity` | `type` | [L408-L416](../../../../Hoshino-Frontend/src/types.ts#L408-L416) | `export type CrashSeverity = "fatal" \| "error" \| "warning"` |
-| `CrashStatus` | `type` | [L409-L416](../../../../Hoshino-Frontend/src/types.ts#L409-L416) | `export type CrashStatus = "open" \| "resolved" \| "ignored"` |
-| `CrashBreadcrumb` | `interface` | [L411-L416](../../../../Hoshino-Frontend/src/types.ts#L411-L416) | `export interface CrashBreadcrumb {` |
-| `CrashIssue` | `interface` | [L418-L434](../../../../Hoshino-Frontend/src/types.ts#L418-L434) | `export interface CrashIssue {` |
-| `CrashEvent` | `interface` | [L436-L449](../../../../Hoshino-Frontend/src/types.ts#L436-L449) | `export interface CrashEvent {` |
-| `CrashIssueDetail` | `interface` | [L451-L454](../../../../Hoshino-Frontend/src/types.ts#L451-L454) | `export interface CrashIssueDetail {` |
-| `CrashlyticsSummary` | `interface` | [L456-L466](../../../../Hoshino-Frontend/src/types.ts#L456-L466) | `export interface CrashlyticsSummary {` |
-| `AnalyticsPlatform` | `type` | [L469-L495](../../../../Hoshino-Frontend/src/types.ts#L469-L495) | ── Self-Hosted Analytics (Firebase Analytics Alternative) Types ── |
-| `AnalyticsCategory` | `type` | [L476-L495](../../../../Hoshino-Frontend/src/types.ts#L476-L495) | `export type AnalyticsCategory =` |
-| `AnalyticsRange` | `type` | [L485-L495](../../../../Hoshino-Frontend/src/types.ts#L485-L495) | `export type AnalyticsRange = "24h" \| "7d" \| "30d" \| "90d"` |
-| `AnalyticsFilterParams` | `interface` | [L487-L495](../../../../Hoshino-Frontend/src/types.ts#L487-L495) | `export interface AnalyticsFilterParams {` |
-| `AnalyticsLiveEvent` | `interface` | [L497-L512](../../../../Hoshino-Frontend/src/types.ts#L497-L512) | `export interface AnalyticsLiveEvent {` |
-| `AnalyticsOverview` | `interface` | [L514-L545](../../../../Hoshino-Frontend/src/types.ts#L514-L545) | `export interface AnalyticsOverview {` |
-| `AnalyticsRealtime` | `interface` | [L547-L561](../../../../Hoshino-Frontend/src/types.ts#L547-L561) | `export interface AnalyticsRealtime {` |
-| `AnalyticsEventSummary` | `interface` | [L563-L574](../../../../Hoshino-Frontend/src/types.ts#L563-L574) | `export interface AnalyticsEventSummary {` |
-| `AnalyticsEventDetail` | `interface` | [L576-L587](../../../../Hoshino-Frontend/src/types.ts#L576-L587) | `export interface AnalyticsEventDetail {` |
-| `AnalyticsCommandStats` | `interface` | [L589-L622](../../../../Hoshino-Frontend/src/types.ts#L589-L622) | `export interface AnalyticsCommandStats {` |
-| `AnalyticsBlueArchiveStats` | `interface` | [L624-L645](../../../../Hoshino-Frontend/src/types.ts#L624-L645) | `export interface AnalyticsBlueArchiveStats {` |
-| `AnalyticsHttpStats` | `interface` | [L647-L669](../../../../Hoshino-Frontend/src/types.ts#L647-L669) | `export interface AnalyticsHttpStats {` |
-| `AnalyticsUsersRetention` | `interface` | [L671-L711](../../../../Hoshino-Frontend/src/types.ts#L671-L711) | `export interface AnalyticsUsersRetention {` |
-| `AnalyticsAppRecord` | `interface` | [L713-L723](../../../../Hoshino-Frontend/src/types.ts#L713-L723) | `export interface AnalyticsAppRecord {` |
-| `CookieSummary` | `interface` | [L725-L732](../../../../Hoshino-Frontend/src/types.ts#L725-L732) | `export interface CookieSummary {` |
-| `CookieDetail` | `interface` | [L734-L736](../../../../Hoshino-Frontend/src/types.ts#L734-L736) | `export interface CookieDetail extends CookieSummary {` |
+| `AgentGeneralSettings` | `interface` | [L203-L220](../../../../Hoshino-Frontend/src/types.ts#L203-L220) | `export interface AgentGeneralSettings {` |
+| `AgentBlueArchiveSettings` | `interface` | [L222-L247](../../../../Hoshino-Frontend/src/types.ts#L222-L247) | `export interface AgentBlueArchiveSettings {` |
+| `GroupCommandItem` | `interface` | [L249-L259](../../../../Hoshino-Frontend/src/types.ts#L249-L259) | `export interface GroupCommandItem {` |
+| `DatabaseSettings` | `interface` | [L261-L273](../../../../Hoshino-Frontend/src/types.ts#L261-L273) | `export interface DatabaseSettings {` |
+| `TableStat` | `interface` | [L275-L283](../../../../Hoshino-Frontend/src/types.ts#L275-L283) | `export interface TableStat {` |
+| `LogFileInfo` | `interface` | [L285-L293](../../../../Hoshino-Frontend/src/types.ts#L285-L293) | `export interface LogFileInfo {` |
+| `LogStats` | `interface` | [L295-L301](../../../../Hoshino-Frontend/src/types.ts#L295-L301) | `export interface LogStats {` |
+| `FlushLogsResult` | `interface` | [L303-L308](../../../../Hoshino-Frontend/src/types.ts#L303-L308) | `export interface FlushLogsResult {` |
+| `DatabaseStats` | `interface` | [L310-L321](../../../../Hoshino-Frontend/src/types.ts#L310-L321) | `export interface DatabaseStats {` |
+| `DatabaseCleanResult` | `interface` | [L323-L328](../../../../Hoshino-Frontend/src/types.ts#L323-L328) | `export interface DatabaseCleanResult {` |
+| `DatabaseVacuumResult` | `interface` | [L330-L334](../../../../Hoshino-Frontend/src/types.ts#L330-L334) | `export interface DatabaseVacuumResult {` |
+| `MigrationConflictMode` | `type` | [L336-L343](../../../../Hoshino-Frontend/src/types.ts#L336-L343) | `export type MigrationConflictMode = "overwrite" \| "merge"` |
+| `MigrationTransferMode` | `type` | [L337-L343](../../../../Hoshino-Frontend/src/types.ts#L337-L343) | `export type MigrationTransferMode = "copy" \| "move"` |
+| `MigrationCategories` | `interface` | [L339-L343](../../../../Hoshino-Frontend/src/types.ts#L339-L343) | `export interface MigrationCategories {` |
+| `MigrationCategoryCounts` | `interface` | [L345-L371](../../../../Hoshino-Frontend/src/types.ts#L345-L371) | `export interface MigrationCategoryCounts {` |
+| `MigrationPreview` | `interface` | [L373-L386](../../../../Hoshino-Frontend/src/types.ts#L373-L386) | `export interface MigrationPreview {` |
+| `MigrateAgentRequest` | `interface` | [L388-L395](../../../../Hoshino-Frontend/src/types.ts#L388-L395) | `export interface MigrateAgentRequest {` |
+| `MigrateAgentResult` | `interface` | [L397-L406](../../../../Hoshino-Frontend/src/types.ts#L397-L406) | `export interface MigrateAgentResult {` |
+| `CrashPlatform` | `type` | [L409-L418](../../../../Hoshino-Frontend/src/types.ts#L409-L418) | ── Self-Hosted Crashlytics Types ── |
+| `CrashSeverity` | `type` | [L410-L418](../../../../Hoshino-Frontend/src/types.ts#L410-L418) | `export type CrashSeverity = "fatal" \| "error" \| "warning"` |
+| `CrashStatus` | `type` | [L411-L418](../../../../Hoshino-Frontend/src/types.ts#L411-L418) | `export type CrashStatus = "open" \| "resolved" \| "ignored"` |
+| `CrashBreadcrumb` | `interface` | [L413-L418](../../../../Hoshino-Frontend/src/types.ts#L413-L418) | `export interface CrashBreadcrumb {` |
+| `CrashIssue` | `interface` | [L420-L436](../../../../Hoshino-Frontend/src/types.ts#L420-L436) | `export interface CrashIssue {` |
+| `CrashEvent` | `interface` | [L438-L451](../../../../Hoshino-Frontend/src/types.ts#L438-L451) | `export interface CrashEvent {` |
+| `CrashIssueDetail` | `interface` | [L453-L456](../../../../Hoshino-Frontend/src/types.ts#L453-L456) | `export interface CrashIssueDetail {` |
+| `CrashlyticsSummary` | `interface` | [L458-L468](../../../../Hoshino-Frontend/src/types.ts#L458-L468) | `export interface CrashlyticsSummary {` |
+| `AnalyticsPlatform` | `type` | [L471-L497](../../../../Hoshino-Frontend/src/types.ts#L471-L497) | ── Self-Hosted Analytics (Firebase Analytics Alternative) Types ── |
+| `AnalyticsCategory` | `type` | [L478-L497](../../../../Hoshino-Frontend/src/types.ts#L478-L497) | `export type AnalyticsCategory =` |
+| `AnalyticsRange` | `type` | [L487-L497](../../../../Hoshino-Frontend/src/types.ts#L487-L497) | `export type AnalyticsRange = "24h" \| "7d" \| "30d" \| "90d"` |
+| `AnalyticsFilterParams` | `interface` | [L489-L497](../../../../Hoshino-Frontend/src/types.ts#L489-L497) | `export interface AnalyticsFilterParams {` |
+| `AnalyticsLiveEvent` | `interface` | [L499-L514](../../../../Hoshino-Frontend/src/types.ts#L499-L514) | `export interface AnalyticsLiveEvent {` |
+| `AnalyticsOverview` | `interface` | [L516-L547](../../../../Hoshino-Frontend/src/types.ts#L516-L547) | `export interface AnalyticsOverview {` |
+| `AnalyticsRealtime` | `interface` | [L549-L563](../../../../Hoshino-Frontend/src/types.ts#L549-L563) | `export interface AnalyticsRealtime {` |
+| `AnalyticsEventSummary` | `interface` | [L565-L576](../../../../Hoshino-Frontend/src/types.ts#L565-L576) | `export interface AnalyticsEventSummary {` |
+| `AnalyticsEventDetail` | `interface` | [L578-L589](../../../../Hoshino-Frontend/src/types.ts#L578-L589) | `export interface AnalyticsEventDetail {` |
+| `AnalyticsCommandStats` | `interface` | [L591-L624](../../../../Hoshino-Frontend/src/types.ts#L591-L624) | `export interface AnalyticsCommandStats {` |
+| `AnalyticsBlueArchiveStats` | `interface` | [L626-L647](../../../../Hoshino-Frontend/src/types.ts#L626-L647) | `export interface AnalyticsBlueArchiveStats {` |
+| `AnalyticsHttpStats` | `interface` | [L649-L671](../../../../Hoshino-Frontend/src/types.ts#L649-L671) | `export interface AnalyticsHttpStats {` |
+| `AnalyticsUsersRetention` | `interface` | [L673-L713](../../../../Hoshino-Frontend/src/types.ts#L673-L713) | `export interface AnalyticsUsersRetention {` |
+| `AnalyticsAppRecord` | `interface` | [L715-L725](../../../../Hoshino-Frontend/src/types.ts#L715-L725) | `export interface AnalyticsAppRecord {` |
+| `CookieSummary` | `interface` | [L727-L734](../../../../Hoshino-Frontend/src/types.ts#L727-L734) | `export interface CookieSummary {` |
+| `CookieDetail` | `interface` | [L736-L738](../../../../Hoshino-Frontend/src/types.ts#L736-L738) | `export interface CookieDetail extends CookieSummary {` |

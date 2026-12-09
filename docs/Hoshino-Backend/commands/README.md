@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, moc]
 aliases: [Backend Commands MOC, Command Categories]
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # ⚡ Hoshino-Backend Commands (`src/commands/`)
@@ -14,7 +14,7 @@ updated: 2026-12-02
 
 ---
 
-## 📁 Category Folders (92 Commands Total)
+## 📁 Category Folders (93 Commands Total)
 
 | Category Folder | Count | Scope | Category MOC | Source Directory |
 | :--- | :--- | :--- | :--- | :--- |
@@ -22,7 +22,7 @@ updated: 2026-12-02
 | `group/` | 32 | Participant/admin moderation, Group Notes/FAQ, custom templates, open/close/invite/ephemeral, join approval, hidetag/tagall, Anti-Link/Anti-Toxic moderation, cooldown, auto-delete | [[Hoshino-Backend/commands/group/README|Group MOC]] | [group](../../../Hoshino-Backend/src/commands/group/) |
 | `utility/` | 30 | Multimodal AI (`ai`), `afk`, `album`, `bio`, `brat`, `btntest`, `cekwa`, `channelinfo`, `event`, `eventresult`, `getpp`, `help`, `math`, `ping`, `pinmsg`, `poll`, `pollresult`, `qc`, `qrcode`, `remind`, `soundsticker`, `sticker`, `swm`, `toaudio`, `toimg`, `toptv`, `tovideo`, `tovn`, `unpinmsg`, `whatanime` | [[Hoshino-Backend/commands/utility/README|Utility MOC]] | [utility](../../../Hoshino-Backend/src/commands/utility/) |
 | `downloaders/` | 7 | Media downloaders (`facebook`, `instagram`, `pinterest`, `spotify`, `tiktok`, `twitter`, `youtube`) | [[Hoshino-Backend/commands/downloaders/README|Downloaders MOC]] | [downloaders](../../../Hoshino-Backend/src/commands/downloaders/) |
-| `owner/` | 6 | Global owner access, broadcast & WhatsApp account controls (`blacklist`, `botprofile`, `broadcast`, `privacy`, `story`, `whitelist`) | [[Hoshino-Backend/commands/owner/README|Owner MOC]] | [owner](../../../Hoshino-Backend/src/commands/owner/) |
+| `owner/` | 7 | Global owner access, UI button/panel toggles, broadcast & WhatsApp account controls (`blacklist`, `botprofile`, `broadcast`, `buttonmode`, `privacy`, `story`, `whitelist`) | [[Hoshino-Backend/commands/owner/README|Owner MOC]] | [owner](../../../Hoshino-Backend/src/commands/owner/) |
 | `waifuImages/` | 2 | Anime artwork fetchers (`sfw`, `nsfw`) | [[Hoshino-Backend/commands/waifuImages/README|WaifuImages MOC]] | [waifuImages](../../../Hoshino-Backend/src/commands/waifuImages/) |
 
 ---

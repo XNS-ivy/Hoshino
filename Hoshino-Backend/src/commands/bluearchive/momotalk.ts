@@ -1,4 +1,8 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import {
+	sendCommandMenu,
+	truncateButtonLabel,
+} from "@modules/baileys/utils/commandMenuPanel"
 import { gachaRepository } from "@repositories/gacha.repository"
 import {
 	type MomoDialogue,
@@ -723,10 +727,11 @@ const command: ICommand = {
 		promptText += `[3] "${dialogue.choices[2].text}"\n\n`
 		promptText += `💡 *Reply with:* *${ctx.prefix}momo 1*, *${ctx.prefix}momo 2*, or *${ctx.prefix}momo 3*`
 
-		// Render Authentic MomoTalk UI Card Image first!
+		// Render Authentic MomoTalk UI Card Image first (or fallback portrait), then dispatch interactive/legacy prompt
+		let mediaBuf: Buffer | null = null
 		if (targetSchale) {
 			const openingBubbles = dialogue.openingBubbles || [dialogue.message]
-			const cardBuf = await renderMomoTalkCard({
+			mediaBuf = await renderMomoTalkCard({
 				student: targetSchale,
 				bondLevel: currentBond.bondLevel,
 				episodeNumber: dialogue.episodeNumber,
@@ -738,29 +743,49 @@ const command: ICommand = {
 				],
 				openingMood: inferMoodFromReplyText(openingBubbles.join(" ")),
 			})
-			if (cardBuf) {
-				await ctx.sock.sendMessage(
-					ctx.jid,
-					{ image: cardBuf, caption: promptText },
-					{ quoted: ctx.rawMsg },
-				)
-				return
-			}
 		}
 
-		// Fallback to portrait / collection image if SVG rendering fails
-		const portraitUrl = getStudentImageUrl(targetStudentId, "collection")
-		const imgBuf = await fetchSchaleImageBuffer(portraitUrl)
-		if (imgBuf) {
-			await ctx.sock.sendMessage(
-				ctx.jid,
-				{ image: imgBuf, caption: promptText },
-				{ quoted: ctx.rawMsg },
-			)
-			return
+		if (!mediaBuf) {
+			const portraitUrl = getStudentImageUrl(targetStudentId, "collection")
+			mediaBuf = await fetchSchaleImageBuffer(portraitUrl)
 		}
 
-		await ctx.reply(promptText)
+		const p = ctx.prefix
+		await sendCommandMenu(ctx, {
+			flowKey: "momotalk",
+			cleanupPreviousOnReplace: false,
+			legacyContent: mediaBuf
+				? { image: mediaBuf, caption: promptText }
+				: promptText,
+			interactivePayload: {
+				interactive: {
+					header: mediaBuf
+						? { image: mediaBuf }
+						: { title: `MomoTalk — ${targetStudentName}` },
+					body: promptText,
+					footer: `Tap a reply option or type ${p}momo 1|2|3`,
+					nativeFlow: {
+						buttons: [
+							{
+								type: "quick_reply",
+								id: `${p}momo 1`,
+								text: `1️⃣ ${truncateButtonLabel(dialogue.choices[0].text, 19)}`,
+							},
+							{
+								type: "quick_reply",
+								id: `${p}momo 2`,
+								text: `2️⃣ ${truncateButtonLabel(dialogue.choices[1].text, 19)}`,
+							},
+							{
+								type: "quick_reply",
+								id: `${p}momo 3`,
+								text: `3️⃣ ${truncateButtonLabel(dialogue.choices[2].text, 19)}`,
+							},
+						],
+					},
+				},
+			},
+		})
 	},
 }
 

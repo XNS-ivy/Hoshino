@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, repositories, database, agent]
 aliases: [AgentRepository, agent.repository.ts]
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # 🗄️ Agent Repository (`src/repositories/agent.repository.ts`)
@@ -34,6 +34,8 @@ export interface AgentDbRecord {
     goodbyeMessage?: string | null;
     autoRead?: boolean;
     typingIndicator?: boolean;
+    interactiveButtonsEnabled?: boolean;
+    panelUpdateMode?: "hybrid" | "new";
     cooldownEnabled?: boolean;
     cooldownWindowMinutes?: number;
     cooldownQuota?: number;
@@ -65,6 +67,8 @@ export interface AgentDbRecord {
   - `goodbyeMessage`: Farewell message template for group departures
   - `autoRead`: Automatically marks incoming messages as read (blue ticks)
   - `typingIndicator`: Simulates typing state prior to sending replies
+  - `interactiveButtonsEnabled`: Enables WhatsApp interactive button/list menus with automatic Legacy text fallback (`true` by default)
+  - `panelUpdateMode`: Anti-clutter panel update mode (`"hybrid"` auto-replaces stale interactive panels and edits plain-text Legacy panels in-place `< 14m`; `"new"` appends new messages)
   - `cooldownEnabled`: Master toggle for sliding-window anti-spam command rate limiting (default: `true`)
   - `cooldownWindowMinutes`: Rolling window duration in minutes (default: `5`)
   - `cooldownQuota`: Maximum commands allowed per window before cooldown reply (default: `3`)

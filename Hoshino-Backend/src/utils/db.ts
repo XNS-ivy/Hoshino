@@ -64,6 +64,8 @@ export async function initAuthDatabase(): Promise<void> {
 				goodbye_message TEXT,
 				auto_read BOOLEAN DEFAULT false,
 				typing_indicator BOOLEAN DEFAULT true,
+				interactive_buttons_enabled BOOLEAN DEFAULT true,
+				panel_update_mode VARCHAR(16) DEFAULT 'hybrid',
 				created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 				updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 			);
@@ -73,6 +75,8 @@ export async function initAuthDatabase(): Promise<void> {
 		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS goodbye_message TEXT;`
 		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS auto_read BOOLEAN DEFAULT false;`
 		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS typing_indicator BOOLEAN DEFAULT true;`
+		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS interactive_buttons_enabled BOOLEAN DEFAULT true;`
+		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS panel_update_mode VARCHAR(16) DEFAULT 'hybrid';`
 		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS cooldown_enabled BOOLEAN DEFAULT true;`
 		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS cooldown_window_minutes INT DEFAULT 5;`
 		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS cooldown_quota INT DEFAULT 3;`

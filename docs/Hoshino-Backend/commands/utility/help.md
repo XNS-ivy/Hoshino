@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, utility, help]
 aliases: [help command, menu command]
-updated: 2026-12-01
+updated: 2026-12-09
 ---
 
 # 📖 `help` (`help.ts`)
@@ -15,12 +15,15 @@ updated: 2026-12-01
 - **Triggers**: `help`, `menu`
 - **Category**: `utility`
 - **Flags**: `textOnly: true`
-- **Usage**: `help`, `help sticker`, `menu gacha`, `help yt`
+- **Usage**: `help`, `help all`, `help bluearchive`, `help sticker`, `menu gacha`
 
 ## ⚙️ Internal Helpers & Execution Logic
 - **`getPrimaryName(cmd)`** & **`renderCommandDetail(cmd, prefix)`**: Renders aliases, access level, category, description, group requirements, allowed media types, cooldown, and usage examples.
+- **`renderFullHelpText(...)`** & **`renderCategoryHelpText(...)`**: Modular formatters for classic complete menu lists and per-category drilldowns.
 - **Visibility Filtering (`canSee`)**: Runs in parallel against `commandRepository.getAllCommandToggles()` and `commandRepository.getGroupCommands()` (`max 2 DB queries`), hiding `owner`/`master` commands from non-owners, `inGroup` commands from DMs, `admin` commands from non-admins, globally disabled commands, and unregistered `needAdminRegisterThisCommand` / group-disabled commands.
-- **Modes**:
-  - **Mode A (Overview)**: Groups visible commands by `CATEGORY_METADATA` (`bluearchive`, `downloaders`, `waifuimages`, `utility`, `group`, `owner`) sorted by `order`.
-  - **Mode B (`help <command>`)**: Displays `renderCommandDetail()` if visible; treats unauthorized commands as not found so restricted commands are not leaked.
-- **Dependencies**: [[Hoshino-Backend/repositories/command.repository|commandRepository]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/utils/logger|logger.ts]]
+- **Modes (`sendCommandMenu`, `flowKey: "help"`)**:
+  - **Mode A (Root Hub `help`/`menu`)**: Sends an interactive `<biz>` `list` category picker when agent buttons are ON (auto-falling back or defaulting directly to full Legacy text `renderFullHelpText()` when OFF, with hybrid in-place text edits / panel replacement enabled).
+  - **Mode B (`help all` / `full` / `legacy`)**: Renders full role-aware text command list + optional "Category Menu" button.
+  - **Mode C (`help <category>` / `cat:<category>`)**: Renders commands for that single category with quick return actions.
+  - **Mode D (`help <command>`)**: Displays `renderCommandDetail()` if visible; treats unauthorized commands as not found so restricted commands are not leaked.
+- **Dependencies**: [[Hoshino-Backend/modules/baileys/utils/commandMenuPanel|sendCommandMenu]], [[Hoshino-Backend/repositories/command.repository|commandRepository]], [[Hoshino-Backend/services/commandLoader|commandLoader]], [[Hoshino-Backend/utils/logger|logger.ts]]

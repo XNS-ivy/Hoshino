@@ -1,4 +1,8 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import {
+	sendCommandMenu,
+	truncateButtonLabel,
+} from "@modules/baileys/utils/commandMenuPanel"
 import { commandRepository } from "@repositories/command.repository"
 import { commandLoader } from "@services/commandLoader"
 import { logger } from "@utils/logger"
@@ -100,12 +104,101 @@ function renderCommandDetail(cmd: ICommand, prefix: string): string {
 	return lines.join("\n")
 }
 
+function renderFullHelpText(params: {
+	sortedCategories: string[]
+	categoryMap: Map<string, ICommand[]>
+	prefix: string
+	chatLocationStr: string
+	userRoleStr: string
+	totalCommands: number
+}): string {
+	const {
+		sortedCategories,
+		categoryMap,
+		prefix,
+		chatLocationStr,
+		userRoleStr,
+		totalCommands,
+	} = params
+
+	let text = `╔══════════════════════════╗\n`
+	text += `  🌸 *TAKANASHI HOSHINO BOT*\n`
+	text += `  _Abydos Foreclosure Task Force_\n`
+	text += `╚══════════════════════════╝\n\n`
+	text += `📍 *Chat:* ${chatLocationStr}  |  🎭 *Role:* ${userRoleStr}\n`
+	text += `───────────────────────────\n\n`
+
+	for (const cat of sortedCategories) {
+		const meta = CATEGORY_METADATA[cat] || {
+			title: cat.toUpperCase(),
+			icon: "📁",
+			badge: "General",
+			order: 99,
+		}
+
+		const cmds = categoryMap.get(cat) || []
+		const sortedCmds = [...cmds].sort((a, b) =>
+			getPrimaryName(a).localeCompare(getPrimaryName(b)),
+		)
+
+		text += `${meta.icon} *${meta.title}* [_${meta.badge}_]\n`
+
+		for (const c of sortedCmds) {
+			const primary = getPrimaryName(c)
+			const adminBadge = c.inGroupAccess === "admin" ? " 🛡️" : ""
+			const shortDesc = c.description ? ` — _${c.description}_` : ""
+			text += `• *${prefix}${primary}*${adminBadge}${shortDesc}\n`
+		}
+		text += `\n`
+	}
+
+	text += `───────────────────────────\n`
+	text += `💡 *Tip:* Type *${prefix}help <command>* or *${prefix}help <category>*\n`
+	text += `📌 *Prefix:* "${prefix}"  |  📦 *Available Commands:* ${totalCommands}`
+	return text
+}
+
+function renderCategoryHelpText(params: {
+	cat: string
+	cmds: ICommand[]
+	prefix: string
+}): string {
+	const { cat, cmds, prefix } = params
+	const meta = CATEGORY_METADATA[cat] || {
+		title: cat.toUpperCase(),
+		icon: "📁",
+		badge: "General",
+		order: 99,
+	}
+	const sortedCmds = [...cmds].sort((a, b) =>
+		getPrimaryName(a).localeCompare(getPrimaryName(b)),
+	)
+
+	const lines: string[] = [
+		`${meta.icon} *${meta.title}* [_${meta.badge}_]`,
+		`───────────────────────────`,
+		"",
+	]
+	for (const c of sortedCmds) {
+		const primary = getPrimaryName(c)
+		const adminBadge = c.inGroupAccess === "admin" ? " 🛡️" : ""
+		const shortDesc = c.description ? ` — _${c.description}_` : ""
+		lines.push(`• *${prefix}${primary}*${adminBadge}${shortDesc}`)
+	}
+	lines.push(
+		"",
+		`───────────────────────────`,
+		`💡 *Detail:* Type *${prefix}help <command>* | *All:* *${prefix}help all*`,
+	)
+	return lines.join("\n")
+}
+
 const command: ICommand = {
 	name: ["help", "menu"],
 	category: "utility",
 	description:
 		"Display bot command menu tailored to your role and chat context",
-	usage: ["help", "help sticker", "menu gacha", "help yt"],
+	usage: ["help", "help all", "help bluearchive", "help sticker", "menu gacha"],
 	textOnly: true,
 	execute: async (args: string[], ctx: CommandContext) => {
 		logger.info(
@@ -155,7 +248,10 @@ const command: ICommand = {
 		// Visibility rules mirror commandLoader execution layers exactly (100% in-memory O(1))
 		const canSee = (cmd: ICommand): boolean => {
 			// 1. Bot Master / Owner Access Control
-			if ((cmd.access === "owner" || cmd.access === "master") && !isOwnerOrMaster)
+			if (
+				(cmd.access === "owner" || cmd.access === "master") &&
+				!isOwnerOrMaster
+			)
 				return false
 
 			// 2. Chat Location (hide group-only commands in Private Chat)
@@ -195,23 +291,8 @@ const command: ICommand = {
 			return true
 		}
 
-		// Mode B: Detail View (!help <command_name>)
-		const targetArg = (args[0] || "").toLowerCase().replace(/^[.!/#]/, "")
-		if (targetArg) {
-			const targetCmd = cmdMap.get(targetArg)
-			// Treat inaccessible commands as non-existent to avoid leaking them
-			if (!targetCmd || !canSee(targetCmd)) {
-				await ctx.reply(`❌ Command *"${targetArg}"* not found in system menu.`)
-				return
-			}
-
-			await ctx.reply(renderCommandDetail(targetCmd, ctx.prefix))
-			return
-		}
-
-		// Mode A: Context & Role Aware Menu View
+		// Compute visible role-scoped catalog once so Detail, Category, Full, and Hub stay consistent
 		const visibleCommands = allCommands.filter(canSee)
-
 		const categoryMap = new Map<string, ICommand[]>()
 		for (const cmd of visibleCommands) {
 			const rawCat = (cmd.category || "utility").toLowerCase()
@@ -229,45 +310,213 @@ const command: ICommand = {
 		if (isOwnerOrMaster) roles.push("👑 Bot Owner")
 		if (ctx.isGroup && isGroupAdmin) roles.push("🛡️ Group Admin")
 		const userRoleStr = roles.length > 0 ? roles.join(" + ") : "👤 Member"
-
 		const chatLocationStr = ctx.isGroup ? "👥 Group Chat" : "💬 Private Chat"
+		const p = ctx.prefix
 
-		let text = `╔══════════════════════════╗\n`
-		text += `  🌸 *TAKANASHI HOSHINO BOT*\n`
-		text += `  _Abydos Foreclosure Task Force_\n`
-		text += `╚══════════════════════════╝\n\n`
-		text += `📍 *Chat:* ${chatLocationStr}  |  🎭 *Role:* ${userRoleStr}\n`
-		text += `───────────────────────────\n\n`
+		const rawArg = (args[0] || "").trim().toLowerCase()
+		const catPrefixed = rawArg.startsWith("cat:") ? rawArg.slice(4) : ""
+		const targetArg = rawArg.replace(/^[.!/#]/, "")
 
-		for (const cat of sortedCategories) {
+		// Mode B: Full Classic Menu (.help all / .help full / .help legacy)
+		if (["all", "full", "legacy"].includes(targetArg)) {
+			const fullText = renderFullHelpText({
+				sortedCategories,
+				categoryMap,
+				prefix: p,
+				chatLocationStr,
+				userRoleStr,
+				totalCommands: visibleCommands.length,
+			})
+			await sendCommandMenu(ctx, {
+				flowKey: "help",
+				legacyContent: fullText,
+				interactivePayload: {
+					interactive: {
+						header: { title: "Hoshino Full Command List" },
+						body: fullText,
+						footer: `Prefix: "${p}" • Commands: ${visibleCommands.length}`,
+						nativeFlow: {
+							buttons: [
+								{
+									type: "quick_reply",
+									id: `${p}help`,
+									text: "📂 Category Menu",
+								},
+							],
+						},
+					},
+				},
+			})
+			return
+		}
+
+		// Mode C: Category View (.help <category> or .help cat:<category>)
+		const matchedCategory = catPrefixed
+			? sortedCategories.includes(catPrefixed)
+				? catPrefixed
+				: undefined
+			: targetArg && sortedCategories.includes(targetArg)
+				? targetArg
+				: undefined
+
+		if (matchedCategory) {
+			const catCmds = categoryMap.get(matchedCategory) || []
+			const catText = renderCategoryHelpText({
+				cat: matchedCategory,
+				cmds: catCmds,
+				prefix: p,
+			})
+			const meta = CATEGORY_METADATA[matchedCategory]
+			await sendCommandMenu(ctx, {
+				flowKey: "help",
+				legacyContent: catText,
+				interactivePayload: {
+					interactive: {
+						header: {
+							title: `${meta?.icon || "📁"} ${meta?.title || matchedCategory.toUpperCase()}`,
+							subtitle: `${catCmds.length} commands available`,
+						},
+						body: catText,
+						footer: `Prefix "${p}" • ${p}help <command> for usage`,
+						nativeFlow: {
+							buttons: [
+								{
+									type: "quick_reply",
+									id: `${p}help`,
+									text: "📂 All Categories",
+								},
+								{
+									type: "quick_reply",
+									id: `${p}help all`,
+									text: "📜 Full Text List",
+								},
+							],
+						},
+					},
+				},
+			})
+			return
+		}
+
+		// Mode D: Command Detail View (.help <command_name>)
+		if (targetArg) {
+			const targetCmd = cmdMap.get(targetArg)
+			// Treat inaccessible commands as non-existent to avoid leaking them
+			if (!targetCmd || !canSee(targetCmd)) {
+				await ctx.reply(`❌ Command *"${targetArg}"* not found in system menu.`)
+				return
+			}
+
+			const detailText = renderCommandDetail(targetCmd, p)
+			const cmdCat = (targetCmd.category || "utility").toLowerCase()
+			await sendCommandMenu(ctx, {
+				flowKey: "help",
+				legacyContent: detailText,
+				interactivePayload: {
+					interactive: {
+						header: {
+							title: `Command: ${p}${getPrimaryName(targetCmd)}`,
+							subtitle: `Category: ${cmdCat}`,
+						},
+						body: detailText,
+						footer: `Category: ${cmdCat}`,
+						nativeFlow: {
+							buttons: [
+								{
+									type: "quick_reply",
+									id: `${p}help`,
+									text: "📂 All Categories",
+								},
+								{
+									type: "quick_reply",
+									id: `${p}help cat:${cmdCat}`,
+									text: truncateButtonLabel(`📁 ${cmdCat} Cmds`, 22),
+								},
+							],
+						},
+					},
+				},
+			})
+			return
+		}
+
+		// Mode A: Root Hub (.help / .menu) — Interactive Category Picker when ON, Full Legacy Text when OFF
+		const fullText = renderFullHelpText({
+			sortedCategories,
+			categoryMap,
+			prefix: p,
+			chatLocationStr,
+			userRoleStr,
+			totalCommands: visibleCommands.length,
+		})
+		const hubBodyLines = [
+			`🌸 *TAKANASHI HOSHINO BOT*`,
+			`_Abydos Foreclosure Task Force_`,
+			``,
+			`📍 *Chat:* ${chatLocationStr}  |  🎭 *Role:* ${userRoleStr}`,
+			`📦 *Available Commands:* ${visibleCommands.length}  |  📌 *Prefix:* \`${p}\``,
+			``,
+			`Open the category menu below to browse commands, or run *${p}help all* for the full text list.`,
+		]
+
+		const categoryRows = sortedCategories.map((cat) => {
 			const meta = CATEGORY_METADATA[cat] || {
 				title: cat.toUpperCase(),
 				icon: "📁",
 				badge: "General",
 				order: 99,
 			}
-
-			const cmds = categoryMap.get(cat) || []
-			const sortedCmds = cmds.sort((a, b) =>
-				getPrimaryName(a).localeCompare(getPrimaryName(b)),
-			)
-
-			text += `${meta.icon} *${meta.title}* [_${meta.badge}_]\n`
-
-			for (const c of sortedCmds) {
-				const primary = getPrimaryName(c)
-				const adminBadge = c.inGroupAccess === "admin" ? " 🛡️" : ""
-				const shortDesc = c.description ? ` — _${c.description}_` : ""
-				text += `• *${ctx.prefix}${primary}*${adminBadge}${shortDesc}\n`
+			const count = categoryMap.get(cat)?.length || 0
+			return {
+				id: `${p}help cat:${cat}`,
+				title: `${meta.icon} ${meta.title}`,
+				description: `${count} command(s) • ${meta.badge}`,
 			}
-			text += `\n`
-		}
+		})
 
-		text += `───────────────────────────\n`
-		text += `💡 *Tip:* Type *${ctx.prefix}help <command>* for detailed usage & aliases\n`
-		text += `📌 *Prefix:* "${ctx.prefix}"  |  📦 *Available Commands:* ${visibleCommands.length}`
+		const sections: Array<{
+			title: string
+			rows: Array<{ id: string; title: string; description?: string }>
+		}> = [
+			{
+				title: "Command Categories",
+				rows: categoryRows,
+			},
+			{
+				title: "Views & Controls",
+				rows: [
+					{
+						id: `${p}help all`,
+						title: "📜 View Full Command List",
+						description: "Render every command in a single text message",
+					},
+					...(isOwnerOrMaster
+						? [
+								{
+									id: `${p}buttonmode`,
+									title: "🎛️ Command UI & Panel Mode",
+									description:
+										"Toggle interactive buttons vs Legacy text & Hybrid edit mode",
+								},
+							]
+						: []),
+				],
+			},
+		]
 
-		await ctx.reply(text)
+		await sendCommandMenu(ctx, {
+			flowKey: "help",
+			legacyContent: fullText,
+			interactivePayload: {
+				list: {
+					title: "🌸 Hoshino Command Menu",
+					body: hubBodyLines.join("\n"),
+					footer: `Prefix "${p}" • Select a category below`,
+					buttonText: "📂 Open Command Menu",
+					sections,
+				},
+			},
+		})
 	},
 }
 

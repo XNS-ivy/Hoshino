@@ -44,3 +44,4 @@ updated: 2026-12-09
 - [[tasks/solved/TASK-031-upgrade-baileys-7.2.0|TASK-031 — Upgrade `baileys` (`7.0.2` → `7.2.0`) & Adapt Hoshino Backend]] (`2026-12-09`)
 - [[tasks/solved/TASK-032-remove-viewonce-and-antiviewonce|TASK-032 — Remove `.rvo` (`viewonce`) & Anti-ViewOnce Features]] (`2026-12-09`)
 - [[tasks/solved/TASK-033-interactive-button-test-and-dispatch|TASK-033 — Interactive Button Dispatch Readiness & `.btntest` Command]] (`2026-12-09`)
+- [[tasks/solved/TASK-034-interactive-button-fallback-and-panel-edit-mode|TASK-034 — Per-Agent Interactive Button Toggle, Legacy Fallback & Hybrid Panel Edit/Replace Mode]] (`2026-12-09`)

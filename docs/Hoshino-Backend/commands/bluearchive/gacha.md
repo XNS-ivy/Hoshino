@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, command, bluearchive, gacha]
 aliases: [Gacha Command, Pull Command]
-updated: 2026-12-01
+updated: 2026-12-09
 ---
 
 # `gacha` Command
@@ -28,9 +28,9 @@ Executes 1x or 10x Blue Archive student recruitment pulls using dynamic banner r
 4. Deducts Pyroxene cost and checks Spark eligibility via `gachaRepository.processGachaPull()`.
 5. Rolls student recruitment via `executeGachaPull(pullCount, false, undefined, { star3Rate, star2Rate, star1Rate })` from [[Hoshino-Backend/utils/schaledb|SchaleDB Utility]].
 6. Persists each obtained student (or duplicate Eleph) via `gachaRepository.saveStudent()` from [[Hoshino-Backend/repositories/gacha.repository|Gacha Repository]].
-7. **Media Attachment**:
-   - Filters `threeStars` results; if `threeStars.length > 0`, fetches the first 3★ student's HD image via `fetchSchaleImageBuffer([collection, portrait])` and sends it with the pull summary caption.
-   - Otherwise replies with text-only pull results.
+7. **Delivery & Interactive Quick Actions (`sendCommandMenu`)**:
+   - Filters `threeStars` results; if `threeStars.length > 0`, fetches the first 3★ student's HD image via `fetchSchaleImageBuffer([collection, portrait])` and dispatches via `sendCommandMenu()` (`trackPanel: false`, `cleanupPreviousOnReplace: false` so pulled 3★ results are preserved cleanly) with `Pull 10x`, `Pull 1x`, and `.mystudent` quick buttons or classic `{ image, caption }` / text Legacy output.
+   - Insufficient Pyroxenes errors also route through `sendCommandMenu()` (`flowKey: "gacha_nav"`) with quick `.daily`, `.eleph`, and `.mystudent` actions.
 
 ## Error Handling & Edge Cases
 - Aborts pull before calling `executeGachaPull` if `processGachaPull()` reports insufficient Pyroxenes.

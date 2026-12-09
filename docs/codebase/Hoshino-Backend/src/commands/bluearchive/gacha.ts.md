@@ -8,9 +8,9 @@ updated: 2026-12-09
 **Source**: [gacha.ts](../../../../../../Hoshino-Backend/src/commands/bluearchive/gacha.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 135
+- **Lines**: 191
 - **Symbols**: 1
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `command` | `command` | [L11-L132](../../../../../../Hoshino-Backend/src/commands/bluearchive/gacha.ts#L11-L132) | `const command: ICommand = {` |
+| `command` | `command` | [L12-L188](../../../../../../Hoshino-Backend/src/commands/bluearchive/gacha.ts#L12-L188) | `const command: ICommand = {` |

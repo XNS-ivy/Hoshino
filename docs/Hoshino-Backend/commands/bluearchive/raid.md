@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, command, bluearchive, raid, boss]
 aliases: [Raid Command, Total Assault Command, Grand Assault Command]
-updated: 2026-12-01
+updated: 2026-12-09
 ---
 
 # `raid` Command
@@ -43,5 +43,6 @@ Runs Total Assault and Grand Assault boss encounters across 7 difficulty tiers (
 5. **`<boss>` query**: Displays detailed boss counter guide and fetches boss portrait via `fetchSchaleImageBuffer(getRaidBossImageUrls(...))`.
 
 ## Error Handling & Edge Cases
-- Rejects `attack` execution when Sensei lacks an available `raid` ticket.
+   - Rejects `attack` execution when Sensei lacks an available `raid` ticket via `sendCommandMenu()` (`flowKey: "raid_menu"`) offering `.weeklyboss` and `.raid rank` quick actions or classic text fallback.
+   - Empty-arg Total Assault HQ dashboard routes through `sendCommandMenu()` (`flowKey: "raid_menu"`) attaching boss artwork, attack shortcuts (`normal` / `extreme`), and leaderboard navigation.
 - Falls back gracefully if boss portrait fetching returns no buffer.

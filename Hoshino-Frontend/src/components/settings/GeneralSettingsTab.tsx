@@ -22,6 +22,8 @@ const DEFAULT_GENERAL_SETTINGS: AgentGeneralSettings = {
 	goodbyeMessage: "Selamat tinggal @user!",
 	autoRead: false,
 	typingIndicator: true,
+	interactiveButtonsEnabled: true,
+	panelUpdateMode: "hybrid",
 	cooldownEnabled: true,
 	cooldownWindowMinutes: 5,
 	cooldownQuota: 3,
@@ -50,7 +52,10 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 			.then((res) => res.json())
 			.then((json) => {
 				if (!cancelled && json.success && json.data) {
-					setSettings(json.data)
+					setSettings({
+						...DEFAULT_GENERAL_SETTINGS,
+						...json.data,
+					})
 				}
 			})
 			.catch((err) => {
@@ -248,6 +253,31 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 						checked: settings.autoRead,
 						onToggle: () =>
 							setSettings((prev) => ({ ...prev, autoRead: !prev.autoRead })),
+					},
+					{
+						label: "Interactive Button Menus",
+						desc: "Sends WhatsApp interactive buttons and lists on supported command menus. Turn OFF to force classic Legacy text commands (auto-falls back to Legacy text on send error).",
+						checked: settings.interactiveButtonsEnabled ?? true,
+						onToggle: () =>
+							setSettings((prev) => ({
+								...prev,
+								interactiveButtonsEnabled: !(
+									prev.interactiveButtonsEnabled ?? true
+								),
+							})),
+					},
+					{
+						label: "Panel Edit / Replace Mode",
+						desc: "Prevents menu clutter: edits text menus in-place (< 14m) in Legacy mode and auto-replaces previous bot button panels on navigation.",
+						checked: (settings.panelUpdateMode ?? "hybrid") === "hybrid",
+						onToggle: () =>
+							setSettings((prev) => ({
+								...prev,
+								panelUpdateMode:
+									(prev.panelUpdateMode ?? "hybrid") === "hybrid"
+										? "new"
+										: "hybrid",
+							})),
 					},
 					{
 						label: "Anti-Call Auto-Reject",

@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, matrix, architecture]
 aliases: [Commands Index, src/commands/, Command Matrix]
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # 📜 Bot Command Matrix (`src/commands/`)
@@ -166,6 +166,7 @@ Category MOC: [[Hoshino-Backend/commands/owner/README|owner/README]] · [Directo
 | :--- | :--- | :--- | :--- | :--- |
 | [[Hoshino-Backend/commands/owner/blacklist\|blacklist]] | [blacklist.ts](../../../Hoshino-Backend/src/commands/owner/blacklist.ts) | `blacklist`, `blockuser` | `owner` | Blocks a user from bot commands and syncs WhatsApp contact block (`updateBlockStatus`) |
 | [[Hoshino-Backend/commands/owner/botprofile\|botprofile]] | [botprofile.ts](../../../Hoshino-Backend/src/commands/owner/botprofile.ts) | `botprofile`, `setbotprofile` | `owner` | Updates the bot WhatsApp account's avatar, About/Bio status, or push name |
+| [[Hoshino-Backend/commands/owner/buttonmode\|buttonmode]] | [buttonmode.ts](../../../Hoshino-Backend/src/commands/owner/buttonmode.ts) | `buttonmode`, `btnmode`, `uimode` | `owner` | Toggles per-agent interactive button menus vs Legacy text mode and Hybrid edit/replace panel behavior |
 | [[Hoshino-Backend/commands/owner/privacy\|privacy]] | [privacy.ts](../../../Hoshino-Backend/src/commands/owner/privacy.ts) | `privacy`, `privasi`, `waprivacy` | `owner` | Inspects & updates WhatsApp privacy controls and Anti-Call/Auto-Read/Status automations |
 | [[Hoshino-Backend/commands/owner/story\|story]] | [story.ts](../../../Hoshino-Backend/src/commands/owner/story.ts) | `story`, `poststatus`, `wastatus` | `owner` | Publishes text, photo, video, or audio WhatsApp Status updates (`status@broadcast`) |
 | [[Hoshino-Backend/commands/owner/whitelist\|whitelist]] | [whitelist.ts](../../../Hoshino-Backend/src/commands/owner/whitelist.ts) | `whitelist`, `unblockuser` | `owner` | Removes a user from bot blacklist and unblocks on WhatsApp |

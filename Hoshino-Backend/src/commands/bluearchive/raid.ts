@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { sendCommandMenu } from "@modules/baileys/utils/commandMenuPanel"
 import { gachaRepository } from "@repositories/gacha.repository"
 import { logger } from "@utils/logger"
 import {
@@ -431,10 +432,35 @@ const command: ICommand = {
 					"raid",
 				)
 				if (!ticketRes.success) {
-					await ctx.reply(
+					const noTicketsText =
 						`🎫 *Out of Total Assault Raid Tickets (0/3)!*\n` +
-							`Use *${ctx.prefix}weeklyboss* if you still have Bounty tickets, or wait for the 06:00 WIB daily reset!`,
-					)
+						`Use *${ctx.prefix}weeklyboss* if you still have Bounty tickets, or wait for the 06:00 WIB daily reset!`
+
+					await sendCommandMenu(ctx, {
+						flowKey: "raid_menu",
+						legacyContent: noTicketsText,
+						interactivePayload: {
+							interactive: {
+								header: { title: "Total Assault Tickets Empty" },
+								body: noTicketsText,
+								footer: "Schale Operations HQ",
+								nativeFlow: {
+									buttons: [
+										{
+											type: "quick_reply",
+											id: `${ctx.prefix}weeklyboss`,
+											text: "👑 Try .weeklyboss",
+										},
+										{
+											type: "quick_reply",
+											id: `${ctx.prefix}raid rank`,
+											text: "🏆 Raid Leaderboard",
+										},
+									],
+								},
+							},
+						},
+					})
 					return
 				}
 
@@ -632,16 +658,46 @@ const command: ICommand = {
 				const activeImgBuf = await fetchSchaleImageBuffer(
 					getRaidBossImageUrls(activeBoss),
 				)
-				if (activeImgBuf) {
-					await ctx.sock.sendMessage(
-						ctx.jid,
-						{ image: activeImgBuf, caption: text },
-						{ quoted: ctx.rawMsg },
-					)
-					return
-				}
-
-				await ctx.reply(text)
+				const p = ctx.prefix
+				await sendCommandMenu(ctx, {
+					flowKey: "raid_menu",
+					legacyContent: activeImgBuf
+						? { image: activeImgBuf, caption: text }
+						: text,
+					interactivePayload: {
+						interactive: {
+							header: activeImgBuf
+								? { image: activeImgBuf }
+								: { title: "SCHALE TOTAL ASSAULT HQ" },
+							body: text,
+							footer: `Active Boss: ${activeBoss.Name} • Tickets: ${profile.raidTickets}/3`,
+							nativeFlow: {
+								buttons: [
+									{
+										type: "quick_reply",
+										id: `${p}raid attack normal`,
+										text: "⚔️ Attack Normal",
+									},
+									{
+										type: "quick_reply",
+										id: `${p}raid attack extreme`,
+										text: "🔥 Attack Extreme",
+									},
+									{
+										type: "quick_reply",
+										id: `${p}raid rank`,
+										text: "🏆 Leaderboard",
+									},
+									{
+										type: "quick_reply",
+										id: `${p}raid list`,
+										text: "👾 All Bosses",
+									},
+								],
+							},
+						},
+					},
+				})
 				return
 			}
 
