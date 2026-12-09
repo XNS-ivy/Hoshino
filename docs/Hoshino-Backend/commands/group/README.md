@@ -1,13 +1,13 @@
 ---
 tags: [memory, moc, backend, commands, group]
 aliases: [Group Commands MOC]
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # 🛡️ Group Management Commands MOC (`commands/group/`)
 
 > [!NOTE]
-> Map of Content for all **33 group administration & productivity commands** (`inGroup: true`), covering member/admin controls, invite links, disappearing timer, join approvals, mentions, cooldown, Group Notes/FAQ (`note`, `addnote`, `delnote`), custom Welcome/Goodbye templates (`setwelcome`, `setgoodbye`), and passive Anti-Link / Anti-Toxic / Anti-ViewOnce moderation. Exempt from lockout: `bot`, `enablebot`, `disablebot`, `enablecmd`, `disablecmd`.
+> Map of Content for all **32 group administration & productivity commands** (`inGroup: true`), covering member/admin controls, invite links, disappearing timer, join approvals, mentions, cooldown, Group Notes/FAQ (`note`, `addnote`, `delnote`), custom Welcome/Goodbye templates (`setwelcome`, `setgoodbye`), and passive Anti-Link / Anti-Toxic moderation. Exempt from lockout: `bot`, `enablebot`, `disablebot`, `enablecmd`, `disablecmd`.
 > Source directory: [Hoshino-Backend/src/commands/group](../../../../Hoshino-Backend/src/commands/group)
 
 ## 📑 Command Modules
@@ -15,7 +15,6 @@ updated: 2026-12-02
 - [[Hoshino-Backend/commands/group/addnote|addnote (`addnote.ts`)]]
 - [[Hoshino-Backend/commands/group/antilink|antilink (`antilink.ts`)]]
 - [[Hoshino-Backend/commands/group/antitoxic|antitoxic (`antitoxic.ts`)]]
-- [[Hoshino-Backend/commands/group/antiviewonce|antiviewonce (`antiviewonce.ts`)]]
 - [[Hoshino-Backend/commands/group/approve|approve (`approve.ts`)]]
 - [[Hoshino-Backend/commands/group/autodelete|autodelete (`autodelete.ts`)]]
 - [[Hoshino-Backend/commands/group/bot|bot (`bot.ts`)]]

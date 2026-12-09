@@ -11,7 +11,7 @@ updated: 2026-12-09
 ---
 
 ## 1. Hoshino-Backend (`Hoshino-Backend/`)
-- **1:1 Source Mirror (`156` files)**: [[Hoshino-Backend/README|Hoshino Backend MOC]] · [[codebase/INDEX|Codebase Symbol Index]]
+- **1:1 Source Mirror (`154` files)**: [[Hoshino-Backend/README|Hoshino Backend MOC]] · [[codebase/INDEX|Codebase Symbol Index]]
 - **Runtime & Tooling Configs**:
   - [package.json](../../Hoshino-Backend/package.json) — Bun scripts (`dev`, `build`, `typecheck`, `lint`, `pm2:*`), `baileys 7.2.0`, `elysia ^1.4.30`, `typescript ^7.0.2`.
   - [tsconfig.json](../../Hoshino-Backend/tsconfig.json) — Strict ESNext TypeScript across `src/**/*` and `tests/**/*` with path aliases (`@services/*`, `@repositories/*`, `@modules/*`, `@routes/*`, `@utils/*`, `@customTypes/*`).

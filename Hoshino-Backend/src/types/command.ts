@@ -1,6 +1,7 @@
 import type {
 	AnyMessageContent,
 	GroupMetadata,
+	InteractiveResponse,
 	WAMessage,
 	WASocket,
 } from "baileys"
@@ -38,6 +39,7 @@ export interface CommandContext {
 	commandName: string
 	args: string[]
 	messageType: MessageKind
+	interactiveResponse?: InteractiveResponse
 
 	// 2. Fast Shortcut Helpers
 	reply: (content: string | AnyMessageContent) => Promise<WAMessage>

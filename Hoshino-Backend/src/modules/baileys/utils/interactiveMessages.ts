@@ -12,6 +12,7 @@ import { logger } from "@utils/logger"
 import {
 	decryptPollVote,
 	getAggregateVotesInPollMessage,
+	getInteractiveResponse,
 	getKeyAuthor,
 	jidNormalizedUser,
 	normalizeMessageContent,
@@ -167,6 +168,18 @@ export async function cacheAndPersistInteractiveMessage(
 		title: meta.title,
 		message: meta.normalizedProto,
 	})
+}
+
+/**
+ * Extracts a command trigger payload (`id`) from incoming WhatsApp button, list, template,
+ * or native-flow replies via Baileys `getInteractiveResponse()`.
+ */
+export function extractInteractiveCommandInput(
+	rawMessage: proto.IMessage | WAMessage | null | undefined,
+): string {
+	const res = getInteractiveResponse(rawMessage)
+	if (!res) return ""
+	return (res.id || "").trim()
 }
 
 export interface ResolveStoredMessageOptions {
@@ -685,10 +698,7 @@ export async function handleMessagesUpdateEvents(
 							rawMsg: { key, message: editedInner },
 							jid: chatJid,
 							senderJid,
-							groupSettings: {
-								...groupSettings,
-								antiViewOnceEnabled: false,
-							},
+							groupSettings,
 						})
 					}
 				} catch (err) {

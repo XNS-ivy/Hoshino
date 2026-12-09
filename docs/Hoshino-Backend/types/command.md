@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, types, command]
 aliases: [ICommand, CommandContext, Command Types]
-updated: 2026-12-01
+updated: 2026-12-09
 ---
 
 # 📜 Command System Types (`command.ts`)
@@ -14,7 +14,7 @@ updated: 2026-12-01
 ---
 
 ## 🔗 Dependencies
-- **External**: `baileys` (`AnyMessageContent`, `GroupMetadata`, `WAMessage`, `WASocket`)
+- **External**: `baileys` (`AnyMessageContent`, `GroupMetadata`, `InteractiveResponse`, `WAMessage`, `WASocket`)
 - **Consumers**: [[Hoshino-Backend/services/commandLoader|CommandLoader]], [[Hoshino-Backend/services/contextBuilder|ContextBuilder]], and all 45 modules under [[Hoshino-Backend/commands/README|Commands MOC]]
 
 ---
@@ -65,6 +65,7 @@ Execution context built per command invocation by `buildCommandContext()` in [[H
 | `commandName` | `string` | Lowercase trigger alias invoked by the user. |
 | `args` | `string[]` | Whitespace-split argument tokens (capped at 50 by [[Hoshino-Backend/services/commandLoader|CommandLoader]]). |
 | `messageType` | `MessageKind` | Detected content kind of the incoming message. |
+| `interactiveResponse` | `InteractiveResponse \| undefined` | Parsed button, list, template, or native-flow response payload when triggered via interactive tap. |
 
 #### 2. Shortcut & Lazy Resolver Methods
 Resolvers execute on demand and memoize results per invocation inside `buildCommandContext`:

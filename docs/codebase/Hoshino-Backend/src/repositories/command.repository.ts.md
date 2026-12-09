@@ -8,22 +8,22 @@ updated: 2026-12-09
 **Source**: [command.repository.ts](../../../../../Hoshino-Backend/src/repositories/command.repository.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 764
+- **Lines**: 756
 - **Symbols**: 14
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
 | `toPgTextArrayLiteral` | `function` | [L7-L14](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L7-L14) | Serializes a string array into a PostgreSQL 'TEXT[]' literal (e.g., '{}' or '{"a","b"}'). Bun.SQL serializes bare empty JS arrays as '""', which PostgreSQL rejects as malformed. |
-| `GroupSettings` | `interface` | [L16-L34](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L16-L34) | `export interface GroupSettings {` |
-| `GroupCommandRecord` | `interface` | [L36-L40](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L36-L40) | `export interface GroupCommandRecord {` |
-| `OwnerRecord` | `interface` | [L42-L47](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L42-L47) | `export interface OwnerRecord {` |
-| `BlacklistRecord` | `interface` | [L49-L54](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L49-L54) | `export interface BlacklistRecord {` |
-| `AutoDeleteRecord` | `interface` | [L56-L62](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L56-L62) | `export interface AutoDeleteRecord {` |
-| `CommandToggleRecord` | `interface` | [L64-L67](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L64-L67) | `export interface CommandToggleRecord {` |
-| `CommandRepository` | `class` | [L69-L761](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L69-L761) | `export class CommandRepository {` |
-| `CommandRepository.constructor` | `method` | [L72-L72](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L72-L72) | `private constructor() {}` |
-| `CommandRepository.getInstance` | `method` | [L74-L79](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L74-L79) | `public static getInstance(): CommandRepository {` |
-| `CommandRepository.normalizeJid` | `method` | [L84-L117](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L84-L117) | Normalizes JID string to prevent comparison mismatches (removes leading '@', device IDs, agent suffixes, and normalizes domain). |
-| `CommandRepository.getOwners` | `method` | [L194-L202](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L194-L202) | Fetches all owners for an agent. |
-| `CommandRepository.getBlacklist` | `method` | [L255-L263](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L255-L263) | Fetches all blacklisted users for an agent. |
-| `CommandRepository.getAllGroupSettings` | `method` | [L440-L477](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L440-L477) | Fetches all group settings and known group chats for an agent. |
+| `GroupSettings` | `interface` | [L16-L33](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L16-L33) | `export interface GroupSettings {` |
+| `GroupCommandRecord` | `interface` | [L35-L39](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L35-L39) | `export interface GroupCommandRecord {` |
+| `OwnerRecord` | `interface` | [L41-L46](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L41-L46) | `export interface OwnerRecord {` |
+| `BlacklistRecord` | `interface` | [L48-L53](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L48-L53) | `export interface BlacklistRecord {` |
+| `AutoDeleteRecord` | `interface` | [L55-L61](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L55-L61) | `export interface AutoDeleteRecord {` |
+| `CommandToggleRecord` | `interface` | [L63-L66](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L63-L66) | `export interface CommandToggleRecord {` |
+| `CommandRepository` | `class` | [L68-L753](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L68-L753) | `export class CommandRepository {` |
+| `CommandRepository.constructor` | `method` | [L71-L71](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L71-L71) | `private constructor() {}` |
+| `CommandRepository.getInstance` | `method` | [L73-L78](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L73-L78) | `public static getInstance(): CommandRepository {` |
+| `CommandRepository.normalizeJid` | `method` | [L83-L116](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L83-L116) | Normalizes JID string to prevent comparison mismatches (removes leading '@', device IDs, agent suffixes, and normalizes domain). |
+| `CommandRepository.getOwners` | `method` | [L193-L201](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L193-L201) | Fetches all owners for an agent. |
+| `CommandRepository.getBlacklist` | `method` | [L254-L262](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L254-L262) | Fetches all blacklisted users for an agent. |
+| `CommandRepository.getAllGroupSettings` | `method` | [L437-L473](../../../../../Hoshino-Backend/src/repositories/command.repository.ts#L437-L473) | Fetches all group settings and known group chats for an agent. |

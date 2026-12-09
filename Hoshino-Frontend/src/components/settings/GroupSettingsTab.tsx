@@ -471,14 +471,6 @@ export const GroupSettingsTab: React.FC<GroupSettingsTabProps> = ({
 														"Automatically delete non-admin messages containing external links",
 												},
 												{
-													key: "antiViewOnceEnabled" as const,
-													label: "Anti-ViewOnce",
-													checked: Boolean(group.antiViewOnceEnabled),
-													activeColor: "var(--color-primary-pink)",
-													title:
-														"Automatically unwrap and reveal ViewOnce media in this group",
-												},
-												{
 													key: "antiToxicEnabled" as const,
 													label: "Anti-Toxic",
 													checked: Boolean(group.antiToxicEnabled),

@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test"
 import type { InteractiveRecord } from "@repositories/interactive.repository"
-import { BufferJSON, proto } from "baileys"
+import { BufferJSON, proto, type WASocket } from "baileys"
 import {
+	formatInteractiveAckCard,
+	parseButtonTestVariant,
+} from "../src/commands/utility/btntest"
+import {
+	extractInteractiveCommandInput,
 	extractInteractiveMeta,
 	formatEventResultText,
 	formatPollResultText,
@@ -13,6 +18,10 @@ import {
 	parseIncomingMessage,
 	parseOutgoingContent,
 } from "../src/modules/baileys/utils/messageParser"
+import {
+	buildCommandContext,
+	detectMessageType,
+} from "../src/services/contextBuilder"
 
 describe("Native & Interactive WhatsApp Messages", () => {
 	test("parsePollInput parses single-choice and multi-choice poll syntax cleanly", () => {
@@ -251,5 +260,109 @@ describe("Native & Interactive WhatsApp Messages", () => {
 		expect(eventSummary.text).toContain("@628888777666")
 		expect(eventSummary.mentions).toContain("628999000111@s.whatsapp.net")
 		expect(eventSummary.mentions).toContain("628888777666@s.whatsapp.net")
+	})
+
+	test("extractInteractiveCommandInput, detectMessageType, and buildCommandContext handle button/list/nativeFlow taps", () => {
+		const sock = {
+			user: { id: "628000000000@s.whatsapp.net" },
+		} as unknown as WASocket
+
+		const templateTap: proto.IMessage = {
+			templateButtonReplyMessage: {
+				selectedId: ".btntest ack carousel_card_0",
+				selectedDisplayText: "🧪 Tap Card 1",
+				selectedIndex: 0,
+				selectedCarouselCardIndex: 0,
+				contextInfo: { stanzaId: "PARENT-MSG-1" },
+			},
+		}
+		expect(extractInteractiveCommandInput(templateTap)).toBe(
+			".btntest ack carousel_card_0",
+		)
+		expect(detectMessageType(templateTap)).toBe("text")
+
+		const listTap: proto.IMessage = {
+			listResponseMessage: {
+				title: "✅ Option 1 — Ack Callback",
+				singleSelectReply: { selectedRowId: ".ping" },
+				contextInfo: { stanzaId: "LIST-MSG-1" },
+			},
+		}
+		expect(extractInteractiveCommandInput(listTap)).toBe(".ping")
+		expect(detectMessageType(listTap)).toBe("text")
+
+		const legacyBtnTap: proto.IMessage = {
+			buttonsResponseMessage: {
+				selectedButtonId: ".btntest ack legacy_1",
+				selectedDisplayText: "🔘 Legacy Btn A",
+			},
+		}
+		expect(extractInteractiveCommandInput(legacyBtnTap)).toBe(
+			".btntest ack legacy_1",
+		)
+		expect(detectMessageType(legacyBtnTap)).toBe("text")
+
+		const nativeFlowTap: proto.IMessage = {
+			interactiveResponseMessage: {
+				body: { text: "Selected flow option" },
+				nativeFlowResponseMessage: {
+					name: "single_select",
+					paramsJson: JSON.stringify({ id: ".btntest ack native_sheet_1" }),
+					version: 1,
+				},
+			},
+		}
+		expect(extractInteractiveCommandInput(nativeFlowTap)).toBe(
+			".btntest ack native_sheet_1",
+		)
+		expect(detectMessageType(nativeFlowTap)).toBe("text")
+
+		const ctx = buildCommandContext(
+			"agent_1",
+			sock,
+			{
+				key: { remoteJid: "120363000@g.us", id: "TAP-1", fromMe: false },
+				message: templateTap,
+			},
+			".",
+			"btntest",
+			["ack", "carousel_card_0"],
+		)
+		expect(ctx.messageType).toBe("text")
+		expect(ctx.body).toBe(".btntest ack carousel_card_0")
+		expect(ctx.interactiveResponse?.type).toBe("template")
+		expect(ctx.interactiveResponse?.id).toBe(".btntest ack carousel_card_0")
+		expect(ctx.interactiveResponse?.quotedId).toBe("PARENT-MSG-1")
+
+		const ackCard = formatInteractiveAckCard({
+			tag: "carousel_card_0",
+			prefix: ".",
+			interactiveResponse: ctx.interactiveResponse,
+		})
+		expect(ackCard).toContain("Button Callback Verified")
+		expect(ackCard).toContain("Carousel Card Index: `0`")
+		expect(ackCard).toContain("Quoted Msg ID: `PARENT-MSG-1`")
+
+		expect(parseButtonTestVariant(undefined)).toBe("quick")
+		expect(parseButtonTestVariant("suite")).toBe("all")
+		expect(parseButtonTestVariant("reply")).toBe("legacy")
+		expect(parseButtonTestVariant("unknown-variant")).toBe("help")
+
+		const parsedIncoming = parseIncomingMessage(listTap)
+		expect(parsedIncoming.messageType).toBe("text")
+		expect(parsedIncoming.contentData.interactiveType).toBe("list")
+		expect(parsedIncoming.contentData.buttonId).toBe(".ping")
+
+		const parsedOutgoing = parseOutgoingContent({
+			interactive: {
+				body: "Pick an option",
+				nativeFlow: {
+					buttons: [{ type: "quick_reply", id: ".ping", text: "Ping" }],
+				},
+			},
+		})
+		expect(parsedOutgoing.messageType).toBe("text")
+		expect(parsedOutgoing.contentData.text).toBe("Pick an option")
+		expect(parsedOutgoing.contentData.interactive).toBe(true)
 	})
 })

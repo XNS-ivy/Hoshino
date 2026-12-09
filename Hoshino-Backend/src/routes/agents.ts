@@ -638,7 +638,6 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 				welcomeEnabled: t.Optional(t.Boolean()),
 				goodbyeEnabled: t.Optional(t.Boolean()),
 				antiLinkEnabled: t.Optional(t.Boolean()),
-				antiViewOnceEnabled: t.Optional(t.Boolean()),
 				antiToxicEnabled: t.Optional(t.Boolean()),
 				toxicWords: t.Optional(t.Array(t.String())),
 				welcomeTemplate: t.Optional(t.Nullable(t.String())),

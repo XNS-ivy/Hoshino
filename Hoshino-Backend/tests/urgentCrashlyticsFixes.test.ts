@@ -2,12 +2,11 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
-import { isExpectedUnavailableViewOnceError } from "../src/modules/baileys/utils/viewOnceHelper"
 import { toPgTextArrayLiteral } from "../src/repositories/command.repository"
 import { buildYoutubeSearchTarget } from "../src/utils/youtube"
 import { resolveDownloadedMediaFile } from "../src/utils/ytdlp"
 
-describe("Urgent Crashlytics Fixes (TASK-022 / TASK-023 / TASK-024)", () => {
+describe("Urgent Crashlytics Fixes (TASK-022 / TASK-023)", () => {
 	let tmpDir: string
 
 	beforeEach(async () => {
@@ -67,48 +66,6 @@ describe("Urgent Crashlytics Fixes (TASK-022 / TASK-023 / TASK-024)", () => {
 		} finally {
 			await fs.rm(emptyDir, { recursive: true, force: true }).catch(() => {})
 		}
-	})
-
-	test("TASK-024: isExpectedUnavailableViewOnceError classifies expired/missing media locators cleanly", () => {
-		expect(
-			isExpectedUnavailableViewOnceError(
-				new Error("No valid media URL or directPath present in message"),
-			),
-		).toBe(true)
-		expect(
-			isExpectedUnavailableViewOnceError(
-				new Error(
-					"Media locator missing (ViewOnce stream expired or stripped from quoted message).",
-				),
-			),
-		).toBe(true)
-		expect(
-			isExpectedUnavailableViewOnceError(
-				new Error("Download failed with status code 410"),
-			),
-		).toBe(true)
-		expect(
-			isExpectedUnavailableViewOnceError(
-				new Error("Cannot derive from empty media key"),
-			),
-		).toBe(true)
-		expect(
-			isExpectedUnavailableViewOnceError(
-				new Error(
-					"ViewOnce media key is empty or withheld by WhatsApp server (view_once_unavailable_fanout).",
-				),
-			),
-		).toBe(true)
-		expect(
-			isExpectedUnavailableViewOnceError(
-				new Error('"imageMessage" message is not a media message'),
-			),
-		).toBe(true)
-		expect(
-			isExpectedUnavailableViewOnceError(
-				new Error("Unexpected socket decryption panic"),
-			),
-		).toBe(false)
 	})
 
 	test("TASK-023: buildYoutubeSearchTarget never double-prefixes ytsearch1:", () => {

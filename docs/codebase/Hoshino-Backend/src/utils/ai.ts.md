@@ -8,7 +8,7 @@ updated: 2026-12-09
 **Source**: [ai.ts](../../../../../Hoshino-Backend/src/utils/ai.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 878
+- **Lines**: 877
 - **Symbols**: 24
 
 | Symbol | Kind | Lines | Summary / Signature |
@@ -20,20 +20,20 @@ updated: 2026-12-09
 | `HoshinoCommandAction` | `interface` | [L41-L44](../../../../../Hoshino-Backend/src/utils/ai.ts#L41-L44) | `export interface HoshinoCommandAction {` |
 | `HoshinoAgentResponse` | `interface` | [L46-L50](../../../../../Hoshino-Backend/src/utils/ai.ts#L46-L50) | `export interface HoshinoAgentResponse {` |
 | `buildSchaleKnowledgeContext` | `function` | [L147-L304](../../../../../Hoshino-Backend/src/utils/ai.ts#L147-L304) | Queries the local SchaleDB JSON cache ('data/schaledb/students.json' and 'raids.json') to ground the AI in verified facts about any student, school, or raid boss mentioned in the prompt. |
-| `getHoshinoSystemInstruction` | `function` | [L310-L412](../../../../../Hoshino-Backend/src/utils/ai.ts#L310-L412) | Builds dynamic Hoshino System Instruction with agent-specific prefix, group/mention context, local SchaleDB RAG knowledge, and autonomous command execution protocol. |
-| `getGeneralAISystemInstruction` | `function` | [L417-L437](../../../../../Hoshino-Backend/src/utils/ai.ts#L417-L437) | Builds General AI System Instruction (strictly neutral & decoupled from Hoshino roleplay). |
-| `GeminiModelSpec` | `interface` | [L439-L443](../../../../../Hoshino-Backend/src/utils/ai.ts#L439-L443) | `interface GeminiModelSpec {` |
-| `markModelCooldown` | `function` | [L484-L490](../../../../../Hoshino-Backend/src/utils/ai.ts#L484-L490) | `function markModelCooldown(modelName: string, status?: number): void {` |
-| `getCandidateModels` | `function` | [L492-L498](../../../../../Hoshino-Backend/src/utils/ai.ts#L492-L498) | `function getCandidateModels(): GeminiModelSpec[] {` |
-| `GeminiCandidatePart` | `interface` | [L519-L522](../../../../../Hoshino-Backend/src/utils/ai.ts#L519-L522) | `interface GeminiCandidatePart {` |
-| `GeminiResponsePayload` | `interface` | [L524-L531](../../../../../Hoshino-Backend/src/utils/ai.ts#L524-L531) | `interface GeminiResponsePayload {` |
-| `extractGeminiCandidateText` | `function` | [L536-L539](../../../../../Hoshino-Backend/src/utils/ai.ts#L536-L539) | Extracts all non-thought text parts from a Gemini candidate response so multi-part answers are never truncated. |
-| `buildGeminiUserParts` | `function` | [L565-L583](../../../../../Hoshino-Backend/src/utils/ai.ts#L565-L583) | Builds the Gemini user turn parts array combining optional inline media payloads with text prompt. |
-| `callGemini` | `function` | [L589-L719](../../../../../Hoshino-Backend/src/utils/ai.ts#L589-L719) | Calls Google Gemini REST API with multi-turn history, high output token budget, relaxed game/command safety thresholds, multi-part extraction, and automatic continuation if cut off by MAX_TOKENS. |
-| `parseHoshinoAgentResponse` | `function` | [L724-L749](../../../../../Hoshino-Backend/src/utils/ai.ts#L724-L749) | Parses any '[ [EXECUTE_CMD: command \| args...] ]' and '[ [MOOD: ...] ]' tags from Hoshino's response. |
-| `chatWithHoshinoAgent` | `function` | [L755-L796](../../../../../Hoshino-Backend/src/utils/ai.ts#L755-L796) | Chat with Hoshino AI Persona (Blue Archive), automatically grounding with local SchaleDB JSON and parsing any autonomous command action. |
-| `chatWithHoshino` | `function` | [L801-L808](../../../../../Hoshino-Backend/src/utils/ai.ts#L801-L808) | Backwards-compatible wrapper for chatting with Hoshino AI Persona (returns text reply). |
-| `chatWithGeneralAI` | `function` | [L813-L849](../../../../../Hoshino-Backend/src/utils/ai.ts#L813-L849) | Chat with General AI Assistant (strictly isolated from Hoshino persona, with SchaleDB fact grounding if queried). |
-| `resetHoshinoMemory` | `function` | [L854-L859](../../../../../Hoshino-Backend/src/utils/ai.ts#L854-L859) | Clears Hoshino AI persona conversation memory for a user. |
-| `resetGeneralAIMemory` | `function` | [L864-L869](../../../../../Hoshino-Backend/src/utils/ai.ts#L864-L869) | Clears General AI conversation memory for a user. |
-| `resetAIMemory` | `function` | [L874-L877](../../../../../Hoshino-Backend/src/utils/ai.ts#L874-L877) | Clears all AI conversation memory for a user. |
+| `getHoshinoSystemInstruction` | `function` | [L310-L411](../../../../../Hoshino-Backend/src/utils/ai.ts#L310-L411) | Builds dynamic Hoshino System Instruction with agent-specific prefix, group/mention context, local SchaleDB RAG knowledge, and autonomous command execution protocol. |
+| `getGeneralAISystemInstruction` | `function` | [L416-L436](../../../../../Hoshino-Backend/src/utils/ai.ts#L416-L436) | Builds General AI System Instruction (strictly neutral & decoupled from Hoshino roleplay). |
+| `GeminiModelSpec` | `interface` | [L438-L442](../../../../../Hoshino-Backend/src/utils/ai.ts#L438-L442) | `interface GeminiModelSpec {` |
+| `markModelCooldown` | `function` | [L483-L489](../../../../../Hoshino-Backend/src/utils/ai.ts#L483-L489) | `function markModelCooldown(modelName: string, status?: number): void {` |
+| `getCandidateModels` | `function` | [L491-L497](../../../../../Hoshino-Backend/src/utils/ai.ts#L491-L497) | `function getCandidateModels(): GeminiModelSpec[] {` |
+| `GeminiCandidatePart` | `interface` | [L518-L521](../../../../../Hoshino-Backend/src/utils/ai.ts#L518-L521) | `interface GeminiCandidatePart {` |
+| `GeminiResponsePayload` | `interface` | [L523-L530](../../../../../Hoshino-Backend/src/utils/ai.ts#L523-L530) | `interface GeminiResponsePayload {` |
+| `extractGeminiCandidateText` | `function` | [L535-L538](../../../../../Hoshino-Backend/src/utils/ai.ts#L535-L538) | Extracts all non-thought text parts from a Gemini candidate response so multi-part answers are never truncated. |
+| `buildGeminiUserParts` | `function` | [L564-L582](../../../../../Hoshino-Backend/src/utils/ai.ts#L564-L582) | Builds the Gemini user turn parts array combining optional inline media payloads with text prompt. |
+| `callGemini` | `function` | [L588-L718](../../../../../Hoshino-Backend/src/utils/ai.ts#L588-L718) | Calls Google Gemini REST API with multi-turn history, high output token budget, relaxed game/command safety thresholds, multi-part extraction, and automatic continuation if cut off by MAX_TOKENS. |
+| `parseHoshinoAgentResponse` | `function` | [L723-L748](../../../../../Hoshino-Backend/src/utils/ai.ts#L723-L748) | Parses any '[ [EXECUTE_CMD: command \| args...] ]' and '[ [MOOD: ...] ]' tags from Hoshino's response. |
+| `chatWithHoshinoAgent` | `function` | [L754-L795](../../../../../Hoshino-Backend/src/utils/ai.ts#L754-L795) | Chat with Hoshino AI Persona (Blue Archive), automatically grounding with local SchaleDB JSON and parsing any autonomous command action. |
+| `chatWithHoshino` | `function` | [L800-L807](../../../../../Hoshino-Backend/src/utils/ai.ts#L800-L807) | Backwards-compatible wrapper for chatting with Hoshino AI Persona (returns text reply). |
+| `chatWithGeneralAI` | `function` | [L812-L848](../../../../../Hoshino-Backend/src/utils/ai.ts#L812-L848) | Chat with General AI Assistant (strictly isolated from Hoshino persona, with SchaleDB fact grounding if queried). |
+| `resetHoshinoMemory` | `function` | [L853-L858](../../../../../Hoshino-Backend/src/utils/ai.ts#L853-L858) | Clears Hoshino AI persona conversation memory for a user. |
+| `resetGeneralAIMemory` | `function` | [L863-L868](../../../../../Hoshino-Backend/src/utils/ai.ts#L863-L868) | Clears General AI conversation memory for a user. |
+| `resetAIMemory` | `function` | [L873-L876](../../../../../Hoshino-Backend/src/utils/ai.ts#L873-L876) | Clears all AI conversation memory for a user. |

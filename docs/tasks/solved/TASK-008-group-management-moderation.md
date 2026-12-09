@@ -24,7 +24,7 @@ updated: 2026-12-02
 - [[Hoshino-Backend/commands/group/README|Group Commands MOC (27)]]
 - [[Hoshino-Backend/modules/baileys/utils/groupHelper|Group Helper (`groupHelper.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/groupModeration|Group Auto-Moderation (`groupModeration.ts`)]]
-- [[Hoshino-Backend/modules/baileys/utils/viewOnceHelper|ViewOnce Helper (`viewOnceHelper.ts`)]]
+- Retired `viewOnceHelper.ts` (see [[tasks/solved/TASK-032-remove-viewonce-and-antiviewonce|TASK-032]])
 - [[Hoshino-Backend/modules/baileys/handlers/group.handler|Group Handler (`group.handler.ts`)]]
 - [[Hoshino-Backend/repositories/command.repository|Command Repository]] & [[Hoshino-Backend/repositories/migration.repository|Migration Repository]]
 - [[Hoshino-Backend/services/commandLoader|Command Loader]] & [[Hoshino-Backend/routes/agents|Agent Routes]]

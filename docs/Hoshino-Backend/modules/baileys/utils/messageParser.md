@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, utils, parser]
 aliases: [MessageParser, parseIncomingMessage, extractQuotedContext, parseOutgoingContent]
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # 📝 Baileys Message Parser (`messageParser.ts`)
@@ -15,7 +15,7 @@ updated: 2026-12-02
 
 ## 🔗 Dependencies
 - **Internal**: [[Hoshino-Backend/repositories/message.repository|MessageType]]
-- **External**: `baileys` (`AnyMessageContent`, `normalizeMessageContent`, `proto`)
+- **External**: `baileys` (`AnyMessageContent`, `getInteractiveResponse`, `normalizeMessageContent`, `proto`)
 
 ---
 
@@ -37,10 +37,12 @@ Extracts normalized `messageType` and structured metadata via guard clauses:
 - `eventMessage` -> `"event"` (`{ text, name, description }`)
 - `albumMessage` -> `"other"` (`{ text: "🖼️ Media Album (...)" }`)
 - `pinInChatMessage` -> `"other"` (`{ text: "📌 Pinned / Unpinned a message" }`)
+- `buttonsResponseMessage` / `templateButtonReplyMessage` / `listResponseMessage` / `interactiveResponseMessage` (via `getInteractiveResponse`) -> `"text"` (`{ text, interactiveType, buttonId? }`)
+- `interactiveMessage` / `buttonsMessage` / `listMessage` -> `"text"` (`{ text, interactive: true }`)
 - Fallback -> `"other"` (`{}`)
 
 ### `extractQuotedContext(message: proto.IMessage): Record<string, unknown> | undefined`
 Checks `contextInfo` across `extendedTextMessage`, `imageMessage`, `videoMessage`, `audioMessage`, `documentMessage`, and `stickerMessage`. Normalizes inner content and returns `{ id: contextInfo.stanzaId, participant: contextInfo.participant, text }` with readable placeholders (`📊 Poll: ...`, `📅 Event: ...`, `🧩 Sticker`, `🎵 Audio`, `📄 Document`, `📍 Location`, or `"Quoted Message"`).
 
 ### `parseOutgoingContent(content: AnyMessageContent): { messageType: MessageType; contentData: Record<string, unknown> }`
-Normalizes outgoing dashboard/API payloads (`text` including `edited: true` for `{ text, edit }`, `image`, `video`, `audio` including `seconds` & `ptt`, `sticker`, `document`, `location`, `contacts`, `react` including `targetMsgId`, `poll` including `selectableCount`, `event`, `album`, `pin`, `delete` including `deleted: true`, or fallback `"other"`) before saving to [[Hoshino-Backend/repositories/message.repository|messageRepository]].
+Normalizes outgoing dashboard/API payloads (`text` including `edited: true` for `{ text, edit }`, `image`, `video`, `audio` including `seconds` & `ptt`, `sticker`, `document`, `location`, `contacts`, `react` including `targetMsgId`, `poll` including `selectableCount`, `event`, `album`, `pin`, `delete` including `deleted: true`, `interactive` / `replyButtons` / `list` / `buttonReply` / `nativeFlowResponse`, or fallback `"other"`) before saving to [[Hoshino-Backend/repositories/message.repository|messageRepository]].
