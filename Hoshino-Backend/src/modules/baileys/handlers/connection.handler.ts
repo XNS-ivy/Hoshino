@@ -84,8 +84,24 @@ export async function requestPairingCode(
 
 		logger.error(
 			"/modules/baileys/handlers/connection.handler.ts",
-			`Failed to request pairing code for Agent [${agentName}]: ${error}`,
+			`Failed to request pairing code for Agent [${agentName}]: ${errMsg}`,
 		)
+		sessionInfo.pairingCode = undefined
+		sessionInfo.qrCode = undefined
+		sessionInfo.status = "disconnected"
+		sessionInfo.updatedAt = new Date()
+
+		await agentRepository.upsertAgentStatus(
+			safeAgentId,
+			agentName,
+			"disconnected",
+			agentPhoneNumber,
+		)
+		wsManager.broadcast({
+			type: "status_change",
+			agentId: safeAgentId,
+			payload: { status: "disconnected", reason: errMsg },
+		})
 	}
 }
 
@@ -186,7 +202,45 @@ export async function handleConnectionClose(
 	const boomErr = lastDisconnect?.error as Boom | undefined
 	const statusCode = boomErr?.output?.statusCode
 	const errorReason = boomErr?.message || "unknown"
-	const shouldReconnect = statusCode !== DisconnectReason.loggedOut
+	const isConnectionReplaced = statusCode === DisconnectReason.connectionReplaced
+	const shouldReconnect =
+		statusCode !== DisconnectReason.loggedOut && !isConnectionReplaced
+
+	if (isConnectionReplaced) {
+		reconnectAttempts.delete(safeAgentId)
+		consecutive405Attempts.delete(safeAgentId)
+		sessionInfo.status = "disconnected"
+		sessionInfo.socket = undefined
+		sessionInfo.qrCode = undefined
+		sessionInfo.pairingCode = undefined
+		sessionInfo.updatedAt = new Date()
+
+		await agentRepository.upsertAgentStatus(
+			safeAgentId,
+			agentName,
+			"disconnected",
+			agentPhoneNumber,
+		)
+
+		wsManager.broadcast({
+			type: "status_change",
+			agentId: safeAgentId,
+			payload: { status: "disconnected", reason: "connection_replaced" },
+		})
+
+		logger.error(
+			"/modules/baileys/handlers/connection.handler.ts",
+			`Agent [${agentName}] stopped after 440 connectionReplaced (reason: ${errorReason}). Another WhatsApp Web client opened a session with these credentials; keeping DB auth state without reconnecting.`,
+		)
+		analytics.track({
+			eventName: "agent_disconnected",
+			category: "system",
+			platform: "backend",
+			agentId: safeAgentId,
+			params: { agentName, reason: "connection_replaced" },
+		})
+		return
+	}
 
 	if (statusCode === 405) {
 		onVersionMismatch?.()

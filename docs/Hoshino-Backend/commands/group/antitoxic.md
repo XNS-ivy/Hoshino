@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, command, group, moderation, antitoxic]
 aliases: [antitoxic, wordfilter, toxicfilter]
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # 🛡️ `antitoxic` Command
@@ -18,3 +18,4 @@ updated: 2026-12-02
 - **Category**: `group`
 - **Access**: Group Admins (`inGroup: true`, `inGroupAccess: "admin"`, `textOnly: true`)
 - **Subcommands**: `on`, `off`, `add <words...>`, `del <words...>`, `list`, `reset`
+- **Behavior Notes**: Clarifies when enabling that Group Admins, Bot Owners, and the bot's own messages (`fromMe`) are exempt, and reminds if group `botEnabled` is still OFF.

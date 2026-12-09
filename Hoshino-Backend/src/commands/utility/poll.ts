@@ -3,6 +3,7 @@ import { messageStore } from "@modules/baileys/socket"
 import {
 	cacheAndPersistInteractiveMessage,
 	parsePollInput,
+	storeCachedMessage,
 } from "@modules/baileys/utils/interactiveMessages"
 import { logger } from "@utils/logger"
 
@@ -50,7 +51,7 @@ const command: ICommand = {
 			)
 
 			if (sent?.key?.id) {
-				messageStore.set(`${ctx.jid}:${sent.key.id}`, sent)
+				storeCachedMessage(messageStore, ctx.jid, sent)
 				await cacheAndPersistInteractiveMessage(ctx.agentId, ctx.sock, sent)
 			}
 		} catch (error) {

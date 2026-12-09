@@ -186,12 +186,17 @@ export function readSoundSticker(messageBytes: Uint8Array):
 }
 
 /**
- * Extracts the attached AudioMessage from a decoded incoming Sound Sticker, if present.
+ * Extracts the attached AudioMessage from a decoded incoming Sound Sticker, checking both
+ * the custom field-134 wire attachment property and protococktail's native `StickerMessage.audioMessage`.
  */
 export function getStickerAudio(
 	sticker: proto.Message.IStickerMessage | null | undefined,
 ): proto.Message.IAudioMessage | undefined {
-	return (sticker as StickerWithAudio | null | undefined)?.[STICKER_AUDIO_PROP]
+	return (
+		(sticker as StickerWithAudio | null | undefined)?.[STICKER_AUDIO_PROP] ??
+		sticker?.audioMessage ??
+		undefined
+	)
 }
 
 let encoderInstalled = false
@@ -212,7 +217,11 @@ export function installSoundStickerEncoder(): void {
 		if (!wrapper) {
 			return original.call(proto.Message, message, writer)
 		}
-		const { stickerMessage: _visibleForBaileysStanza, ...rest } = message
+		const {
+			stickerMessage: _visibleForBaileysStanza,
+			audioStickerMessage: _protococktailSoundSticker,
+			...rest
+		} = message
 		const out = original.call(proto.Message, rest, writer)
 		out.uint32(FIELD_SOUND_WRAPPER * 8 + 2).bytes(wrapper)
 		return out
@@ -242,6 +251,14 @@ export function installSoundStickerDecoder(): void {
 		}
 
 		const decoded = original.apply(proto.Message, args)
+		const nativeSticker = decoded.audioStickerMessage?.message?.stickerMessage
+		if (!decoded.stickerMessage && nativeSticker) {
+			if (nativeSticker.audioMessage) {
+				;(nativeSticker as StickerWithAudio)[STICKER_AUDIO_PROP] =
+					nativeSticker.audioMessage
+			}
+			decoded.stickerMessage = nativeSticker as proto.Message.StickerMessage
+		}
 		if (
 			bytes &&
 			!decoded.stickerMessage &&

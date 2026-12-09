@@ -163,6 +163,40 @@ export class ImprovedAuth {
 				}
 			}
 		},
+
+		listIds: <T extends keyof SignalDataTypeMap>(type: T) => {
+			const self = this
+			return (async function* () {
+				const safePrefix = toSafeSignalPrefix(String(type))
+				const yielded = new Set<string>()
+				try {
+					const files = await fs.promises.readdir(self.keysDir).catch(() => [])
+					for (const file of files) {
+						if (!file.endsWith(".json") || !file.startsWith(safePrefix)) {
+							continue
+						}
+						const id = file.slice(safePrefix.length, -".json".length)
+						if (!id || yielded.has(id)) continue
+						yielded.add(id)
+						yield id
+					}
+				} catch {
+					/* ignore directory listing failure */
+				}
+				for (const cachedKey of self.cache.keys()) {
+					if (
+						!cachedKey.startsWith(safePrefix) ||
+						self.cache.get(cachedKey) === undefined
+					) {
+						continue
+					}
+					const id = cachedKey.slice(safePrefix.length)
+					if (!id || yielded.has(id)) continue
+					yielded.add(id)
+					yield id
+				}
+			})()
+		},
 	}
 
 	get state(): AuthenticationState {
@@ -205,6 +239,20 @@ const defaultAuthSqlClient: AuthSqlClient = {
  */
 export function toSafeSignalKey(type: string, id: string): string {
 	return `${String(type)}-${id}`.replace(/[:<>"/\\|?*]/g, "_")
+}
+
+/**
+ * Computes the `auth.keys.key_id` prefix for all entries of a given `SignalDataType`.
+ */
+export function toSafeSignalPrefix(type: string): string {
+	return `${String(type)}-`.replace(/[:<>"/\\|?*]/g, "_")
+}
+
+/**
+ * Escapes SQL LIKE wildcards (`%`, `_`) and the custom `!` escape token.
+ */
+function escapeSqlLikePattern(raw: string): string {
+	return raw.replace(/[!%_]/g, (ch) => `!${ch}`)
 }
 
 /**
@@ -490,6 +538,79 @@ export class PostgresAuth {
 
 			this.keyWriteQueue = queuedWrite
 			await queuedWrite
+		},
+
+		listIds: <T extends keyof SignalDataTypeMap>(type: T) => {
+			const self = this
+			return (async function* () {
+				const safePrefix = toSafeSignalPrefix(String(type))
+				const likePattern = `${escapeSqlLikePattern(safePrefix)}%`
+				const yielded = new Set<string>()
+
+				await self.keyWriteQueue.catch(() => {})
+
+				try {
+					const rows = await self.db.query`
+						SELECT key_id FROM auth.keys
+						WHERE agent_id = ${self.agentId}
+						AND key_id LIKE ${likePattern} ESCAPE '!'
+					`
+					for (const row of rows) {
+						const safeKey = row.key_id as string | undefined
+						if (
+							!safeKey?.startsWith(safePrefix) ||
+							self.tombstoneKeys.has(safeKey)
+						) {
+							continue
+						}
+						const id = safeKey.slice(safePrefix.length)
+						if (!id || yielded.has(id)) continue
+						yielded.add(id)
+						yield id
+					}
+				} catch (error) {
+					logger.error(
+						"/modules/baileys/auth.ts",
+						`Failed listing key IDs for ${self.agentId} (${String(type)}): ${error}`,
+					)
+				}
+
+				for (const safeKey of self.cache.keys()) {
+					if (
+						!safeKey.startsWith(safePrefix) ||
+						self.tombstoneKeys.has(safeKey) ||
+						self.cache.get(safeKey) === undefined
+					) {
+						continue
+					}
+					const id = safeKey.slice(safePrefix.length)
+					if (!id || yielded.has(id)) continue
+					yielded.add(id)
+					yield id
+				}
+			})()
+		},
+
+		clear: async () => {
+			const queuedClear = this.keyWriteQueue
+				.catch(() => {})
+				.then(async () => {
+					this.cache.flushAll()
+					this.tombstoneKeys.clear()
+					try {
+						await this.db.query`
+							DELETE FROM auth.keys WHERE agent_id = ${this.agentId}
+						`
+					} catch (error) {
+						logger.error(
+							"/modules/baileys/auth.ts",
+							`Failed clearing signal keys for ${this.agentId}: ${error}`,
+						)
+					}
+				})
+
+			this.keyWriteQueue = queuedClear
+			await queuedClear
 		},
 	}
 

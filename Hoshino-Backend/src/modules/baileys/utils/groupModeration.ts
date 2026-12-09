@@ -2,8 +2,16 @@ import type { GroupSettings } from "@repositories/command.repository"
 import { commandRepository } from "@repositories/command.repository"
 import { buildCommandContext } from "@services/contextBuilder"
 import { logger } from "@utils/logger"
-import type { proto, WAMessage, WASocket } from "baileys"
-import { revealViewOnceMedia } from "./viewOnceHelper"
+import {
+	normalizeMessageContent,
+	type proto,
+	type WAMessage,
+	type WASocket,
+} from "baileys"
+import {
+	isExpectedUnavailableViewOnceError,
+	revealViewOnceMedia,
+} from "./viewOnceHelper"
 
 const EXTERNAL_LINK_PATTERN =
 	/(?:https?:\/\/[^\s]+|www\.[^\s]+|chat\.whatsapp\.com\/[A-Za-z0-9]+|whatsapp\.com\/channel\/[A-Za-z0-9]+|wa\.me\/[0-9+]+|t\.me\/[A-Za-z0-9_]+)/i
@@ -49,8 +57,35 @@ function escapeRegexLiteral(text: string): string {
 	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 }
 
+function normalizeTextForWordFilter(raw: string): {
+	clean: string
+	collapsed: string
+} {
+	const clean = raw.replace(/[\u200B-\u200D\uFEFF\u00AD]/g, "").toLowerCase()
+	// Collapse 3+ repeated characters ("gobloook" -> "goblok") while preserving natural doubles ("cook", "class").
+	const collapsed = clean.replace(/(.)\1{2,}/gu, "$1")
+	return { clean, collapsed }
+}
+
+function buildToxicWordPattern(word: string): RegExp {
+	if (word.length >= 4 && /^[a-z0-9]+$/i.test(word)) {
+		const stem = escapeRegexLiteral(word.slice(0, -1))
+		const lastChar = word.slice(-1)
+		const lastPattern = /[a-z]/i.test(lastChar)
+			? `${escapeRegexLiteral(lastChar)}+`
+			: escapeRegexLiteral(lastChar)
+		return new RegExp(
+			`(?:^|[^a-z0-9])${stem}${lastPattern}(?:nya|mu|ku|lah)?(?=$|[^a-z0-9])`,
+			"i",
+		)
+	}
+	const escaped = escapeRegexLiteral(word)
+	return new RegExp(`(?:^|[^a-z0-9])${escaped}(?=$|[^a-z0-9])`, "i")
+}
+
 /**
- * Checks whether bounded message text contains any blocked toxic word using safe alphanumeric boundaries.
+ * Checks whether bounded message text contains any blocked toxic word using safe alphanumeric boundaries,
+ * collapsing zero-width characters and character elongation without substring false positives.
  * Returns the first matched word or null when clean.
  */
 export function containsToxicWord(
@@ -58,9 +93,8 @@ export function containsToxicWord(
 	customWords: string[] = [],
 ): string | null {
 	if (!text) return null
-	const bounded = (
-		text.length > 4000 ? text.slice(0, 4000) : text
-	).toLowerCase()
+	const bounded = text.length > 4000 ? text.slice(0, 4000) : text
+	const { clean, collapsed } = normalizeTextForWordFilter(bounded)
 
 	const dictionary =
 		customWords.length > 0
@@ -70,9 +104,8 @@ export function containsToxicWord(
 			: DEFAULT_TOXIC_WORDS
 
 	for (const word of dictionary) {
-		const escaped = escapeRegexLiteral(word)
-		const pattern = new RegExp(`(?:^|[^a-z0-9])${escaped}(?=$|[^a-z0-9])`, "i")
-		if (pattern.test(bounded)) {
+		const pattern = buildToxicWordPattern(word)
+		if (pattern.test(clean) || pattern.test(collapsed)) {
 			return word
 		}
 	}
@@ -90,15 +123,15 @@ export interface GroupModerationParams {
 }
 
 /**
- * Unwraps nested ephemeral/viewonce/document containers and extracts visible message text or caption.
+ * Unwraps nested ephemeral/viewonce/edited/associated/document containers and extracts visible text or caption.
  */
 export function extractMessageText(m: proto.IMessage): string {
-	const rawContent =
-		m.ephemeralMessage?.message ||
-		m.viewOnceMessage?.message ||
-		m.viewOnceMessageV2?.message ||
-		m.viewOnceMessageV2Extension?.message ||
+	const rawTop =
+		m.editedMessage?.message ||
+		m.protocolMessage?.editedMessage ||
+		normalizeMessageContent(m) ||
 		m
+	const rawContent = normalizeMessageContent(rawTop) || rawTop
 
 	const docWithCaption = (
 		rawContent as {
@@ -108,13 +141,21 @@ export function extractMessageText(m: proto.IMessage): string {
 		}
 	).documentWithCaptionMessage?.message?.documentMessage
 
+	const extContent = rawContent as proto.IMessage & {
+		buttonsMessage?: { contentText?: string | null } | null
+		interactiveMessage?: { body?: { text?: string | null } | null } | null
+	}
+
 	return (
 		rawContent.conversation ||
 		rawContent.extendedTextMessage?.text ||
 		rawContent.imageMessage?.caption ||
 		rawContent.videoMessage?.caption ||
+		rawContent.ptvMessage?.caption ||
 		rawContent.documentMessage?.caption ||
 		docWithCaption?.caption ||
+		extContent.buttonsMessage?.contentText ||
+		extContent.interactiveMessage?.body?.text ||
 		""
 	).trim()
 }
@@ -130,6 +171,7 @@ export function containsExternalLink(text: string): boolean {
 
 /**
  * Enforces per-group Anti-Link, Anti-Toxic word filter, and Anti-ViewOnce passive moderation rules.
+ * Group Admins, Bot Owners, and the bot's own outgoing messages (`fromMe`) are exempt.
  */
 export async function handleGroupModeration(
 	params: GroupModerationParams,
@@ -158,11 +200,26 @@ export async function handleGroupModeration(
 
 	const text = antiLinkEnabled || antiToxicEnabled ? extractMessageText(m) : ""
 
-	// 1. Anti-Link enforcement (Group Admins & Bot Owners are exempt)
-	if (antiLinkEnabled && containsExternalLink(text)) {
+	let privilegeCache:
+		| {
+				ownerRole: "master" | "owner" | null
+				isAdmin: boolean
+				isBotAdmin: boolean
+		  }
+		| undefined
+
+	const getPrivileges = async () => {
+		if (privilegeCache !== undefined) return privilegeCache
 		const lazyCtx = buildCommandContext(agentId, sock, rawMsg, "", "", [])
 		const ownerRole = await lazyCtx.getOwnerRole()
 		const { isAdmin, isBotAdmin } = await lazyCtx.getSenderAdminStatus()
+		privilegeCache = { ownerRole, isAdmin, isBotAdmin }
+		return privilegeCache
+	}
+
+	// 1. Anti-Link enforcement (Group Admins & Bot Owners are exempt)
+	if (antiLinkEnabled && containsExternalLink(text)) {
+		const { ownerRole, isAdmin, isBotAdmin } = await getPrivileges()
 
 		if (!ownerRole && !isAdmin) {
 			if (isBotAdmin) {
@@ -186,11 +243,16 @@ export async function handleGroupModeration(
 					)
 				}
 			} else {
-				logger.debug(
+				logger.warn(
 					"/modules/baileys/utils/groupModeration.ts",
-					`[${agentId}] Anti-Link detected link in ${jid}, skipped deletion because bot is not admin.`,
+					`[${agentId}] Anti-Link detected link in ${jid}, skipped deletion because bot is not group admin.`,
 				)
 			}
+		} else {
+			logger.debug(
+				"/modules/baileys/utils/groupModeration.ts",
+				`[${agentId}] Anti-Link skipped for exempt sender ${senderJid} (owner=${Boolean(ownerRole)}, admin=${isAdmin}) in ${jid}.`,
+			)
 		}
 	}
 
@@ -198,9 +260,7 @@ export async function handleGroupModeration(
 	if (antiToxicEnabled && text) {
 		const matchedWord = containsToxicWord(text, groupSettings.toxicWords || [])
 		if (matchedWord) {
-			const lazyCtx = buildCommandContext(agentId, sock, rawMsg, "", "", [])
-			const ownerRole = await lazyCtx.getOwnerRole()
-			const { isAdmin, isBotAdmin } = await lazyCtx.getSenderAdminStatus()
+			const { ownerRole, isAdmin, isBotAdmin } = await getPrivileges()
 
 			if (!ownerRole && !isAdmin) {
 				if (isBotAdmin) {
@@ -224,11 +284,16 @@ export async function handleGroupModeration(
 						)
 					}
 				} else {
-					logger.debug(
+					logger.warn(
 						"/modules/baileys/utils/groupModeration.ts",
-						`[${agentId}] Anti-Toxic detected word "${matchedWord}" in ${jid}, skipped deletion because bot is not admin.`,
+						`[${agentId}] Anti-Toxic detected word "${matchedWord}" in ${jid}, skipped deletion because bot is not group admin.`,
 					)
 				}
+			} else {
+				logger.debug(
+					"/modules/baileys/utils/groupModeration.ts",
+					`[${agentId}] Anti-Toxic skipped word "${matchedWord}" for exempt sender ${senderJid} (owner=${Boolean(ownerRole)}, admin=${isAdmin}) in ${jid}.`,
+				)
 			}
 		}
 	}
@@ -249,10 +314,17 @@ export async function handleGroupModeration(
 				mentions: cleanSender ? [cleanSender] : undefined,
 			})
 		} catch (err) {
-			logger.warn(
-				"/modules/baileys/utils/groupModeration.ts",
-				`[${agentId}] Failed auto-revealing ViewOnce in ${jid}: ${err}`,
-			)
+			if (isExpectedUnavailableViewOnceError(err)) {
+				logger.debug(
+					"/modules/baileys/utils/groupModeration.ts",
+					`[${agentId}] Anti-ViewOnce skipped unavailable ViewOnce payload in ${jid}: ${err}`,
+				)
+			} else {
+				logger.warn(
+					"/modules/baileys/utils/groupModeration.ts",
+					`[${agentId}] Failed auto-revealing ViewOnce in ${jid}: ${err}`,
+				)
+			}
 		}
 	}
 

@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # `Hoshino-Backend/src/commands/group/goodbye.ts`

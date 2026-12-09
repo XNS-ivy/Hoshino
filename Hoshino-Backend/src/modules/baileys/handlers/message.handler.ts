@@ -18,6 +18,7 @@ import { resolveGroupSubject } from "../utils/groupHelper"
 import {
 	cacheAndPersistInteractiveMessage,
 	handleIncomingPollVote,
+	storeCachedMessage,
 } from "../utils/interactiveMessages"
 import {
 	extractQuotedContext,
@@ -50,9 +51,14 @@ export async function handleMessagesUpsert(
 
 	for (const msg of messages) {
 		try {
-			// Log CIPHERTEXT / empty payload stubs so decryption failures never vanish silently
+			// Log CIPHERTEXT / ViewOnce withheld / empty payload stubs cleanly
 			if (!msg.key.id || !msg.message) {
-				if (msg.messageStubType === WAMessageStubType.CIPHERTEXT) {
+				if (msg.key.isViewOnce) {
+					logger.debug(
+						"/modules/baileys/handlers/message.handler.ts",
+						`[${safeAgentId}] Received server-withheld ViewOnce stub (view_once_unavailable_fanout) for ${msg.key.remoteJid ?? "unknown"} id=${msg.key.id ?? "unknown"}`,
+					)
+				} else if (msg.messageStubType === WAMessageStubType.CIPHERTEXT) {
 					logger.warn(
 						"/modules/baileys/handlers/message.handler.ts",
 						`[${safeAgentId}] Received undecryptable CIPHERTEXT stub for ${msg.key.remoteJid ?? "unknown"} id=${msg.key.id ?? "unknown"} participant=${msg.key.participant ?? "none"} params=${JSON.stringify(msg.messageStubParameters ?? [])}`,
@@ -79,7 +85,7 @@ export async function handleMessagesUpsert(
 				continue
 			}
 
-			// Decrypt incoming encrypted poll votes (handled explicitly because baileys@7.0.1 leaves pollUpdateMessage disabled in processMessage)
+			// Decrypt incoming encrypted poll votes (handled eagerly during upsert with PN/LID fallbacks; deduplicated against messages.update)
 			if (msg.message.pollUpdateMessage) {
 				await handleIncomingPollVote(safeAgentId, sock, msg, messageStore)
 				continue
@@ -117,7 +123,7 @@ export async function handleMessagesUpsert(
 			}
 
 			// Cache full WAMessage for quote lookups, media downloads, and Poll/Event decryption
-			messageStore.set(`${jid}:${msg.key.id}`, msg)
+			storeCachedMessage(messageStore, jid, msg)
 			await cacheAndPersistInteractiveMessage(safeAgentId, sock, msg)
 
 			// 1. Parse content and quoted message context

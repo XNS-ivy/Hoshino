@@ -111,9 +111,14 @@ const command: ICommand = {
 			})
 			const { isBotAdmin } = await ctx.getSenderAdminStatus()
 			const adminNote = isBotAdmin
-				? "✅ Non-admin messages containing blocked words will now be deleted automatically."
+				? "✅ Non-admin/non-owner messages containing blocked words will now be deleted automatically. *(Group Admins, Bot Owners & Bot messages are exempt.)*"
 				: "⚠️ Saved, but *Bot is not Group Admin yet* — promote Bot to Admin to enable deletion."
-			await ctx.reply(`🛡️ *Anti-Toxic: ENABLED (ON)*\n${adminNote}`)
+			const botOffNote = current.botEnabled
+				? ""
+				: `\n⚠️ Note: Group bot listener is currently OFF — run *${ctx.prefix}bot on* to activate moderation.`
+			await ctx.reply(
+				`🛡️ *Anti-Toxic: ENABLED (ON)*\n${adminNote}${botOffNote}`,
+			)
 			return
 		}
 

@@ -5,6 +5,7 @@ import { analytics } from "@services/analytics"
 import { logger } from "@utils/logger"
 import {
 	type AnyMessageContent,
+	isGroupStatusMessage,
 	jidNormalizedUser,
 	type WACallEvent,
 	type WAMessage,
@@ -105,14 +106,16 @@ export async function maybeAutoReadMessage(
 }
 
 /**
- * Handles incoming WhatsApp Status (`status@broadcast`) stories for auto-view and optional emoji auto-reaction.
- * Returns true if the message belonged to `status@broadcast` so the message handler skips saving Stories to chat history.
+ * Handles incoming WhatsApp Status (`status@broadcast`) and Group Status posts (`isGroupStatus` / `groupStatusMessageV2`).
+ * Returns true if the message belonged to status updates so the message handler skips saving Stories to chat history or triggering commands.
  */
 export async function handleIncomingStatusBroadcast(
 	msg: WAMessage,
 	ctx: { agentId: string; sock: WASocket },
 ): Promise<boolean> {
-	if (msg.key.remoteJid !== "status@broadcast") return false
+	const isPersonalOrChannelStatus = msg.key.remoteJid === "status@broadcast"
+	const isGroupStatus = isGroupStatusMessage(msg)
+	if (!isPersonalOrChannelStatus && !isGroupStatus) return false
 	if (msg.key.fromMe || !msg.key.id || !msg.message) return true
 	if (msg.message.protocolMessage) return true
 
@@ -133,6 +136,23 @@ export async function handleIncomingStatusBroadcast(
 				`[${agentId}] Failed marking status read: ${err}`,
 			)
 		})
+	}
+
+	if (isGroupStatus) {
+		analytics.track({
+			eventName: "status_automation_triggered",
+			category: "whatsapp",
+			platform: "whatsapp",
+			agentId,
+			userId: participant || null,
+			chatJid: msg.key.remoteJid || "group_status",
+			params: {
+				viewed: shouldRead,
+				reacted: false,
+				isGroupStatus: true,
+			},
+		})
+		return true
 	}
 
 	if (reactEmoji && participant) {

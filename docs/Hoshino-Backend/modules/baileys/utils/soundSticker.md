@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, utils, sticker, protobuf]
 aliases: [SoundSticker, soundSticker.ts, SoundStickerCodec]
-updated: 2026-12-04
+updated: 2026-12-09
 ---
 
 # 🔊 WhatsApp Sound Sticker Wire Codec (`soundSticker.ts`)
@@ -9,7 +9,7 @@ updated: 2026-12-04
 **Source Code**: [Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts](../../../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts)
 
 > [!NOTE]
-> Implements WhatsApp's reverse-engineered field-134 Sound Sticker protobuf envelope (`baileys@7.0.1` does not define field `134` in `WAProto`), `streamingSidecar` audio HMAC generation, and bidirectional `proto.Message.encode`/`decode` hooks.
+> Implements WhatsApp's field-134 Sound Sticker protobuf envelope (natively mapped to `audioStickerMessage` / `StickerMessage.audioMessage` in `baileys@7.2.0` + `protococktail ^2`), `streamingSidecar` audio HMAC generation, and bidirectional `proto.Message.encode`/`decode` compatibility hooks.
 
 ---
 
@@ -49,11 +49,11 @@ Encodes `StickerMessage` bytes followed by field `24` (`0`) and length-delimited
 Scans top-level length-delimited fields for `134 -> 1 -> 26 -> 26` and decodes the inner `StickerMessage` and embedded `AudioMessage`.
 
 ### `getStickerAudio(sticker): proto.Message.IAudioMessage | undefined`
-Returns the attached `soundStickerAudio` payload from a decoded incoming sticker, or `undefined` for ordinary stickers.
+Returns the attached `soundStickerAudio` payload (or `protococktail` native `sticker.audioMessage`) from a decoded incoming sticker, or `undefined` for ordinary stickers.
 
 ### `installSoundStickerEncoder(): void` / `installSoundStickerDecoder(): void` / `installSoundStickerCodec(): void`
-- **Encoder**: Replaces `proto.Message.encode` (idempotently) to strip temporary `stickerMessage` (kept visible for Baileys `mediatype="sticker"` stanza attributes) and append raw field `134` bytes for marked messages.
-- **Decoder**: Replaces `proto.Message.decode` (idempotently) to detect tag `0xb2 0x08` (field `134`, wire type `2`) in both top-level `Uint8Array` payloads and nested `Reader` slices, populating `decoded.stickerMessage` + `soundStickerAudio`.
+- **Encoder**: Replaces `proto.Message.encode` (idempotently) to strip temporary `stickerMessage` and `audioStickerMessage` before appending raw field `134` wrapper bytes for marked messages.
+- **Decoder**: Replaces `proto.Message.decode` (idempotently) to hydrate `decoded.stickerMessage` + `soundStickerAudio` from both `protococktail`'s `decoded.audioStickerMessage?.message?.stickerMessage` and raw tag `0xb2 0x08` wire scans (`readSoundSticker`).
 
 ### `createStreamingSidecar(audio, mediaKey, fileEncSha256): Promise<Buffer>`
 Derives AES/HMAC keys via `getMediaKeys(..., "audio")`, re-encrypts audio to verify `fileEncSha256` with `timingSafeEqual`, and builds 10-byte truncated HMAC-SHA256 entries per `64 KiB` block.

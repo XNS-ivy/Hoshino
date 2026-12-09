@@ -1,6 +1,11 @@
 import { withTimeout } from "@utils/networkGuard"
-import type { proto, WAMessage, WASocket } from "baileys"
-import { downloadMediaMessage } from "baileys"
+import {
+	downloadMediaMessage,
+	getUrlFromDirectPath,
+	type proto,
+	type WAMessage,
+	type WASocket,
+} from "baileys"
 
 export interface UnwrappedViewOnceMedia {
 	hasExplicitViewOnceWrapperOrFlag: boolean
@@ -8,6 +13,8 @@ export interface UnwrappedViewOnceMedia {
 	imageMsg: Record<string, unknown> | undefined
 	videoMsg: Record<string, unknown> | undefined
 	audioMsg: Record<string, unknown> | undefined
+	documentMsg: Record<string, unknown> | undefined
+	isPtvVideo: boolean
 }
 
 export interface RevealViewOnceOptions {
@@ -23,10 +30,29 @@ export interface RevealViewOnceOptions {
 	mentions?: string[]
 }
 
+const VIEW_ONCE_WRAPPER_KEYS = new Set([
+	"viewOnceMessage",
+	"viewOnceMessageV2",
+	"viewOnceMessageV2Extension",
+])
+
+const GENERAL_WRAPPER_KEYS = [
+	"ephemeralMessage",
+	"viewOnceMessage",
+	"viewOnceMessageV2",
+	"viewOnceMessageV2Extension",
+	"associatedChildMessage",
+	"deviceSentMessage",
+	"editedMessage",
+	"groupStatusMessage",
+	"groupStatusMessageV2",
+	"documentWithCaptionMessage",
+] as const
+
 /**
- * Identifies expected WhatsApp server-side ViewOnce media absence/expiry errors
- * (stripped `url`/`directPath`, expired CDN stream, HTTP 404/410) so commands
- * can warn gracefully without polluting Crashlytics error KPIs.
+ * Identifies expected WhatsApp server-side ViewOnce media absence, privacy-block
+ * (`view_once_unavailable_fanout`), or CDN expiry errors so commands can warn gracefully
+ * without polluting Crashlytics error KPIs.
  */
 export function isExpectedUnavailableViewOnceError(error: unknown): boolean {
 	const msg = (
@@ -36,7 +62,13 @@ export function isExpectedUnavailableViewOnceError(error: unknown): boolean {
 	return (
 		msg.includes("media locator missing") ||
 		msg.includes("no valid media url or directpath") ||
+		msg.includes("cannot derive from empty media key") ||
+		msg.includes("viewonce media key is empty") ||
+		msg.includes("view_once_unavailable_fanout") ||
 		msg.includes("media stream could not be downloaded") ||
+		msg.includes("media re-upload failed") ||
+		msg.includes("message is not a media message") ||
+		msg.includes("no message present") ||
 		msg.includes("status code 404") ||
 		msg.includes("status code 410") ||
 		msg.includes("404 not found") ||
@@ -45,7 +77,33 @@ export function isExpectedUnavailableViewOnceError(error: unknown): boolean {
 }
 
 /**
- * Unwraps ephemeral and ViewOnce containers from a WhatsApp message payload.
+ * Checks whether a WhatsApp mediaKey field contains usable non-empty cryptographic bytes.
+ */
+export function hasValidMediaKey(mediaKey: unknown): boolean {
+	if (!mediaKey) return false
+	if (mediaKey instanceof Uint8Array) {
+		return mediaKey.byteLength > 0
+	}
+	if (Array.isArray(mediaKey)) {
+		return mediaKey.length > 0
+	}
+	if (typeof mediaKey === "string") {
+		const cleaned = mediaKey.replace(/^data:;base64,/, "").trim()
+		return cleaned.length > 0
+	}
+	if (typeof mediaKey === "object") {
+		const obj = mediaKey as { type?: unknown; data?: unknown }
+		if (obj.type === "Buffer" && Array.isArray(obj.data)) {
+			return obj.data.length > 0
+		}
+		return Object.keys(mediaKey).length > 0
+	}
+	return false
+}
+
+/**
+ * Unwraps nested ephemeral, deviceSent, associatedChild, groupStatus, and ViewOnce containers
+ * (up to 6 wrapper layers) from a WhatsApp message payload.
  */
 export function unwrapViewOnceContainer(
 	rawMessageObj: proto.IMessage | Record<string, unknown> | null | undefined,
@@ -55,53 +113,130 @@ export function unwrapViewOnceContainer(
 	}
 
 	let current = rawMessageObj as Record<string, unknown>
-	if (
-		(current.ephemeralMessage as { message?: Record<string, unknown> })?.message
-	) {
-		current = (current.ephemeralMessage as { message: Record<string, unknown> })
-			.message
+	let sawViewOnceWrapper = false
+
+	for (let depth = 0; depth < 6; depth++) {
+		if ((current as { viewOnce?: boolean }).viewOnce) {
+			sawViewOnceWrapper = true
+		}
+
+		let next: Record<string, unknown> | undefined
+		for (const wrapperKey of GENERAL_WRAPPER_KEYS) {
+			const wrapper = current[wrapperKey] as
+				| { message?: Record<string, unknown> }
+				| undefined
+			if (wrapper?.message && typeof wrapper.message === "object") {
+				if (VIEW_ONCE_WRAPPER_KEYS.has(wrapperKey)) {
+					sawViewOnceWrapper = true
+				}
+				next = wrapper.message
+				break
+			}
+		}
+
+		if (!next) {
+			break
+		}
+		current = next
 	}
 
-	const viewOnceInner =
-		(current.viewOnceMessage as { message?: Record<string, unknown> })
-			?.message ||
-		(current.viewOnceMessageV2 as { message?: Record<string, unknown> })
-			?.message ||
-		(
-			current.viewOnceMessageV2Extension as {
-				message?: Record<string, unknown>
-			}
-		)?.message
-
-	const innerMessage = viewOnceInner || current
-	const imageMsg = innerMessage.imageMessage as
+	const imageMsg = current.imageMessage as Record<string, unknown> | undefined
+	const regularVideoMsg = current.videoMessage as
 		| Record<string, unknown>
 		| undefined
-	const videoMsg = innerMessage.videoMessage as
-		| Record<string, unknown>
-		| undefined
-	const audioMsg = innerMessage.audioMessage as
+	const ptvVideoMsg = current.ptvMessage as Record<string, unknown> | undefined
+	const videoMsg = regularVideoMsg || ptvVideoMsg
+	const audioMsg = current.audioMessage as Record<string, unknown> | undefined
+	const documentMsg = current.documentMessage as
 		| Record<string, unknown>
 		| undefined
 
 	const hasExplicitViewOnceWrapperOrFlag = Boolean(
-		viewOnceInner ||
+		sawViewOnceWrapper ||
 			imageMsg?.viewOnce ||
 			videoMsg?.viewOnce ||
-			audioMsg?.viewOnce,
+			audioMsg?.viewOnce ||
+			documentMsg?.viewOnce,
 	)
 
 	return {
 		hasExplicitViewOnceWrapperOrFlag,
-		innerMessage,
+		innerMessage: current,
 		imageMsg,
 		videoMsg,
 		audioMsg,
+		documentMsg,
+		isPtvVideo: Boolean(!regularVideoMsg && ptvVideoMsg),
 	}
 }
 
 /**
- * Downloads and re-sends unwrapped ViewOnce media (image, video, or audio).
+ * Selects the richest downloadable ViewOnce payload between the quoted context and cached messageStore.
+ * Newer WhatsApp clients often strip `url`, `directPath`, or `mediaKey` from `contextInfo.quotedMessage`
+ * while the full `WAMessage` may already exist in RAM `messageStore`.
+ */
+export function selectBestViewOnceCandidate(
+	quoted: {
+		key: WAMessage["key"]
+		message: proto.IMessage | null | undefined
+	},
+	stored?: WAMessage | null,
+): { key: WAMessage["key"]; message: proto.IMessage | null | undefined } {
+	if (!stored?.message) {
+		return quoted
+	}
+
+	const scorePayload = (msg: proto.IMessage | null | undefined): number => {
+		const unwrapped = unwrapViewOnceContainer(msg)
+		if (!unwrapped) return 0
+		const target =
+			unwrapped.imageMsg ||
+			unwrapped.videoMsg ||
+			unwrapped.audioMsg ||
+			unwrapped.documentMsg
+		if (!target) return 0
+
+		let score = 1
+		if (unwrapped.hasExplicitViewOnceWrapperOrFlag) score += 2
+		if (target.url) score += 4
+		if (target.directPath) score += 3
+		if (hasValidMediaKey(target.mediaKey)) score += 5
+		return score
+	}
+
+	const quotedScore = scorePayload(quoted.message)
+	const storedScore = scorePayload(stored.message)
+
+	if (storedScore > quotedScore) {
+		return {
+			key: stored.key ?? quoted.key,
+			message: stored.message,
+		}
+	}
+	return quoted
+}
+
+function resolveMediaTargetKind(unwrapped: UnwrappedViewOnceMedia): {
+	kind: "image" | "video" | "audio" | "document"
+	mediaObj: Record<string, unknown>
+} | null {
+	if (unwrapped.imageMsg) {
+		return { kind: "image", mediaObj: unwrapped.imageMsg }
+	}
+	if (unwrapped.videoMsg) {
+		return { kind: "video", mediaObj: unwrapped.videoMsg }
+	}
+	if (unwrapped.audioMsg) {
+		return { kind: "audio", mediaObj: unwrapped.audioMsg }
+	}
+	if (unwrapped.documentMsg) {
+		return { kind: "document", mediaObj: unwrapped.documentMsg }
+	}
+	return null
+}
+
+/**
+ * Downloads and re-sends unwrapped ViewOnce media (image, video, PTV video note, audio, or document).
  * Returns true if media was revealed and forwarded, false if message is not eligible.
  */
 export async function revealViewOnceMedia(
@@ -125,33 +260,61 @@ export async function revealViewOnceMedia(
 		return false
 	}
 
-	const {
-		hasExplicitViewOnceWrapperOrFlag,
-		innerMessage,
-		imageMsg,
-		videoMsg,
-		audioMsg,
-	} = unwrapped
-
-	if (!imageMsg && !videoMsg && !audioMsg) {
+	const resolved = resolveMediaTargetKind(unwrapped)
+	if (!resolved) {
 		return false
 	}
 
-	if (strictViewOnceOnly && !hasExplicitViewOnceWrapperOrFlag) {
+	const sourceIsViewOnceFlag = Boolean(sourceKey.isViewOnce)
+	if (
+		strictViewOnceOnly &&
+		!unwrapped.hasExplicitViewOnceWrapperOrFlag &&
+		!sourceIsViewOnceFlag
+	) {
 		return false
 	}
 
-	const mediaTarget = imageMsg || videoMsg || audioMsg
-	if (!mediaTarget?.url && !mediaTarget?.directPath) {
+	const { kind, mediaObj } = resolved
+	const hasDirectPath =
+		typeof mediaObj.directPath === "string" && mediaObj.directPath.length > 0
+	const hasUrl = typeof mediaObj.url === "string" && mediaObj.url.length > 0
+
+	if (!hasUrl && !hasDirectPath) {
 		throw new Error(
-			"Media locator missing (ViewOnce stream expired or stripped from quoted message).",
+			"Media locator missing (ViewOnce stream expired or stripped via view_once_unavailable_fanout).",
 		)
 	}
 
+	if (!hasValidMediaKey(mediaObj.mediaKey)) {
+		throw new Error(
+			"ViewOnce media key is empty or withheld by WhatsApp server (view_once_unavailable_fanout).",
+		)
+	}
+
+	// Baileys v7 downloadMediaMessage rejects payloads that provide directPath without url,
+	// and assertMediaContent (used during 404/410 reupload) omits ptvMessage. Normalize both cleanly.
+	const preparedMediaObj: Record<string, unknown> = hasUrl
+		? mediaObj
+		: {
+				...mediaObj,
+				url: getUrlFromDirectPath(mediaObj.directPath as string),
+			}
+
+	const messageKeyForDownload =
+		kind === "image"
+			? "imageMessage"
+			: kind === "video"
+				? "videoMessage"
+				: kind === "audio"
+					? "audioMessage"
+					: "documentMessage"
+
 	const fakeWAMsg = {
 		key: sourceKey,
-		message: innerMessage,
-	} as WAMessage
+		message: {
+			[messageKeyForDownload]: preparedMediaObj,
+		},
+	} as unknown as WAMessage
 
 	const buffer = (await withTimeout(
 		downloadMediaMessage(
@@ -178,8 +341,7 @@ export async function revealViewOnceMedia(
 
 	const originalCaption = (
 		quotedCaption ||
-		(imageMsg?.caption as string) ||
-		(videoMsg?.caption as string) ||
+		(mediaObj.caption as string) ||
 		""
 	).trim()
 
@@ -192,13 +354,13 @@ export async function revealViewOnceMedia(
 	const sendOptions = quotedMsg ? { quoted: quotedMsg } : undefined
 	const mentionPayload = mentions?.length ? { mentions } : {}
 
-	if (imageMsg) {
+	if (kind === "image") {
 		await sock.sendMessage(
 			chatJid,
 			{
 				image: buffer,
 				caption: finalCaption,
-				mimetype: (imageMsg.mimetype as string) || "image/jpeg",
+				mimetype: (mediaObj.mimetype as string) || "image/jpeg",
 				...mentionPayload,
 			},
 			sendOptions,
@@ -206,27 +368,38 @@ export async function revealViewOnceMedia(
 		return true
 	}
 
-	if (videoMsg) {
+	if (kind === "video") {
 		await sock.sendMessage(
 			chatJid,
 			{
 				video: buffer,
-				caption: finalCaption,
-				mimetype: (videoMsg.mimetype as string) || "video/mp4",
+				caption: unwrapped.isPtvVideo ? undefined : finalCaption,
+				mimetype: (mediaObj.mimetype as string) || "video/mp4",
+				ptv: unwrapped.isPtvVideo,
 				...mentionPayload,
 			},
 			sendOptions,
 		)
+		if (unwrapped.isPtvVideo && headerPrefix) {
+			await sock.sendMessage(
+				chatJid,
+				{
+					text: finalCaption,
+					...mentionPayload,
+				},
+				sendOptions,
+			)
+		}
 		return true
 	}
 
-	if (audioMsg) {
+	if (kind === "audio") {
 		await sock.sendMessage(
 			chatJid,
 			{
 				audio: buffer,
-				mimetype: (audioMsg.mimetype as string) || "audio/ogg",
-				ptt: Boolean(audioMsg.ptt),
+				mimetype: (mediaObj.mimetype as string) || "audio/ogg",
+				ptt: Boolean(mediaObj.ptt),
 			},
 			sendOptions,
 		)
@@ -242,5 +415,16 @@ export async function revealViewOnceMedia(
 		return true
 	}
 
-	return false
+	await sock.sendMessage(
+		chatJid,
+		{
+			document: buffer,
+			fileName: (mediaObj.fileName as string) || "viewonce-file",
+			mimetype: (mediaObj.mimetype as string) || "application/octet-stream",
+			caption: finalCaption,
+			...mentionPayload,
+		},
+		sendOptions,
+	)
+	return true
 }

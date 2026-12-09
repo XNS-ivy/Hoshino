@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, utils, socket, call, privacy, presence, status]
 aliases: [SocketAutomations, socketAutomations.ts, handleIncomingCalls, withCommandPresence, publishWhatsAppStory]
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # 🤖 Socket, Call, Privacy, Presence & Status Automations (`socketAutomations.ts`)
@@ -15,7 +15,7 @@ updated: 2026-12-02
 
 ## 🔗 Dependencies
 - **Internal**: [[Hoshino-Backend/repositories/agent.repository|agentRepository]], [[Hoshino-Backend/repositories/command.repository|commandRepository]], [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/services/analytics|analytics]], [[Hoshino-Backend/utils/logger|logger]]
-- **External**: `baileys` (`WACallEvent`, `WAMessage`, `WAPrivacy*`, `WASocket`, `jidNormalizedUser`), `node-cache`
+- **External**: `baileys` (`WACallEvent`, `WAMessage`, `WAPrivacy*`, `WASocket`, `isGroupStatusMessage`, `jidNormalizedUser`), `node-cache`
 - **Consumers**: [[Hoshino-Backend/modules/baileys/socket|SocketManager]], [[Hoshino-Backend/modules/baileys/handlers/message.handler|message.handler.ts]], [[Hoshino-Backend/services/commandLoader|commandLoader.ts]], [[Hoshino-Backend/routes/agents|agents.ts]], [[Hoshino-Backend/commands/owner/blacklist|blacklist.ts]], [[Hoshino-Backend/commands/owner/whitelist|whitelist.ts]], [[Hoshino-Backend/commands/owner/privacy|privacy.ts]], [[Hoshino-Backend/commands/owner/story|story.ts]]
 
 ---
@@ -32,7 +32,7 @@ Reads cached `agentRepository.findAgentByIdCached(agentId)`; when `typingIndicat
 Sends `sock.readMessages([msg.key])` for incoming non-self non-status messages when `agent.autoRead` is `true`.
 
 ### `handleIncomingStatusBroadcast(msg, ctx): Promise<boolean>`
-Processes incoming `status@broadcast` Stories when `autoReadStatus` or `autoReactStatusEmoji` is enabled, marking Stories viewed and reacting via `{ react: { key, text }, { statusJidList: [participant, mappedPn] } }` while keeping `public.messages` & `public.chats` clean.
+Processes incoming `status@broadcast` Stories and `isGroupStatus` / `groupStatusMessageV2` group status posts (`baileys@7.2.0`): optionally marks viewed when `autoReadStatus` is enabled, reacts on `status@broadcast` via `{ react: { key, text }, { statusJidList: [participant, mappedPn] } }`, and returns `true` so Stories never hit `public.messages` or trigger commands.
 
 ### `handleIncomingCalls(calls: WACallEvent[], ctx): Promise<void>`
 When `antiCallEnabled` is `true`, rejects `"offer"` calls (deduplicated per call ID, skipping Bot Owners), sends a 5-minute cooldown-gated warning notice, and if `antiCallAutoBlacklist` is `true`, blacklists & WA-blocks callers upon 2+ call attempts within 10 minutes.

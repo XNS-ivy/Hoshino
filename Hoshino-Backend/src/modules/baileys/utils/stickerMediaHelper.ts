@@ -89,12 +89,18 @@ function extractStickerFromProto(
 	if (normalized.stickerMessage) {
 		return normalized.stickerMessage
 	}
+	if (normalized.audioStickerMessage?.message?.stickerMessage) {
+		return normalized.audioStickerMessage.message.stickerMessage
+	}
 	const nestedQuoted =
 		normalized.extendedTextMessage?.contextInfo?.quotedMessage
 	if (nestedQuoted) {
 		const unwrapped = normalizeMessageContent(nestedQuoted) || nestedQuoted
 		if (unwrapped.stickerMessage) {
 			return unwrapped.stickerMessage
+		}
+		if (unwrapped.audioStickerMessage?.message?.stickerMessage) {
+			return unwrapped.audioStickerMessage.message.stickerMessage
 		}
 	}
 	const bytes = proto.Message.encode(rawProto).finish()

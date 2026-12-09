@@ -25,6 +25,7 @@ import {
 	type WAMessageUpdate,
 	type WASocket,
 } from "baileys"
+import { handleGroupModeration } from "./groupModeration"
 
 type NormalizedEventRsvp = "GOING" | "NOT_GOING" | "MAYBE"
 
@@ -169,13 +170,95 @@ export async function cacheAndPersistInteractiveMessage(
 }
 
 export interface ResolveStoredMessageOptions {
+	expectedFromMe?: boolean
 	requireFromMe?: boolean
 	ownJids?: ReadonlyArray<string | null | undefined>
 }
 
+const handledPollVoteKeys = new Set<string>()
+const MAX_TRACKED_POLL_VOTES = 500
+
+function makePollVoteDedupeKey(
+	agentId: string,
+	chatJid: string,
+	voteMsgId: string,
+): string {
+	return `${agentId}:${chatJid}:${voteMsgId}`
+}
+
+function markHandledPollVote(
+	agentId: string,
+	chatJid: string,
+	voteMsgId: string | null | undefined,
+): void {
+	if (!voteMsgId) return
+	if (handledPollVoteKeys.size >= MAX_TRACKED_POLL_VOTES) {
+		const oldest = handledPollVoteKeys.values().next().value
+		if (oldest) handledPollVoteKeys.delete(oldest)
+	}
+	handledPollVoteKeys.add(makePollVoteDedupeKey(agentId, chatJid, voteMsgId))
+}
+
+function consumeHandledPollVote(
+	agentId: string,
+	chatJid: string,
+	voteMsgId: string | null | undefined,
+): boolean {
+	if (!voteMsgId) return false
+	const key = makePollVoteDedupeKey(agentId, chatJid, voteMsgId)
+	if (!handledPollVoteKeys.has(key)) return false
+	handledPollVoteKeys.delete(key)
+	return true
+}
+
+/**
+ * Stores a WAMessage in memory under both the legacy `${jid}:${id}` key and a strict
+ * `fromMe`-scoped suffix (`:me` / `:them`) as recommended by Baileys v7.2.0+.
+ */
+export function storeCachedMessage(
+	store: Map<string, WAMessage>,
+	jid: string,
+	msg: WAMessage | null | undefined,
+): void {
+	const msgId = msg?.key?.id
+	if (!msg || !msgId || !jid) return
+	store.set(`${jid}:${msgId}`, msg)
+	if (typeof msg.key.fromMe === "boolean") {
+		store.set(`${jid}:${msgId}:${msg.key.fromMe ? "me" : "them"}`, msg)
+	}
+}
+
+/**
+ * Resolves a cached WAMessage from `messageStore`, enforcing exact `fromMe` scoping when requested
+ * while falling back cleanly to legacy `${jid}:${id}` entries.
+ */
+export function getCachedMessage(
+	store: Map<string, WAMessage>,
+	jid: string,
+	msgId: string,
+	expectedFromMe?: boolean,
+): WAMessage | undefined {
+	if (typeof expectedFromMe === "boolean") {
+		const scoped = store.get(
+			`${jid}:${msgId}:${expectedFromMe ? "me" : "them"}`,
+		)
+		if (scoped) return scoped
+		const legacy = store.get(`${jid}:${msgId}`)
+		if (legacy && Boolean(legacy.key?.fromMe) === expectedFromMe) {
+			return legacy
+		}
+		return undefined
+	}
+	return (
+		store.get(`${jid}:${msgId}`) ||
+		store.get(`${jid}:${msgId}:me`) ||
+		store.get(`${jid}:${msgId}:them`)
+	)
+}
+
 /**
  * Resolves a stored proto.IMessage from memory store first, falling back to PostgreSQL interactive_messages.
- * When `requireFromMe` is true (e.g. Baileys retry-receipt handling), incoming third-party messages are filtered out.
+ * Enforces strict `fromMe` / ownership boundaries per Baileys v7.2.0 `getMessage` semantics.
  */
 export async function resolveStoredProtoMessage(
 	agentId: string,
@@ -185,10 +268,18 @@ export async function resolveStoredProtoMessage(
 	options?: ResolveStoredMessageOptions,
 ): Promise<proto.IMessage | undefined> {
 	if (!jid || !msgId) return undefined
-	const cacheKey = `${jid}:${msgId}`
-	const cached = messageStore.get(cacheKey) as
-		| (WAMessage & Partial<proto.IMessage>)
-		| undefined
+	const effectiveExpectedFromMe =
+		typeof options?.expectedFromMe === "boolean"
+			? options.expectedFromMe
+			: options?.requireFromMe
+				? true
+				: undefined
+	const cached = getCachedMessage(
+		messageStore,
+		jid,
+		msgId,
+		effectiveExpectedFromMe,
+	) as (WAMessage & Partial<proto.IMessage>) | undefined
 	if (cached) {
 		if (options?.requireFromMe && cached.key?.fromMe !== true) {
 			return undefined
@@ -202,28 +293,36 @@ export async function resolveStoredProtoMessage(
 		msgId,
 	)
 	if (dbRecord) {
-		if (options?.requireFromMe) {
-			const normalizedCreator = dbRecord.creatorJid
-				? jidNormalizedUser(dbRecord.creatorJid)
-				: ""
-			const allowedOwners = new Set(
-				(options.ownJids ?? [])
-					.filter((v): v is string => Boolean(v))
-					.map((v) => jidNormalizedUser(v)),
-			)
-			if (
-				allowedOwners.size > 0 &&
-				(!normalizedCreator || !allowedOwners.has(normalizedCreator))
-			) {
-				return undefined
-			}
+		const normalizedCreator = dbRecord.creatorJid
+			? jidNormalizedUser(dbRecord.creatorJid)
+			: ""
+		const allowedOwners = new Set(
+			(options?.ownJids ?? [])
+				.filter((v): v is string => Boolean(v))
+				.map((v) => jidNormalizedUser(v)),
+		)
+		const isOwned =
+			allowedOwners.size > 0
+				? Boolean(normalizedCreator) && allowedOwners.has(normalizedCreator)
+				: true
+
+		if (options?.requireFromMe && allowedOwners.size > 0 && !isOwned) {
+			return undefined
+		}
+		if (
+			options?.expectedFromMe === false &&
+			allowedOwners.size > 0 &&
+			normalizedCreator &&
+			isOwned
+		) {
+			return undefined
 		}
 
 		const synthetic: WAMessage = {
 			key: {
 				remoteJid: jid,
 				id: msgId,
-				fromMe: true,
+				fromMe: options?.expectedFromMe ?? isOwned,
 			},
 			message: dbRecord.messageJson,
 			pollUpdates:
@@ -235,7 +334,7 @@ export async function resolveStoredProtoMessage(
 					? (dbRecord.updatesJson as proto.IEventResponse[])
 					: undefined,
 		}
-		messageStore.set(cacheKey, synthetic)
+		storeCachedMessage(messageStore, jid, synthetic)
 		return dbRecord.messageJson
 	}
 
@@ -395,9 +494,9 @@ export async function handleIncomingPollVote(
 		creationKey.id,
 		pollUpdate,
 	)
+	markHandledPollVote(agentId, chatJid, msg.key.id)
 
-	const cacheKey = `${chatJid}:${creationKey.id}`
-	const cachedMsg = messageStore.get(cacheKey)
+	const cachedMsg = getCachedMessage(messageStore, chatJid, creationKey.id)
 	if (cachedMsg) {
 		updateMessageWithPollUpdate(cachedMsg, pollUpdate)
 	}
@@ -441,13 +540,35 @@ export async function handleMessagesUpdateEvents(
 
 		if (update.pollUpdates?.length) {
 			for (const voteUpdate of update.pollUpdates) {
-				await interactiveRepository.upsertPollVote(
-					agentId,
-					chatJid,
-					msgId,
-					voteUpdate,
-				)
-				const cached = messageStore.get(`${chatJid}:${msgId}`)
+				const voteMsgId = voteUpdate.pollUpdateMessageKey?.id
+				if (!consumeHandledPollVote(agentId, chatJid, voteMsgId)) {
+					const updatedRecord = await interactiveRepository.upsertPollVote(
+						agentId,
+						chatJid,
+						msgId,
+						voteUpdate,
+					)
+					const voteKey = voteUpdate.pollUpdateMessageKey
+					const voterJid = voteKey
+						? commandRepository.normalizeJid(
+								voteKey.participant || voteKey.remoteJid || "",
+							)
+						: null
+					analytics.track({
+						eventName: "poll_vote_received",
+						category: "whatsapp",
+						platform: "whatsapp",
+						agentId,
+						userId: voterJid,
+						chatJid,
+						params: {
+							pollMessageId: msgId,
+							selectedCount: voteUpdate.vote?.selectedOptions?.length || 0,
+							pollTitle: updatedRecord?.title || undefined,
+						},
+					})
+				}
+				const cached = getCachedMessage(messageStore, chatJid, msgId)
 				if (cached) {
 					updateMessageWithPollUpdate(cached, voteUpdate)
 				}
@@ -462,7 +583,7 @@ export async function handleMessagesUpdateEvents(
 					msgId,
 					rsvp,
 				)
-				const cached = messageStore.get(`${chatJid}:${msgId}`)
+				const cached = getCachedMessage(messageStore, chatJid, msgId)
 				if (cached) {
 					updateMessageWithEventResponse(cached, rsvp)
 				}
@@ -515,7 +636,7 @@ export async function handleMessagesUpdateEvents(
 		// Sync edited text/caption payloads in memory store, PostgreSQL & WebSocket
 		const editedInner = update.message?.editedMessage?.message
 		if (editedInner) {
-			const cached = messageStore.get(`${chatJid}:${msgId}`)
+			const cached = getCachedMessage(messageStore, chatJid, msgId)
 			if (cached) {
 				cached.message = editedInner
 			}
@@ -542,6 +663,40 @@ export async function handleMessagesUpdateEvents(
 					agentId,
 					payload: updatedRecord,
 				})
+			}
+
+			// Enforce group Anti-Link / Anti-Toxic rules on edited group messages too
+			if (chatJid.endsWith("@g.us") && !key.fromMe) {
+				try {
+					const groupSettings = await commandRepository.getGroupSettings(
+						agentId,
+						chatJid,
+					)
+					if (
+						groupSettings.botEnabled &&
+						(groupSettings.antiLinkEnabled || groupSettings.antiToxicEnabled)
+					) {
+						const senderJid = commandRepository.normalizeJid(
+							key.participant || chatJid,
+						)
+						await handleGroupModeration({
+							agentId,
+							sock: ctx.sock,
+							rawMsg: { key, message: editedInner },
+							jid: chatJid,
+							senderJid,
+							groupSettings: {
+								...groupSettings,
+								antiViewOnceEnabled: false,
+							},
+						})
+					}
+				} catch (err) {
+					logger.warn(
+						"/modules/baileys/utils/interactiveMessages.ts",
+						`[${agentId}] Failed enforcing group moderation on edited message ${msgId}: ${err}`,
+					)
+				}
 			}
 		}
 	}
@@ -866,7 +1021,7 @@ export async function executePinMessageAction(
 		return
 	}
 
-	const cached = messageStore.get(`${ctx.jid}:${quoted.key.id}`)
+	const cached = getCachedMessage(messageStore, ctx.jid, quoted.key.id)
 	const sourceKey = cached?.key || quoted.key
 	const targetKey: WAMessageKey = {
 		remoteJid: ctx.jid,
