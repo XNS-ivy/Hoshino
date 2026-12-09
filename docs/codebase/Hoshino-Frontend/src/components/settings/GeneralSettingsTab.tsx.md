@@ -8,7 +8,7 @@ updated: 2026-12-09
 **Source**: [GeneralSettingsTab.tsx](../../../../../../Hoshino-Frontend/src/components/settings/GeneralSettingsTab.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 596
+- **Lines**: 730
 - **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |

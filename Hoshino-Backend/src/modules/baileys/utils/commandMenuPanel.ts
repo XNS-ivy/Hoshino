@@ -4,7 +4,13 @@ import { messageRepository } from "@repositories/message.repository"
 import { analytics } from "@services/analytics"
 import { wsManager } from "@services/wsManager"
 import { logger } from "@utils/logger"
-import type { AnyMessageContent, WAMessage, WAMessageKey } from "baileys"
+import type {
+	AnyMessageContent,
+	WAMessage,
+	WAMessageKey,
+	WASocket,
+} from "baileys"
+import { WAMessageStatus } from "baileys"
 import NodeCache from "node-cache"
 
 export type PanelUpdateMode = "hybrid" | "new"
@@ -47,11 +53,33 @@ export interface TrackedPanelEntry {
 export interface PanelTrackerStore {
 	get: (key: string) => TrackedPanelEntry | undefined
 	set: (key: string, entry: TrackedPanelEntry) => void
+	delete?: (key: string) => void
+}
+
+export interface PendingInteractiveAckEntry {
+	agentId: string
+	chatJid: string
+	senderJid: string
+	flowKey: string
+	commandName: string
+	cacheKey: string
+	trackPanel: boolean
+	cleanupPreviousOnReplace: boolean
+	legacyContent: string | AnyMessageContent
+	quotedMsg: WAMessage
+	createdAt: number
+}
+
+export interface PendingAckStore {
+	get: (key: string) => PendingInteractiveAckEntry | undefined
+	set: (key: string, entry: PendingInteractiveAckEntry) => void
+	take: (key: string) => PendingInteractiveAckEntry | undefined
 }
 
 export interface CommandMenuDeps {
 	getConfig?: (agentId: string) => Promise<AgentInteractionConfig>
 	panelStore?: PanelTrackerStore
+	pendingAckStore?: PendingAckStore
 	patchMessage?: (
 		agentId: string,
 		messageId: string,
@@ -86,11 +114,43 @@ const panelMemoryCache = new NodeCache({
 	useClones: false,
 })
 
+const pendingInteractiveAckCache = new NodeCache({
+	stdTTL: 15,
+	checkperiod: 5,
+	maxKeys: 1000,
+	useClones: false,
+})
+
 const defaultPanelStore: PanelTrackerStore = {
 	get: (key) => panelMemoryCache.get<TrackedPanelEntry>(key),
 	set: (key, entry) => {
 		panelMemoryCache.set(key, entry)
 	},
+	delete: (key) => {
+		panelMemoryCache.del(key)
+	},
+}
+
+const defaultPendingAckStore: PendingAckStore = {
+	get: (key) => pendingInteractiveAckCache.get<PendingInteractiveAckEntry>(key),
+	set: (key, entry) => {
+		pendingInteractiveAckCache.set(key, entry)
+	},
+	take: (key) => {
+		const entry =
+			pendingInteractiveAckCache.get<PendingInteractiveAckEntry>(key)
+		if (entry) {
+			pendingInteractiveAckCache.del(key)
+		}
+		return entry
+	},
+}
+
+/**
+ * Builds the cache key tracking a recently sent interactive panel awaiting WhatsApp server ACK.
+ */
+export function buildPendingAckKey(agentId: string, messageId: string): string {
+	return `${agentId}:${messageId}`
 }
 
 /**
@@ -289,6 +349,7 @@ export async function sendCommandMenu(
 ): Promise<CommandMenuResult> {
 	const getConfig = deps.getConfig ?? resolveAgentInteractionConfig
 	const store = deps.panelStore ?? defaultPanelStore
+	const ackStore = deps.pendingAckStore ?? defaultPendingAckStore
 	const nowFn = deps.now ?? Date.now
 	const trackFn = deps.trackAnalytics ?? analytics.track.bind(analytics)
 
@@ -424,9 +485,104 @@ export async function sendCommandMenu(
 		}
 	}
 
+	if (isInteractiveSent && sent?.key?.id) {
+		ackStore.set(buildPendingAckKey(ctx.agentId, sent.key.id), {
+			agentId: ctx.agentId,
+			chatJid: ctx.jid,
+			senderJid: ctx.senderJid,
+			flowKey: spec.flowKey,
+			commandName: ctx.commandName,
+			cacheKey,
+			trackPanel,
+			cleanupPreviousOnReplace: cleanupPrevious,
+			legacyContent: spec.legacyContent,
+			quotedMsg: ctx.rawMsg,
+			createdAt: nowFn(),
+		})
+	}
+
 	return {
 		sent,
 		deliveryMode,
 		action: replaced ? "replaced" : "sent",
 	}
+}
+
+/**
+ * Handles asynchronous WhatsApp server NACKs (`WAMessageStatus.ERROR`, e.g. 479 `smax-invalid`) arriving via
+ * `messages.update` for recently dispatched interactive panels by automatically delivering `legacyContent`.
+ */
+export async function handleInteractiveSendNackFallback(
+	params: {
+		agentId: string
+		sock: WASocket
+		key: WAMessageKey
+		status?: number | null
+		stubParameters?: unknown[]
+	},
+	deps: CommandMenuDeps = {},
+): Promise<boolean> {
+	const { agentId, sock, key, status, stubParameters } = params
+	const msgId = key.id
+	if (status !== WAMessageStatus.ERROR || !msgId) return false
+
+	const ackStore = deps.pendingAckStore ?? defaultPendingAckStore
+	const store = deps.panelStore ?? defaultPanelStore
+	const nowFn = deps.now ?? Date.now
+	const trackFn = deps.trackAnalytics ?? analytics.track.bind(analytics)
+
+	const entry = ackStore.take(buildPendingAckKey(agentId, msgId))
+	if (!entry) return false
+
+	const errorCode =
+		Array.isArray(stubParameters) && stubParameters[0] !== undefined
+			? String(stubParameters[0])
+			: "unknown"
+
+	const currentTracked = store.get(entry.cacheKey)
+	if (currentTracked?.key?.id === msgId) {
+		store.delete?.(entry.cacheKey)
+	}
+
+	logger.warn(
+		"/modules/baileys/utils/commandMenuPanel.ts",
+		`[${agentId}] Async server NACK (${errorCode}) rejected interactive panel ${msgId} in flow "${entry.flowKey}"; sending legacy fallback`,
+	)
+
+	trackFn({
+		eventName: "interactive_menu_fallback",
+		category: "whatsapp",
+		platform: "whatsapp",
+		agentId,
+		userId: entry.senderJid,
+		chatJid: entry.chatJid,
+		params: {
+			flowKey: entry.flowKey,
+			commandName: entry.commandName,
+			reason: `async_nack_${errorCode}`,
+			rejectedMsgId: msgId,
+		},
+	})
+
+	const fallbackPayload: AnyMessageContent =
+		typeof entry.legacyContent === "string"
+			? { text: entry.legacyContent }
+			: entry.legacyContent
+
+	const fallbackSent = await sock.sendMessage(entry.chatJid, fallbackPayload, {
+		quoted: entry.quotedMsg,
+	})
+
+	if (entry.trackPanel && fallbackSent?.key?.id) {
+		store.set(entry.cacheKey, {
+			key: fallbackSent.key,
+			isInteractive: false,
+			isPlainText: extractPlainTextFromContent(entry.legacyContent) !== null,
+			createdAt: nowFn(),
+			cacheKey: entry.cacheKey,
+			cleanupPreviousOnReplace: entry.cleanupPreviousOnReplace,
+		})
+	}
+
+	return true
 }

@@ -22,10 +22,12 @@ import {
 	updateMessageWithPollUpdate,
 	type WAMessage,
 	type WAMessageKey,
+	WAMessageStatus,
 	WAMessageStubType,
 	type WAMessageUpdate,
 	type WASocket,
 } from "baileys"
+import { handleInteractiveSendNackFallback } from "./commandMenuPanel"
 import { handleGroupModeration } from "./groupModeration"
 
 type NormalizedEventRsvp = "GOING" | "NOT_GOING" | "MAYBE"
@@ -550,6 +552,47 @@ export async function handleMessagesUpdateEvents(
 		const chatJid = key.remoteJid
 		const msgId = key.id
 		if (!chatJid || !msgId) continue
+
+		// Sync asynchronous delivery failures (e.g. NACK 479 smax-invalid) and auto-fallback rejected interactive panels
+		if (update.status === WAMessageStatus.ERROR) {
+			const stubParams = Array.isArray(update.messageStubParameters)
+				? update.messageStubParameters
+				: []
+			const errorCode = stubParams[0] ? String(stubParams[0]) : undefined
+			const failedRecord = await messageRepository.patchMessageContent(
+				agentId,
+				msgId,
+				(current) => ({
+					status: "failed",
+					content: {
+						...current.content,
+						...(errorCode ? { errorCode } : {}),
+					},
+				}),
+			)
+			if (failedRecord) {
+				wsManager.broadcast({
+					type: "message_update",
+					agentId,
+					payload: failedRecord,
+				})
+			}
+
+			try {
+				await handleInteractiveSendNackFallback({
+					agentId,
+					sock: ctx.sock,
+					key,
+					status: update.status,
+					stubParameters: stubParams,
+				})
+			} catch (err) {
+				logger.warn(
+					"/modules/baileys/utils/interactiveMessages.ts",
+					`[${agentId}] Async interactive NACK fallback failed for ${msgId}: ${err}`,
+				)
+			}
+		}
 
 		if (update.pollUpdates?.length) {
 			for (const voteUpdate of update.pollUpdates) {

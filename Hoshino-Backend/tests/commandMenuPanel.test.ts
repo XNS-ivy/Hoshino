@@ -1,14 +1,19 @@
 import { describe, expect, test } from "bun:test"
 import type { CommandContext } from "@customTypes/command"
 import type { AnyMessageContent, WAMessage, WASocket } from "baileys"
+import { WAMessageStatus } from "baileys"
 import { parseButtonModeAction } from "../src/commands/owner/buttonmode"
+import { buildHelpMenuQuickButtons } from "../src/commands/utility/help"
 import {
 	buildPanelCacheKey,
 	type CommandMenuDeps,
 	canEditPanelInPlace,
 	extractPlainTextFromContent,
+	handleInteractiveSendNackFallback,
 	normalizePanelUpdateMode,
 	type PanelTrackerStore,
+	type PendingAckStore,
+	type PendingInteractiveAckEntry,
 	sendCommandMenu,
 	type TrackedPanelEntry,
 	truncateButtonLabel,
@@ -21,6 +26,26 @@ function createMemoryPanelStore(): PanelTrackerStore {
 		get: (key) => map.get(key),
 		set: (key, entry) => {
 			map.set(key, entry)
+		},
+		delete: (key) => {
+			map.delete(key)
+		},
+	}
+}
+
+function createMemoryPendingAckStore(): PendingAckStore {
+	const map = new Map<string, PendingInteractiveAckEntry>()
+	return {
+		get: (key) => map.get(key),
+		set: (key, entry) => {
+			map.set(key, entry)
+		},
+		take: (key) => {
+			const entry = map.get(key)
+			if (entry) {
+				map.delete(key)
+			}
+			return entry
 		},
 	}
 }
@@ -485,5 +510,128 @@ describe("CommandMenuPanel & ButtonMode Engine", () => {
 		expect(second.deliveryMode).toBe("legacy_setting")
 		expect(second.action).toBe("sent")
 		expect(second.sent?.key.id).toBe("BOT_2")
+	})
+
+	test("buildHelpMenuQuickButtons caps nativeFlow quick_reply buttons <= 10 and keeps full/owner actions", () => {
+		const nonOwnerBtns = buildHelpMenuQuickButtons({
+			sortedCategories: [
+				"bluearchive",
+				"downloaders",
+				"waifuimages",
+				"utility",
+				"group",
+			],
+			prefix: ".",
+			isOwnerOrMaster: false,
+		})
+		expect(nonOwnerBtns.length).toBe(6)
+		expect(nonOwnerBtns.some((b) => b.id === ".help all")).toBe(true)
+		expect(nonOwnerBtns.some((b) => b.id === ".buttonmode")).toBe(false)
+
+		const overflowOwnerBtns = buildHelpMenuQuickButtons({
+			sortedCategories: [
+				"c1",
+				"c2",
+				"c3",
+				"c4",
+				"c5",
+				"c6",
+				"c7",
+				"c8",
+				"c9",
+				"c10",
+			],
+			prefix: "!",
+			isOwnerOrMaster: true,
+		})
+		expect(overflowOwnerBtns.length).toBe(10)
+		expect(overflowOwnerBtns.some((b) => b.id === "!help all")).toBe(true)
+		expect(overflowOwnerBtns.some((b) => b.id === "!buttonmode")).toBe(true)
+	})
+
+	test("async NACK (WAMessageStatus.ERROR 479) sends legacy fallback once, emits analytics, and replaces cached panel", async () => {
+		const panelStore = createMemoryPanelStore()
+		const pendingAckStore = createMemoryPendingAckStore()
+		const fallbackEvents: Array<Record<string, unknown>> = []
+		const { ctx, calls } = createMockCtx()
+
+		const deps: CommandMenuDeps = {
+			getConfig: async () => ({
+				interactiveButtonsEnabled: true,
+				panelUpdateMode: "hybrid",
+			}),
+			panelStore,
+			pendingAckStore,
+			trackAnalytics: (e) => {
+				fallbackEvents.push({
+					eventName: e.eventName,
+					...(e.params ?? {}),
+				})
+			},
+		}
+
+		const dispatched = await sendCommandMenu(
+			ctx,
+			{
+				flowKey: "help",
+				interactivePayload: {
+					interactive: {
+						body: "Menu",
+						nativeFlow: {
+							buttons: [{ type: "quick_reply", id: ".help all", text: "All" }],
+						},
+					},
+				},
+				legacyContent: "Classic Legacy Help Fallback",
+			},
+			deps,
+		)
+
+		expect(dispatched.deliveryMode).toBe("interactive")
+		const rejectedId = dispatched.sent?.key.id ?? ""
+		expect(rejectedId).toBe("BOT_1")
+
+		const handled = await handleInteractiveSendNackFallback(
+			{
+				agentId: ctx.agentId,
+				sock: ctx.sock,
+				key: { remoteJid: ctx.jid, fromMe: true, id: rejectedId },
+				status: WAMessageStatus.ERROR,
+				stubParameters: ["479"],
+			},
+			deps,
+		)
+
+		expect(handled).toBe(true)
+		expect(calls.length).toBe(2)
+		expect(calls[1]?.kind).toBe("sock_send")
+		expect(calls[1]?.payload).toEqual({ text: "Classic Legacy Help Fallback" })
+		expect(fallbackEvents.length).toBe(1)
+		expect(fallbackEvents[0]?.reason).toBe("async_nack_479")
+
+		const cacheKey = buildPanelCacheKey({
+			agentId: ctx.agentId,
+			chatJid: ctx.jid,
+			flowKey: "help",
+			scope: "user",
+			senderJid: ctx.senderJid,
+		})
+		const trackedAfter = panelStore.get(cacheKey)
+		expect(trackedAfter?.isInteractive).toBe(false)
+		expect(trackedAfter?.isPlainText).toBe(true)
+		expect(trackedAfter?.key.id).toBe("SOCK_1")
+
+		// Second duplicate NACK for same msgId is ignored safely
+		const duplicateHandled = await handleInteractiveSendNackFallback(
+			{
+				agentId: ctx.agentId,
+				sock: ctx.sock,
+				key: { remoteJid: ctx.jid, fromMe: true, id: rejectedId },
+				status: WAMessageStatus.ERROR,
+				stubParameters: ["479"],
+			},
+			deps,
+		)
+		expect(duplicateHandled).toBe(false)
 	})
 })

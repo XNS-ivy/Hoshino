@@ -43,8 +43,12 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 	const [settings, setSettings] = useState<AgentGeneralSettings>(
 		DEFAULT_GENERAL_SETTINGS,
 	)
+	const [savedSettings, setSavedSettings] = useState<AgentGeneralSettings>(
+		DEFAULT_GENERAL_SETTINGS,
+	)
 	const [loading, setLoading] = useState(true)
 	const [saving, setSaving] = useState(false)
+	const [savingSwitchKey, setSavingSwitchKey] = useState<string | null>(null)
 
 	useEffect(() => {
 		let cancelled = false
@@ -52,10 +56,12 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 			.then((res) => res.json())
 			.then((json) => {
 				if (!cancelled && json.success && json.data) {
-					setSettings({
+					const merged = {
 						...DEFAULT_GENERAL_SETTINGS,
 						...json.data,
-					})
+					}
+					setSettings(merged)
+					setSavedSettings(merged)
 				}
 			})
 			.catch((err) => {
@@ -71,6 +77,57 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 		}
 	}, [agentId, onShowToast])
 
+	const persistSwitchPatch = async (
+		patch: Partial<AgentGeneralSettings>,
+		switchKey: string,
+		successMessage: string,
+	) => {
+		if (savingSwitchKey === switchKey) return
+		const previousSnapshot = { ...settings }
+		setSettings((prev) => ({ ...prev, ...patch }))
+		setSavingSwitchKey(switchKey)
+
+		try {
+			const res = await fetch(
+				`${API_BASE_URL}/api/agents/${agentId}/settings`,
+				{
+					method: "PATCH",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify(patch),
+				},
+			)
+			const json = await res.json()
+			if (json.success) {
+				setSavedSettings((prev) => ({ ...prev, ...patch }))
+				onShowToast("success", successMessage)
+			} else {
+				setSettings((prev) => ({
+					...prev,
+					...Object.fromEntries(
+						Object.keys(patch).map((k) => [
+							k,
+							previousSnapshot[k as keyof AgentGeneralSettings],
+						]),
+					),
+				}))
+				onShowToast("error", json.message || "Failed to save setting")
+			}
+		} catch (err) {
+			setSettings((prev) => ({
+				...prev,
+				...Object.fromEntries(
+					Object.keys(patch).map((k) => [
+						k,
+						previousSnapshot[k as keyof AgentGeneralSettings],
+					]),
+				),
+			}))
+			onShowToast("error", `Error saving setting: ${err}`)
+		} finally {
+			setSavingSwitchKey(null)
+		}
+	}
+
 	const handleSave = async () => {
 		setSaving(true)
 		try {
@@ -84,6 +141,7 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 			)
 			const json = await res.json()
 			if (json.success) {
+				setSavedSettings({ ...settings })
 				onShowToast("success", "General settings saved successfully")
 			} else {
 				onShowToast("error", json.message || "Failed to save settings")
@@ -94,6 +152,20 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 			setSaving(false)
 		}
 	}
+
+	const hasUnsavedFieldChanges =
+		settings.prefix !== savedSettings.prefix ||
+		(settings.welcomeMessage ?? "") !== (savedSettings.welcomeMessage ?? "") ||
+		(settings.goodbyeMessage ?? "") !== (savedSettings.goodbyeMessage ?? "") ||
+		(settings.autoReactStatusEmoji ?? null) !==
+			(savedSettings.autoReactStatusEmoji ?? null) ||
+		(settings.cooldownQuota ?? 3) !== (savedSettings.cooldownQuota ?? 3) ||
+		(settings.cooldownWindowMinutes ?? 5) !==
+			(savedSettings.cooldownWindowMinutes ?? 5) ||
+		(settings.cooldownWarningThreshold ?? 5) !==
+			(savedSettings.cooldownWarningThreshold ?? 5) ||
+		(settings.cooldownBlacklistThreshold ?? 5) !==
+			(savedSettings.cooldownBlacklistThreshold ?? 5)
 
 	if (loading) {
 		return (
@@ -222,85 +294,127 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 
 			{/* Behavior Toggles */}
 			<div className="settings-section-card">
-				<h4
+				<div
 					style={{
-						fontSize: "15px",
-						fontWeight: 700,
 						display: "flex",
 						alignItems: "center",
-						gap: "8px",
-						color: "var(--color-text-main)",
+						justifyContent: "space-between",
+						gap: "12px",
+						flexWrap: "wrap",
 					}}
 				>
-					<CheckCircle2 size={17} color="var(--color-primary-pink)" /> Behavior
-					Preferences
-				</h4>
+					<h4
+						style={{
+							fontSize: "15px",
+							fontWeight: 700,
+							display: "flex",
+							alignItems: "center",
+							gap: "8px",
+							color: "var(--color-text-main)",
+						}}
+					>
+						<CheckCircle2 size={17} color="var(--color-primary-pink)" /> Behavior
+						Preferences
+					</h4>
+					<span className="settings-badge settings-badge--lavender">
+						Switches auto-save
+					</span>
+				</div>
 
 				{[
 					{
+						key: "typingIndicator",
 						label: "Typing Indicator",
 						desc: 'Displays active "typing..." presence while processing commands or AI.',
 						checked: settings.typingIndicator,
-						onToggle: () =>
-							setSettings((prev) => ({
-								...prev,
-								typingIndicator: !prev.typingIndicator,
-							})),
+						onToggle: () => {
+							const next = !settings.typingIndicator
+							void persistSwitchPatch(
+								{ typingIndicator: next },
+								"typingIndicator",
+								`Typing Indicator ${next ? "enabled" : "disabled"}`,
+							)
+						},
 					},
 					{
+						key: "autoRead",
 						label: "Auto-Read Incoming Messages",
 						desc: "Automatically marks incoming WhatsApp messages with blue read receipts.",
 						checked: settings.autoRead,
-						onToggle: () =>
-							setSettings((prev) => ({ ...prev, autoRead: !prev.autoRead })),
+						onToggle: () => {
+							const next = !settings.autoRead
+							void persistSwitchPatch(
+								{ autoRead: next },
+								"autoRead",
+								`Auto-Read Messages ${next ? "enabled" : "disabled"}`,
+							)
+						},
 					},
 					{
+						key: "interactiveButtonsEnabled",
 						label: "Interactive Button Menus",
-						desc: "Sends WhatsApp interactive buttons and lists on supported command menus. Turn OFF to force classic Legacy text commands (auto-falls back to Legacy text on send error).",
+						desc: "Sends WhatsApp interactive buttons on supported command menus. Turn OFF to force classic Legacy text commands (auto-falls back to Legacy text on failure).",
 						checked: settings.interactiveButtonsEnabled ?? true,
-						onToggle: () =>
-							setSettings((prev) => ({
-								...prev,
-								interactiveButtonsEnabled: !(
-									prev.interactiveButtonsEnabled ?? true
-								),
-							})),
+						onToggle: () => {
+							const next = !(settings.interactiveButtonsEnabled ?? true)
+							void persistSwitchPatch(
+								{ interactiveButtonsEnabled: next },
+								"interactiveButtonsEnabled",
+								next
+									? "Interactive Button Menus enabled"
+									: "Switched to Legacy Text Mode",
+							)
+						},
 					},
 					{
+						key: "panelUpdateMode",
 						label: "Panel Edit / Replace Mode",
 						desc: "Prevents menu clutter: edits text menus in-place (< 14m) in Legacy mode and auto-replaces previous bot button panels on navigation.",
 						checked: (settings.panelUpdateMode ?? "hybrid") === "hybrid",
-						onToggle: () =>
-							setSettings((prev) => ({
-								...prev,
-								panelUpdateMode:
-									(prev.panelUpdateMode ?? "hybrid") === "hybrid"
-										? "new"
-										: "hybrid",
-							})),
+						onToggle: () => {
+							const next =
+								(settings.panelUpdateMode ?? "hybrid") === "hybrid"
+									? "new"
+									: "hybrid"
+							void persistSwitchPatch(
+								{ panelUpdateMode: next },
+								"panelUpdateMode",
+								next === "hybrid"
+									? "Hybrid Panel Edit/Replace mode enabled"
+									: "Standard new-message panel mode enabled",
+							)
+						},
 					},
 					{
+						key: "antiCallEnabled",
 						label: "Anti-Call Auto-Reject",
 						desc: "Rejects incoming voice/video calls and dispatches a warning reply.",
 						checked: settings.antiCallEnabled ?? false,
-						onToggle: () =>
-							setSettings((prev) => ({
-								...prev,
-								antiCallEnabled: !(prev.antiCallEnabled ?? false),
-							})),
+						onToggle: () => {
+							const next = !(settings.antiCallEnabled ?? false)
+							void persistSwitchPatch(
+								{ antiCallEnabled: next },
+								"antiCallEnabled",
+								`Anti-Call Auto-Reject ${next ? "enabled" : "disabled"}`,
+							)
+						},
 					},
 					{
+						key: "autoReadStatus",
 						label: "Auto-View WhatsApp Status (Stories)",
 						desc: "Automatically reads incoming WhatsApp Status updates silently.",
 						checked: settings.autoReadStatus ?? false,
-						onToggle: () =>
-							setSettings((prev) => ({
-								...prev,
-								autoReadStatus: !(prev.autoReadStatus ?? false),
-							})),
+						onToggle: () => {
+							const next = !(settings.autoReadStatus ?? false)
+							void persistSwitchPatch(
+								{ autoReadStatus: next },
+								"autoReadStatus",
+								`Auto-View Status ${next ? "enabled" : "disabled"}`,
+							)
+						},
 					},
 				].map((row) => (
-					<div key={row.label} className="settings-toggle-row">
+					<div key={row.key} className="settings-toggle-row">
 						<div>
 							<span
 								style={{
@@ -322,6 +436,7 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 							type="button"
 							role="switch"
 							aria-checked={row.checked}
+							disabled={savingSwitchKey === row.key}
 							onClick={row.onToggle}
 							className={`tactical-switch ${row.checked ? "tactical-switch--on" : "tactical-switch--off"}`}
 						>
@@ -360,12 +475,15 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 							type="button"
 							role="switch"
 							aria-checked={settings.antiCallAutoBlacklist ?? false}
-							onClick={() =>
-								setSettings((prev) => ({
-									...prev,
-									antiCallAutoBlacklist: !(prev.antiCallAutoBlacklist ?? false),
-								}))
-							}
+							disabled={savingSwitchKey === "antiCallAutoBlacklist"}
+							onClick={() => {
+								const next = !(settings.antiCallAutoBlacklist ?? false)
+								void persistSwitchPatch(
+									{ antiCallAutoBlacklist: next },
+									"antiCallAutoBlacklist",
+									`Auto-Blacklist Repeat Callers ${next ? "enabled" : "disabled"}`,
+								)
+							}}
 							className={`tactical-switch ${(settings.antiCallAutoBlacklist ?? false) ? "tactical-switch--on" : "tactical-switch--off"}`}
 						>
 							{settings.antiCallAutoBlacklist ? "ON" : "OFF"}
@@ -449,12 +567,15 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 						type="button"
 						role="switch"
 						aria-checked={settings.cooldownEnabled ?? true}
-						onClick={() =>
-							setSettings((prev) => ({
-								...prev,
-								cooldownEnabled: !(prev.cooldownEnabled ?? true),
-							}))
-						}
+						disabled={savingSwitchKey === "cooldownEnabled"}
+						onClick={() => {
+							const next = !(settings.cooldownEnabled ?? true)
+							void persistSwitchPatch(
+								{ cooldownEnabled: next },
+								"cooldownEnabled",
+								`Anti-Spam Rate Limiter ${next ? "enabled" : "disabled"}`,
+							)
+						}}
 						className={`tactical-switch ${(settings.cooldownEnabled ?? true) ? "tactical-switch--on" : "tactical-switch--off"}`}
 					>
 						{(settings.cooldownEnabled ?? true) ? "ON" : "OFF"}
@@ -580,7 +701,20 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 				)}
 			</div>
 
-			<div style={{ display: "flex", justifyContent: "flex-end" }}>
+			<div
+				style={{
+					display: "flex",
+					justifyContent: "flex-end",
+					alignItems: "center",
+					gap: "12px",
+					flexWrap: "wrap",
+				}}
+			>
+				{hasUnsavedFieldChanges && (
+					<span className="settings-badge settings-badge--amber">
+						Unsaved text / number changes
+					</span>
+				)}
 				<SharpButton
 					variant="primary"
 					onClick={() => void handleSave()}
