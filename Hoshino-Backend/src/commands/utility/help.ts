@@ -13,48 +13,106 @@ function getPrimaryName(cmd: ICommand): string {
 
 interface CategoryMeta {
 	title: string
+	buttonLabel: string
 	icon: string
 	badge: string
 	order: number
 }
 
+const MAX_QUICK_REPLY_BUTTONS = 10
+
 const CATEGORY_METADATA: Record<string, CategoryMeta> = {
 	bluearchive: {
 		title: "BLUE ARCHIVE (KIVOTOS)",
+		buttonLabel: "🌸 Blue Archive",
 		icon: "🌸",
 		badge: "Sensei",
 		order: 1,
 	},
 	downloaders: {
 		title: "MEDIA DOWNLOADERS",
+		buttonLabel: "📥 Downloaders",
 		icon: "📥",
 		badge: "Public",
 		order: 2,
 	},
 	waifuimages: {
 		title: "ANIME & WAIFU",
+		buttonLabel: "🎨 Anime & Waifu",
 		icon: "🎨",
 		badge: "Public",
 		order: 3,
 	},
 	utility: {
 		title: "UTILITY & TOOLS",
+		buttonLabel: "🛠️ Utility Tools",
 		icon: "🛠️",
 		badge: "Public",
 		order: 4,
 	},
 	group: {
 		title: "GROUP MANAGEMENT",
+		buttonLabel: "🛡️ Group Admin",
 		icon: "🛡️",
 		badge: "Admin Only",
 		order: 5,
 	},
 	owner: {
 		title: "BOT MASTER / OWNER",
+		buttonLabel: "👑 Owner Panel",
 		icon: "👑",
 		badge: "Owner Only",
 		order: 6,
 	},
+}
+
+/**
+ * Builds nativeFlow quick_reply category buttons capped within WhatsApp's 10-button interactive limit.
+ */
+export function buildHelpMenuQuickButtons(params: {
+	sortedCategories: string[]
+	prefix: string
+	isOwnerOrMaster: boolean
+}): Array<{ type: "quick_reply"; id: string; text: string }> {
+	const { sortedCategories, prefix, isOwnerOrMaster } = params
+	const reservedActions = isOwnerOrMaster ? 2 : 1
+	const maxCategoryButtons = Math.max(
+		0,
+		MAX_QUICK_REPLY_BUTTONS - reservedActions,
+	)
+
+	const categoryButtons = sortedCategories
+		.slice(0, maxCategoryButtons)
+		.map((cat) => {
+			const meta = CATEGORY_METADATA[cat]
+			const label = meta
+				? meta.buttonLabel
+				: truncateButtonLabel(`📁 ${cat.toUpperCase()}`, 22)
+			return {
+				type: "quick_reply" as const,
+				id: `${prefix}help cat:${cat}`,
+				text: truncateButtonLabel(label, 22),
+			}
+		})
+
+	const buttons = [
+		...categoryButtons,
+		{
+			type: "quick_reply" as const,
+			id: `${prefix}help all`,
+			text: "📜 Full Text List",
+		},
+	]
+
+	if (isOwnerOrMaster && buttons.length < MAX_QUICK_REPLY_BUTTONS) {
+		buttons.push({
+			type: "quick_reply" as const,
+			id: `${prefix}buttonmode`,
+			text: "🎛️ Button Mode",
+		})
+	}
+
+	return buttons
 }
 
 function renderCommandDetail(cmd: ICommand, prefix: string): string {
@@ -449,6 +507,18 @@ const command: ICommand = {
 			userRoleStr,
 			totalCommands: visibleCommands.length,
 		})
+		const categorySummaryLines = sortedCategories.map((cat) => {
+			const meta = CATEGORY_METADATA[cat] || {
+				title: cat.toUpperCase(),
+				buttonLabel: cat.toUpperCase(),
+				icon: "📁",
+				badge: "General",
+				order: 99,
+			}
+			const count = categoryMap.get(cat)?.length || 0
+			return `• ${meta.icon} *${meta.title}* (${count}) — \`${p}help ${cat}\``
+		})
+
 		const hubBodyLines = [
 			`🌸 *TAKANASHI HOSHINO BOT*`,
 			`_Abydos Foreclosure Task Force_`,
@@ -456,64 +526,29 @@ const command: ICommand = {
 			`📍 *Chat:* ${chatLocationStr}  |  🎭 *Role:* ${userRoleStr}`,
 			`📦 *Available Commands:* ${visibleCommands.length}  |  📌 *Prefix:* \`${p}\``,
 			``,
-			`Open the category menu below to browse commands, or run *${p}help all* for the full text list.`,
-		]
-
-		const categoryRows = sortedCategories.map((cat) => {
-			const meta = CATEGORY_METADATA[cat] || {
-				title: cat.toUpperCase(),
-				icon: "📁",
-				badge: "General",
-				order: 99,
-			}
-			const count = categoryMap.get(cat)?.length || 0
-			return {
-				id: `${p}help cat:${cat}`,
-				title: `${meta.icon} ${meta.title}`,
-				description: `${count} command(s) • ${meta.badge}`,
-			}
-		})
-
-		const sections: Array<{
-			title: string
-			rows: Array<{ id: string; title: string; description?: string }>
-		}> = [
-			{
-				title: "Command Categories",
-				rows: categoryRows,
-			},
-			{
-				title: "Views & Controls",
-				rows: [
-					{
-						id: `${p}help all`,
-						title: "📜 View Full Command List",
-						description: "Render every command in a single text message",
-					},
-					...(isOwnerOrMaster
-						? [
-								{
-									id: `${p}buttonmode`,
-									title: "🎛️ Command UI & Panel Mode",
-									description:
-										"Toggle interactive buttons vs Legacy text & Hybrid edit mode",
-								},
-							]
-						: []),
-				],
-			},
+			...categorySummaryLines,
+			``,
+			`Tap any category button below, or type *${p}help all* for the full text list.`,
 		]
 
 		await sendCommandMenu(ctx, {
 			flowKey: "help",
 			legacyContent: fullText,
 			interactivePayload: {
-				list: {
-					title: "🌸 Hoshino Command Menu",
+				interactive: {
+					header: {
+						title: "🌸 Hoshino Command Menu",
+						subtitle: `${visibleCommands.length} commands • Prefix "${p}"`,
+					},
 					body: hubBodyLines.join("\n"),
-					footer: `Prefix "${p}" • Select a category below`,
-					buttonText: "📂 Open Command Menu",
-					sections,
+					footer: `Tap a category button or type ${p}help all`,
+					nativeFlow: {
+						buttons: buildHelpMenuQuickButtons({
+							sortedCategories,
+							prefix: p,
+							isOwnerOrMaster,
+						}),
+					},
 				},
 			},
 		})

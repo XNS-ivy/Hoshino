@@ -45,3 +45,4 @@ updated: 2026-12-09
 - [[tasks/solved/TASK-032-remove-viewonce-and-antiviewonce|TASK-032 — Remove `.rvo` (`viewonce`) & Anti-ViewOnce Features]] (`2026-12-09`)
 - [[tasks/solved/TASK-033-interactive-button-test-and-dispatch|TASK-033 — Interactive Button Dispatch Readiness & `.btntest` Command]] (`2026-12-09`)
 - [[tasks/solved/TASK-034-interactive-button-fallback-and-panel-edit-mode|TASK-034 — Per-Agent Interactive Button Toggle, Legacy Fallback & Hybrid Panel Edit/Replace Mode]] (`2026-12-09`)
+- [[tasks/solved/TASK-035-fix-menu-nativeflow-nack-479-and-frontend-autosave|TASK-035 — Fix `.menu` `smax-invalid (479)` Rejection, Async NACK Legacy Fallback & Frontend Switch Auto-Save]] (`2026-12-09`)

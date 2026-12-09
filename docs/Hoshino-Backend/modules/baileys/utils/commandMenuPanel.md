@@ -22,6 +22,8 @@ updated: 2026-12-09
 
 ## 📦 Exported Types & Functions
 - **`PanelUpdateMode`**: `"hybrid" | "new"`
+- **`PendingInteractiveAckEntry`** / **`PendingAckStore`**: 15-second TTL registry tracking recently dispatched `<biz>` interactive panels by `${agentId}:${msgId}` (`buildPendingAckKey()`) so asynchronous server NACKs (`WAMessageStatus.ERROR`, e.g. `479`) can recover cleanly.
+- **`handleInteractiveSendNackFallback(params, deps?)`**: Atomically consumes the pending entry on `WAMessageStatus.ERROR`, clears any rejected message ID from `panelMemoryCache`, logs warning + `interactive_menu_fallback` telemetry (`async_nack_<code>`), and sends `legacyContent` cleanly via `sock.sendMessage()`.
 - **`WHATSAPP_EDIT_WINDOW_MS`**: `14 * 60 * 1000` (safe margin inside WhatsApp's 15-minute `MESSAGE_EDIT` window).
 - **`CommandMenuSpec`**: `{ flowKey, interactivePayload, legacyContent, trackPanel?, cleanupPreviousOnReplace?, scope? }` (`scope` defaults to `"user"` so group members never delete or overwrite each other's active menus).
 - **`resolveAgentInteractionConfig(agentId)`**: Reads `interactiveButtonsEnabled` and `panelUpdateMode` from cached PostgreSQL agent settings.
@@ -29,5 +31,5 @@ updated: 2026-12-09
 - **`truncateButtonLabel(text, maxLen = 22)`** & **`extractPlainTextFromContent(content)`** & **`buildPanelCacheKey(...)`**: Deterministic formatting and actor-scoped panel cache keying.
 - **`sendCommandMenu(ctx, spec, deps?)`**:
   1. When `interactiveButtonsEnabled` is `false`, edits the previous tracked plain-text panel in-place when eligible (`{ text, edit: prev.key }`) and syncs PostgreSQL + `wsManager`, falling back cleanly to `ctx.reply(spec.legacyContent)` if editing is ineligible or rejected.
-  2. When `interactiveButtonsEnabled` is `true`, dispatches `spec.interactivePayload`; on error, logs a warning, emits `interactive_menu_fallback` analytics telemetry, and automatically falls back to `spec.legacyContent`.
+  2. When `interactiveButtonsEnabled` is `true`, dispatches `spec.interactivePayload` and registers a 15-second pending ACK entry; if sending throws immediately OR WhatsApp rejects asynchronously (`WAMessageStatus.ERROR` / `479`), emits `interactive_menu_fallback` analytics telemetry and automatically delivers `spec.legacyContent`.
   3. After a replacement panel is sent cleanly in `"hybrid"` mode (`cleanupPreviousOnReplace !== false`), deletes the bot's superseded interactive menu (`{ delete: prev.key }`) and synchronizes DB/Web Console (`deleted: true`).
