@@ -1,5 +1,5 @@
 ---
-tags: [memory, backend, baileys, utils, moderation, antilink, antiviewonce]
+tags: [memory, backend, baileys, utils, moderation, antilink, antitoxic]
 aliases: [GroupModeration, groupModeration.ts, handleGroupModeration, extractMessageText, containsExternalLink]
 updated: 2026-12-09
 ---
@@ -9,12 +9,12 @@ updated: 2026-12-09
 **Source Code**: [Hoshino-Backend/src/modules/baileys/utils/groupModeration.ts](../../../../../Hoshino-Backend/src/modules/baileys/utils/groupModeration.ts)
 
 > [!NOTE]
-> Passive per-group Layer-1 moderation enforcing `antiLinkEnabled` (auto-deleting unauthorized external & WhatsApp invite links) and `antiViewOnceEnabled` (automatically unwrapping ViewOnce media) inside [[Hoshino-Backend/services/commandLoader|CommandLoader]].
+> Passive per-group Layer-1 moderation enforcing `antiLinkEnabled` (auto-deleting unauthorized external & WhatsApp invite links) and `antiToxicEnabled` (filtering custom/default toxic terms) inside [[Hoshino-Backend/services/commandLoader|CommandLoader]].
 
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/repositories/command.repository|commandRepository & GroupSettings]], [[Hoshino-Backend/services/contextBuilder|buildCommandContext]], [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/modules/baileys/utils/viewOnceHelper|revealViewOnceMedia]]
+- **Internal**: [[Hoshino-Backend/repositories/command.repository|commandRepository & GroupSettings]], [[Hoshino-Backend/services/contextBuilder|buildCommandContext]], [[Hoshino-Backend/utils/logger|logger]]
 - **External**: `baileys` (`normalizeMessageContent`, `proto`, `WAMessage`, `WASocket`)
 
 ---
@@ -33,4 +33,3 @@ Bounds inspection to 4,000 characters and tests against non-backtracking URL / i
 ### `handleGroupModeration(params: GroupModerationParams): Promise<{ deletedForAntiLink: boolean; deletedForAntiToxic: boolean }>`
 1. Returns `{ deletedForAntiLink: false, deletedForAntiToxic: false }` immediately unless the chat is a group (`@g.us`), non-`fromMe`, `groupSettings.botEnabled === true`, and at least one moderation flag is enabled.
 2. **Anti-Link & Anti-Toxic**: Shares a single lazy privilege check (`getOwnerRole`, `isAdmin`, `isBotAdmin`) skipping Group Admins and Bot Owners (with explicit `logger.debug` skip attribution and `logger.warn` when bot lacks admin), deletes offending messages (`{ delete: rawMsg.key }`), warns with mention, and halts downstream command dispatch (`deletedForAntiLink` / `deletedForAntiToxic: true`).
-3. **Anti-ViewOnce**: Invokes `revealViewOnceMedia()` with `strictViewOnceOnly: true`, logging `isExpectedUnavailableViewOnceError()` server/withheld states cleanly at `logger.debug` and unexpected failures via `logger.warn`.

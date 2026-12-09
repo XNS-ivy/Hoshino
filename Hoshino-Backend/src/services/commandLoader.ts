@@ -7,6 +7,7 @@ import {
 	extractMessageText,
 	handleGroupModeration,
 } from "@modules/baileys/utils/groupModeration"
+import { extractInteractiveCommandInput } from "@modules/baileys/utils/interactiveMessages"
 import { withCommandPresence } from "@modules/baileys/utils/socketAutomations"
 import {
 	type AgentDbRecord,
@@ -329,7 +330,7 @@ export class CommandLoader {
 			return
 		}
 
-		// Layer 1: Check Group Settings & Passive Group Moderation (Anti-Link, Anti-Toxic & Anti-ViewOnce)
+		// Layer 1: Check Group Settings & Passive Group Moderation (Anti-Link & Anti-Toxic)
 		const groupSettings = isGroup
 			? await commandRepository.getGroupSettings(agentId, jid)
 			: null
@@ -355,7 +356,7 @@ export class CommandLoader {
 			m.viewOnceMessageV2Extension?.message ||
 			m
 
-		let body = extractMessageText(m)
+		let body = extractMessageText(m) || extractInteractiveCommandInput(rawMsg)
 
 		// Security Shield 4: Input Length Guard (Limit to max 4000 characters to prevent ReDoS / Buffer Overflow)
 		if (body.length > 4000) {

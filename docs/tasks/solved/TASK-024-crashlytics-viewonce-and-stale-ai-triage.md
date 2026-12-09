@@ -25,7 +25,7 @@ updated: 2026-12-08
 | `#6` | `CommandTimeoutError` | `1x` | `/commands/utility/ai.ts` | `AI Error: The operation timed out.` | `2026-12-01T18:26:32Z` |
 
 ## 🎯 Context & Analysis
-1. **ViewOnce Missing `url` / `directPath` (`#5`, [[Hoshino-Backend/commands/utility/viewonce|viewonce.ts]])**:
+1. **ViewOnce Missing `url` / `directPath` (`#5`, retired `viewonce.ts` — see [[tasks/solved/TASK-032-remove-viewonce-and-antiviewonce|TASK-032]])**:
    - When a user invokes `.rvo` / `.viewonce` on a ViewOnce message whose media `url` / `directPath` was stripped or expired by WhatsApp servers, `revealViewOnceMedia()` throws `Error: No valid media URL or directPath present in message`.
    - `viewonce.ts:46` catches this expected WhatsApp state and emits `logger.error()`, which forwards a `MediaDecryptionError` issue to Crashlytics. Expected expired/empty media descriptors should log `logger.warn()` and reply with a clear user hint without polluting Crashlytics error KPIs.
 2. **Pre-`6137a58` AI Issues (`#10`, `#3`, `#6`)**:
@@ -33,7 +33,7 @@ updated: 2026-12-08
    - Zero new `AIServiceError` events have been recorded since `6137a58`. These 3 open issues should be smoke-tested against `.ai` / `.hoshino` and resolved in Crashlytics if confirmed stable.
 
 ## 🛠️ Implementation Plan
-1. **Guard Expected Media Absence in [[Hoshino-Backend/commands/utility/viewonce|viewonce.ts]]**:
+1. **Guard Expected Media Absence in retired `viewonce.ts`**:
    - Detect `"No valid media URL or directPath"` (and expired WhatsApp media 404/410 states) in `catch`, log with `logger.warn()`, and reply to the user that the ViewOnce media payload is unavailable/expired.
 2. **Verify & Triage AI Issues (`#3`, `#6`, `#10`)**:
    - Smoke-test `.ai` and `.hoshino` fallback & cooldown behavior in runtime.

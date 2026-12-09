@@ -8,7 +8,7 @@ updated: 2026-12-09
 **Source**: [settingsTypes.ts](../../../../../../Hoshino-Frontend/src/components/settings/settingsTypes.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 66
+- **Lines**: 65
 - **Symbols**: 7
 
 | Symbol | Kind | Lines | Summary / Signature |
@@ -18,5 +18,5 @@ updated: 2026-12-09
 | `OwnerItem` | `interface` | [L18-L23](../../../../../../Hoshino-Frontend/src/components/settings/settingsTypes.ts#L18-L23) | `export interface OwnerItem {` |
 | `BlacklistItem` | `interface` | [L25-L30](../../../../../../Hoshino-Frontend/src/components/settings/settingsTypes.ts#L25-L30) | `export interface BlacklistItem {` |
 | `CommandToggleItem` | `interface` | [L32-L40](../../../../../../Hoshino-Frontend/src/components/settings/settingsTypes.ts#L32-L40) | `export interface CommandToggleItem {` |
-| `GroupSettingsItem` | `interface` | [L42-L57](../../../../../../Hoshino-Frontend/src/components/settings/settingsTypes.ts#L42-L57) | `export interface GroupSettingsItem {` |
-| `AutoDeleteItem` | `interface` | [L59-L65](../../../../../../Hoshino-Frontend/src/components/settings/settingsTypes.ts#L59-L65) | `export interface AutoDeleteItem {` |
+| `GroupSettingsItem` | `interface` | [L42-L56](../../../../../../Hoshino-Frontend/src/components/settings/settingsTypes.ts#L42-L56) | `export interface GroupSettingsItem {` |
+| `AutoDeleteItem` | `interface` | [L58-L64](../../../../../../Hoshino-Frontend/src/components/settings/settingsTypes.ts#L58-L64) | `export interface AutoDeleteItem {` |

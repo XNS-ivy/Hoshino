@@ -11,7 +11,11 @@ import type {
 	WAMessage,
 	WASocket,
 } from "baileys"
-import { downloadMediaMessage, normalizeMessageContent } from "baileys"
+import {
+	downloadMediaMessage,
+	getInteractiveResponse,
+	normalizeMessageContent,
+} from "baileys"
 import NodeCache from "node-cache"
 
 // Cache group metadata in-memory for 5 minutes to prevent network spam
@@ -366,7 +370,16 @@ export async function resolveUserIdentities(
 export function detectMessageType(m: unknown): MessageKind {
 	if (!m || typeof m !== "object") return "other"
 	const msg = m as Record<string, unknown>
-	if (msg.conversation || msg.extendedTextMessage) return "text"
+	if (
+		msg.conversation ||
+		msg.extendedTextMessage ||
+		msg.buttonsResponseMessage ||
+		msg.templateButtonReplyMessage ||
+		msg.listResponseMessage ||
+		msg.interactiveResponseMessage
+	) {
+		return "text"
+	}
 	if (msg.imageMessage) return "image"
 	if (msg.videoMessage || msg.ptvMessage) return "video"
 	if (msg.audioMessage) return "audio"
@@ -394,6 +407,7 @@ export function buildCommandContext(
 	const rawContent = (m ? normalizeMessageContent(m) : undefined) || m
 
 	const messageType = detectMessageType(rawContent)
+	const interactiveResponse = m ? getInteractiveResponse(rawMsg) : undefined
 	let body = ""
 	if (rawContent) {
 		const contentObj = rawContent as Record<
@@ -422,6 +436,14 @@ export function buildCommandContext(
 				: undefined
 
 		body = (convText || extText || imgCap || vidCap || ptvCap || "").trim()
+	}
+
+	if (!body && interactiveResponse) {
+		const fallbackText =
+			interactiveResponse.id ||
+			("text" in interactiveResponse ? interactiveResponse.text : "") ||
+			("title" in interactiveResponse ? interactiveResponse.title : "")
+		body = (fallbackText || "").trim()
 	}
 
 	// Internal single-flight caches for lazy getters
@@ -1098,6 +1120,7 @@ export function buildCommandContext(
 		commandName,
 		args,
 		messageType,
+		interactiveResponse,
 		reply,
 		getOwnerRole,
 		getGroupMetadata,

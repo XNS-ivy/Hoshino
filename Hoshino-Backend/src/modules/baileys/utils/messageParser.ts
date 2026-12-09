@@ -1,6 +1,7 @@
 import type { MessageType } from "@repositories/message.repository"
 import {
 	type AnyMessageContent,
+	getInteractiveResponse,
 	normalizeMessageContent,
 	type proto,
 } from "baileys"
@@ -172,6 +173,40 @@ export function parseIncomingMessage(message: proto.IMessage): {
 					inner.pinInChatMessage.type === 1
 						? "📌 Pinned a message"
 						: "📌 Unpinned a message",
+			},
+		}
+	}
+
+	const interactiveReply = getInteractiveResponse(inner)
+	if (interactiveReply) {
+		const label =
+			("text" in interactiveReply ? interactiveReply.text : undefined) ||
+			("title" in interactiveReply ? interactiveReply.title : undefined) ||
+			interactiveReply.id ||
+			interactiveReply.type
+		return {
+			messageType: "text",
+			contentData: {
+				text: label,
+				interactiveType: interactiveReply.type,
+				...(interactiveReply.id ? { buttonId: interactiveReply.id } : {}),
+			},
+		}
+	}
+
+	if (inner.interactiveMessage || inner.buttonsMessage || inner.listMessage) {
+		const interactiveText =
+			inner.interactiveMessage?.body?.text ||
+			inner.interactiveMessage?.header?.title ||
+			inner.buttonsMessage?.contentText ||
+			inner.listMessage?.description ||
+			inner.listMessage?.title ||
+			"Interactive Message"
+		return {
+			messageType: "text",
+			contentData: {
+				text: interactiveText,
+				interactive: true,
 			},
 		}
 	}
@@ -380,6 +415,59 @@ export function parseOutgoingContent(content: AnyMessageContent): {
 			contentData: {
 				deleted: true,
 				text: "🗑️ Deleted a message",
+			},
+		}
+	}
+
+	if ("interactive" in content && content.interactive) {
+		return {
+			messageType: "text",
+			contentData: {
+				text:
+					content.interactive.body ||
+					content.interactive.header?.title ||
+					"Interactive Message",
+				interactive: true,
+			},
+		}
+	}
+
+	if ("replyButtons" in content && content.replyButtons) {
+		return {
+			messageType: "text",
+			contentData: {
+				text: content.replyButtons.body || "Buttons Message",
+				interactive: true,
+			},
+		}
+	}
+
+	if ("list" in content && content.list) {
+		return {
+			messageType: "text",
+			contentData: {
+				text: content.list.body || content.list.title || "List Message",
+				interactive: true,
+			},
+		}
+	}
+
+	if ("buttonReply" in content && content.buttonReply) {
+		return {
+			messageType: "text",
+			contentData: {
+				text: content.buttonReply.displayText || content.buttonReply.id,
+				buttonId: content.buttonReply.id,
+			},
+		}
+	}
+
+	if ("nativeFlowResponse" in content && content.nativeFlowResponse) {
+		return {
+			messageType: "text",
+			contentData: {
+				text:
+					content.nativeFlowResponse.body || content.nativeFlowResponse.name,
 			},
 		}
 	}

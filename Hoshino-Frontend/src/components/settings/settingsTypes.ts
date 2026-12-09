@@ -47,7 +47,6 @@ export interface GroupSettingsItem {
 	welcomeEnabled: boolean
 	goodbyeEnabled: boolean
 	antiLinkEnabled?: boolean
-	antiViewOnceEnabled?: boolean
 	antiToxicEnabled?: boolean
 	customPrefix?: string | null
 	customizedCommandsCount?: number

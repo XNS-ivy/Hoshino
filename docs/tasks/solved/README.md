@@ -42,3 +42,5 @@ updated: 2026-12-09
 - [[tasks/solved/TASK-029-build-interactive-figcraft-prototype|TASK-029 — Build Interactive Runnable FigCraft Prototype (`webui.figcraft`)]] (`2026-12-09`)
 - [[tasks/solved/TASK-030-frontend-redesign-sharp-parallelogram-system|TASK-030 — Rebuild Hoshino-Frontend UI From `webui.figcraft` (Sharp Parallelogram System + Dark/Light)]] (`2026-12-09`)
 - [[tasks/solved/TASK-031-upgrade-baileys-7.2.0|TASK-031 — Upgrade `baileys` (`7.0.2` → `7.2.0`) & Adapt Hoshino Backend]] (`2026-12-09`)
+- [[tasks/solved/TASK-032-remove-viewonce-and-antiviewonce|TASK-032 — Remove `.rvo` (`viewonce`) & Anti-ViewOnce Features]] (`2026-12-09`)
+- [[tasks/solved/TASK-033-interactive-button-test-and-dispatch|TASK-033 — Interactive Button Dispatch Readiness & `.btntest` Command]] (`2026-12-09`)

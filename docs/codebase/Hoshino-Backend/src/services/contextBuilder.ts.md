@@ -8,19 +8,19 @@ updated: 2026-12-09
 **Source**: [contextBuilder.ts](../../../../../Hoshino-Backend/src/services/contextBuilder.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 1115
+- **Lines**: 1138
 - **Symbols**: 11
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `setCachedGroupMetadata` | `function` | [L23-L33](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L23-L33) | Updates the shared group metadata cache used by CommandContext. |
-| `invalidateCachedGroupMetadata` | `function` | [L38-L41](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L38-L41) | Invalidates cached group metadata for a specific group JID. |
-| `syncGroupLidMappings` | `function` | [L46-L93](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L46-L93) | Extracts and persists any LID <-> PN pairs present in GroupMetadata into Baileys' LIDMappingStore. |
-| `isParticipantAdmin` | `function` | [L98-L106](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L98-L106) | Checks whether a GroupParticipant entry has admin or superadmin privileges. |
-| `getParticipantIdentities` | `function` | [L111-L122](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L111-L122) | Extracts all candidate normalized JIDs for a group participant ('id', 'lid', 'phoneNumber'). |
-| `findGroupParticipants` | `function` | [L127-L151](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L127-L151) | Finds all matching participants in a group's participant list against a set of candidate user JIDs/LIDs. |
-| `findGroupParticipant` | `function` | [L157-L164](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L157-L164) | Finds a matching participant in a group's participant list against a set of candidate user JIDs/LIDs. Prefers a participant entry with admin privileges if multiple entries match. |
-| `extractSenderIdentities` | `function` | [L169-L176](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L169-L176) | Extracts direct sender, canonical senderJid, and all immediate sender identities from a raw WAMessage. |
-| `resolveUserIdentities` | `function` | [L235-L364](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L235-L364) | Resolves all known identities (both '@lid' and '@s.whatsapp.net') for a user using GroupMetadata participants and Baileys Signal LID mapping store. |
-| `detectMessageType` | `function` | [L366-L376](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L366-L376) | `export function detectMessageType(m: unknown): MessageKind {` |
-| `buildCommandContext` | `function` | [L378-L1114](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L378-L1114) | `export function buildCommandContext(` |
+| `setCachedGroupMetadata` | `function` | [L27-L37](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L27-L37) | Updates the shared group metadata cache used by CommandContext. |
+| `invalidateCachedGroupMetadata` | `function` | [L42-L45](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L42-L45) | Invalidates cached group metadata for a specific group JID. |
+| `syncGroupLidMappings` | `function` | [L50-L97](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L50-L97) | Extracts and persists any LID <-> PN pairs present in GroupMetadata into Baileys' LIDMappingStore. |
+| `isParticipantAdmin` | `function` | [L102-L110](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L102-L110) | Checks whether a GroupParticipant entry has admin or superadmin privileges. |
+| `getParticipantIdentities` | `function` | [L115-L126](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L115-L126) | Extracts all candidate normalized JIDs for a group participant ('id', 'lid', 'phoneNumber'). |
+| `findGroupParticipants` | `function` | [L131-L155](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L131-L155) | Finds all matching participants in a group's participant list against a set of candidate user JIDs/LIDs. |
+| `findGroupParticipant` | `function` | [L161-L168](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L161-L168) | Finds a matching participant in a group's participant list against a set of candidate user JIDs/LIDs. Prefers a participant entry with admin privileges if multiple entries match. |
+| `extractSenderIdentities` | `function` | [L173-L180](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L173-L180) | Extracts direct sender, canonical senderJid, and all immediate sender identities from a raw WAMessage. |
+| `resolveUserIdentities` | `function` | [L239-L368](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L239-L368) | Resolves all known identities (both '@lid' and '@s.whatsapp.net') for a user using GroupMetadata participants and Baileys Signal LID mapping store. |
+| `detectMessageType` | `function` | [L370-L389](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L370-L389) | `export function detectMessageType(m: unknown): MessageKind {` |
+| `buildCommandContext` | `function` | [L391-L1137](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L391-L1137) | `export function buildCommandContext(` |

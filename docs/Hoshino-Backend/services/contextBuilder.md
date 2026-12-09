@@ -46,7 +46,8 @@ updated: 2026-12-09
 | `prefix` | `string` | Matched prefix trigger (e.g., `.`, `!`) |
 | `commandName` | `string` | Matched command keyword (lowercase) |
 | `args` | `string[]` | Array of arguments following the command keyword |
-| `messageType` | `MessageKind` | `"text" \| "image" \| "video" \| "audio" \| "document" \| "sticker" \| "other"` |
+| `messageType` | `MessageKind` | `"text" \| "image" \| "video" \| "audio" \| "document" \| "sticker" \| "other"` (interactive button/list/native-flow replies classify as `"text"`) |
+| `interactiveResponse` | `InteractiveResponse \| undefined` | Parsed interactive reply payload when invoked from a button, list, template, or native flow |
 | `reply(content)` | `(content: string \| AnyMessageContent) => Promise<WAMessage>` | Fast shortcut to reply with automatic quoted message |
 
 ---

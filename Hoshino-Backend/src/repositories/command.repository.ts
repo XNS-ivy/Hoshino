@@ -21,7 +21,6 @@ export interface GroupSettings {
 	welcomeEnabled: boolean
 	goodbyeEnabled: boolean
 	antiLinkEnabled?: boolean
-	antiViewOnceEnabled?: boolean
 	antiToxicEnabled?: boolean
 	toxicWords?: string[]
 	welcomeTemplate?: string | null
@@ -400,7 +399,6 @@ export class CommandRepository {
 				welcome_enabled as "welcomeEnabled", 
 				goodbye_enabled as "goodbyeEnabled", 
 				COALESCE(anti_link_enabled, false) as "antiLinkEnabled",
-				COALESCE(anti_viewonce_enabled, false) as "antiViewOnceEnabled",
 				COALESCE(anti_toxic_enabled, false) as "antiToxicEnabled",
 				COALESCE(toxic_words, '{}'::text[]) as "toxicWords",
 				welcome_template as "welcomeTemplate",
@@ -420,7 +418,6 @@ export class CommandRepository {
 				welcomeEnabled: false,
 				goodbyeEnabled: false,
 				antiLinkEnabled: false,
-				antiViewOnceEnabled: false,
 				antiToxicEnabled: false,
 				toxicWords: [],
 				welcomeTemplate: null,
@@ -454,7 +451,6 @@ export class CommandRepository {
 				COALESCE(s.welcome_enabled, false) as "welcomeEnabled",
 				COALESCE(s.goodbye_enabled, false) as "goodbyeEnabled",
 				COALESCE(s.anti_link_enabled, false) as "antiLinkEnabled",
-				COALESCE(s.anti_viewonce_enabled, false) as "antiViewOnceEnabled",
 				COALESCE(s.anti_toxic_enabled, false) as "antiToxicEnabled",
 				COALESCE(s.toxic_words, '{}'::text[]) as "toxicWords",
 				s.welcome_template as "welcomeTemplate",
@@ -490,8 +486,6 @@ export class CommandRepository {
 		const goodbyeEnabled = settings.goodbyeEnabled ?? current.goodbyeEnabled
 		const antiLinkEnabled =
 			settings.antiLinkEnabled ?? current.antiLinkEnabled ?? false
-		const antiViewOnceEnabled =
-			settings.antiViewOnceEnabled ?? current.antiViewOnceEnabled ?? false
 		const antiToxicEnabled =
 			settings.antiToxicEnabled ?? current.antiToxicEnabled ?? false
 		const toxicWords =
@@ -533,13 +527,13 @@ export class CommandRepository {
 		await sql`
 			INSERT INTO public.agent_group_settings (
 				agent_id, jid, bot_enabled, welcome_enabled, goodbye_enabled,
-				anti_link_enabled, anti_viewonce_enabled, anti_toxic_enabled, toxic_words,
+				anti_link_enabled, anti_toxic_enabled, toxic_words,
 				welcome_template, goodbye_template, custom_prefix,
 				cooldown_enabled, cooldown_window_minutes, cooldown_quota, updated_at
 			)
 			VALUES (
 				${agentId}, ${groupJid}, ${botEnabled}, ${welcomeEnabled}, ${goodbyeEnabled},
-				${antiLinkEnabled}, ${antiViewOnceEnabled}, ${antiToxicEnabled}, ${toxicWordsLiteral}::text[],
+				${antiLinkEnabled}, ${antiToxicEnabled}, ${toxicWordsLiteral}::text[],
 				${welcomeTemplate}, ${goodbyeTemplate}, ${customPrefix},
 				${cooldownEnabled}, ${cooldownWindowMinutes ?? null}, ${cooldownQuota ?? null}, CURRENT_TIMESTAMP
 			)
@@ -549,7 +543,6 @@ export class CommandRepository {
 				welcome_enabled = EXCLUDED.welcome_enabled,
 				goodbye_enabled = EXCLUDED.goodbye_enabled,
 				anti_link_enabled = EXCLUDED.anti_link_enabled,
-				anti_viewonce_enabled = EXCLUDED.anti_viewonce_enabled,
 				anti_toxic_enabled = EXCLUDED.anti_toxic_enabled,
 				toxic_words = EXCLUDED.toxic_words,
 				welcome_template = EXCLUDED.welcome_template,
@@ -568,7 +561,6 @@ export class CommandRepository {
 			welcomeEnabled,
 			goodbyeEnabled,
 			antiLinkEnabled,
-			antiViewOnceEnabled,
 			antiToxicEnabled,
 			toxicWords,
 			welcomeTemplate,

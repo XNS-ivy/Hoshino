@@ -47,7 +47,7 @@ updated: 2026-12-02
 - `GET /api/agents/:id/contacts`: Lists unique WhatsApp contacts for UI selection.
 - `GET /api/agents/:id/groups`: Lists known group chats and listening configurations with `customizedCommandsCount`.
 - `GET /api/agents/:id/groups/:jid`: Fetches configuration for a specific group.
-- `PATCH /api/agents/:id/groups/:jid`: Updates group configuration (`botEnabled`, `welcomeEnabled`, `goodbyeEnabled`, `antiLinkEnabled`, `antiViewOnceEnabled`, `customPrefix`, `cooldownEnabled`, `cooldownWindowMinutes`, `cooldownQuota`).
+- `PATCH /api/agents/:id/groups/:jid`: Updates group configuration (`botEnabled`, `welcomeEnabled`, `goodbyeEnabled`, `antiLinkEnabled`, `antiToxicEnabled`, `toxicWords`, `customPrefix`, `cooldownEnabled`, `cooldownWindowMinutes`, `cooldownQuota`).
 - `GET /api/agents/:id/groups/:jid/commands`: Lists all bot commands and effective group statuses (`status`, `isCustomized`, `globalStatus`, `needAdminRegisterThisCommand`).
 - `PATCH /api/agents/:id/groups/:jid/commands/:commandName`: Sets command status for that group (`body: { status: 'enabled' | 'disabled' }`).
 - `DELETE /api/agents/:id/groups/:jid/commands/:commandName`: Resets command status for that group to default policy.

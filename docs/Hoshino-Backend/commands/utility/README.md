@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, backend, commands, utility]
 aliases: [Utility Commands MOC]
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # 🛠️ Utility & Tools Commands MOC (`commands/utility/`)
@@ -16,6 +16,7 @@ updated: 2026-12-02
 - [[Hoshino-Backend/commands/utility/album|album (`album.ts`)]] — Triggers: `album`, `carousel` (`executionTimeout: 60000`)
 - [[Hoshino-Backend/commands/utility/bio|bio (`bio.ts`)]] — Triggers: `bio`, `about`, `whois`, `fetchstatus`
 - [[Hoshino-Backend/commands/utility/brat|brat (`brat.ts`)]] — Triggers: `brat`, `bratsticker` (`executionTimeout: 25000`)
+- [[Hoshino-Backend/commands/utility/btntest|btntest (`btntest.ts`)]] — Triggers: `btntest`, `testbutton`, `testbtn`, `buttontest` (`executionTimeout: 45000`)
 - [[Hoshino-Backend/commands/utility/cekwa|cekwa (`cekwa.ts`)]] — Triggers: `cekwa`, `checkwa`, `iswa`, `onwa`
 - [[Hoshino-Backend/commands/utility/channelinfo|channelinfo (`channelinfo.ts`)]] — Triggers: `channelinfo`, `newsletter`, `chinfo`, `saluran`
 - [[Hoshino-Backend/commands/utility/event|event (`event.ts`)]] — Triggers: `event`, `acara`, `jadwal`
@@ -39,7 +40,6 @@ updated: 2026-12-02
 - [[Hoshino-Backend/commands/utility/tovideo|tovideo (`tovideo.ts`)]] — Triggers: `tovideo`, `tomp4`, `togif`
 - [[Hoshino-Backend/commands/utility/tovn|tovn (`tovn.ts`)]] — Triggers: `tovn`, `ptt`, `voicenote` (`allowedMediaTypes: ["audio", "video", "document", "text"]`)
 - [[Hoshino-Backend/commands/utility/unpinmsg|unpinmsg (`unpinmsg.ts`)]] — Triggers: `unpinmsg`, `unpinmessage`, `lepaspin`
-- [[Hoshino-Backend/commands/utility/viewonce|viewonce (`viewonce.ts`)]] — Triggers: `rvo`, `readviewonce`, `viewonce`, `vo`, `unblur`
 - [[Hoshino-Backend/commands/utility/whatanime|whatanime (`whatanime.ts`)]] — Triggers: `whatanime`, `sauce`, `traceanime`, `animename`
 
 ## 🧭 Navigation

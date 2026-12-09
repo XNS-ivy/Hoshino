@@ -23,7 +23,6 @@ updated: 2026-12-09
 - [[Hoshino-Backend/modules/baileys/utils/socketAutomations|Socket Automations (`socketAutomations.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/soundSticker|Sound Sticker Codec (`soundSticker.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/stickerMediaHelper|Sticker, Media & Lookup Helper (`stickerMediaHelper.ts`)]]
-- [[Hoshino-Backend/modules/baileys/utils/viewOnceHelper|ViewOnce Helper (`viewOnceHelper.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/waVersion|WA Web Version Resolver (`waVersion.ts`)]]
 
 ## 🧭 Navigation

@@ -8,10 +8,6 @@ import {
 	type WAMessage,
 	type WASocket,
 } from "baileys"
-import {
-	isExpectedUnavailableViewOnceError,
-	revealViewOnceMedia,
-} from "./viewOnceHelper"
 
 const EXTERNAL_LINK_PATTERN =
 	/(?:https?:\/\/[^\s]+|www\.[^\s]+|chat\.whatsapp\.com\/[A-Za-z0-9]+|whatsapp\.com\/channel\/[A-Za-z0-9]+|wa\.me\/[0-9+]+|t\.me\/[A-Za-z0-9_]+)/i
@@ -170,7 +166,7 @@ export function containsExternalLink(text: string): boolean {
 }
 
 /**
- * Enforces per-group Anti-Link, Anti-Toxic word filter, and Anti-ViewOnce passive moderation rules.
+ * Enforces per-group Anti-Link and Anti-Toxic passive moderation rules.
  * Group Admins, Bot Owners, and the bot's own outgoing messages (`fromMe`) are exempt.
  */
 export async function handleGroupModeration(
@@ -188,8 +184,7 @@ export async function handleGroupModeration(
 
 	const antiLinkEnabled = Boolean(groupSettings.antiLinkEnabled)
 	const antiToxicEnabled = Boolean(groupSettings.antiToxicEnabled)
-	const antiViewOnceEnabled = Boolean(groupSettings.antiViewOnceEnabled)
-	if (!antiLinkEnabled && !antiToxicEnabled && !antiViewOnceEnabled) {
+	if (!antiLinkEnabled && !antiToxicEnabled) {
 		return { deletedForAntiLink: false, deletedForAntiToxic: false }
 	}
 
@@ -198,7 +193,7 @@ export async function handleGroupModeration(
 		return { deletedForAntiLink: false, deletedForAntiToxic: false }
 	}
 
-	const text = antiLinkEnabled || antiToxicEnabled ? extractMessageText(m) : ""
+	const text = extractMessageText(m)
 
 	let privilegeCache:
 		| {
@@ -293,36 +288,6 @@ export async function handleGroupModeration(
 				logger.debug(
 					"/modules/baileys/utils/groupModeration.ts",
 					`[${agentId}] Anti-Toxic skipped word "${matchedWord}" for exempt sender ${senderJid} (owner=${Boolean(ownerRole)}, admin=${isAdmin}) in ${jid}.`,
-				)
-			}
-		}
-	}
-
-	// 3. Anti-ViewOnce automatic reveal (strictly checks ViewOnce containers/flags)
-	if (antiViewOnceEnabled) {
-		const cleanSender = commandRepository.normalizeJid(senderJid)
-		const tagNum = cleanSender.split("@")[0] || "member"
-		try {
-			await revealViewOnceMedia({
-				sock,
-				chatJid: jid,
-				sourceKey: rawMsg.key,
-				rawMessageObj: m,
-				quotedMsg: rawMsg,
-				strictViewOnceOnly: true,
-				headerPrefix: `🔓 *Anti-ViewOnce* — From @${tagNum}`,
-				mentions: cleanSender ? [cleanSender] : undefined,
-			})
-		} catch (err) {
-			if (isExpectedUnavailableViewOnceError(err)) {
-				logger.debug(
-					"/modules/baileys/utils/groupModeration.ts",
-					`[${agentId}] Anti-ViewOnce skipped unavailable ViewOnce payload in ${jid}: ${err}`,
-				)
-			} else {
-				logger.warn(
-					"/modules/baileys/utils/groupModeration.ts",
-					`[${agentId}] Failed auto-revealing ViewOnce in ${jid}: ${err}`,
 				)
 			}
 		}
