@@ -23,6 +23,7 @@ updated: 2026-12-09
 - **Utilities**: [[Hoshino-Backend/modules/baileys/utils/README|Baileys Utils MOC]] ([[Hoshino-Backend/modules/baileys/utils|Summary Hub]])
   - [[Hoshino-Backend/modules/baileys/utils/albumHelper|albumHelper.ts]]
   - [[Hoshino-Backend/modules/baileys/utils/baileysLogger|baileysLogger.ts]]
+  - [[Hoshino-Backend/modules/baileys/utils/commandMenuPanel|commandMenuPanel.ts]]
   - [[Hoshino-Backend/modules/baileys/utils/groupHelper|groupHelper.ts]]
   - [[Hoshino-Backend/modules/baileys/utils/groupModeration|groupModeration.ts]]
   - [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages.ts]]

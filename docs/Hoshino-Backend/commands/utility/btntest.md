@@ -16,7 +16,7 @@ updated: 2026-12-09
 ---
 
 ## 🎯 Behavior & Purpose
-Diagnostic and compatibility probe preparing Hoshino for full interactive button commands using `baileys@7.2.0` `<biz>` interactive messaging and `getInteractiveResponse()` callback routing:
+Diagnostic and compatibility probe preparing Hoshino for full interactive button commands using `baileys@7.2.0` `<biz>` interactive messaging and `getInteractiveResponse()` callback routing, routed through [[Hoshino-Backend/modules/baileys/utils/commandMenuPanel|sendCommandMenu]] (`flowKey: "btntest"`) so single-variant probes respect per-agent Legacy mode toggle, automatic fallback, and Hybrid panel replacement (while `btntest all` keeps `trackPanel: false` so all 4 suite probes display together):
 - **`quick` (default)**: Sends `interactive.nativeFlow` `quick_reply` buttons invoking prefixed callback commands (`.btntest ack quick_alpha`, `.ping`, `.btntest help`).
 - **`cta`**: Sends up to 3 `nativeFlow` CTA actions (`cta_url`, `cta_copy`, `cta_call`).
 - **`list`**: Sends classic `listMessage` sections/rows routing `listResponseMessage` selections.

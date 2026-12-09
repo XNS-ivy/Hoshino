@@ -1,4 +1,5 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { sendCommandMenu } from "@modules/baileys/utils/commandMenuPanel"
 import { gachaRepository } from "@repositories/gacha.repository"
 import { logger } from "@utils/logger"
 import {
@@ -22,7 +23,8 @@ const command: ICommand = {
 
 		const isSingle = subArg === "1" || subArg === "single" || subArg === "one"
 		const pullCount: 1 | 10 = isSingle ? 1 : 10
-		const cost = pullCount === 10 ? baSettings.gachaTenCost : baSettings.gachaSingleCost
+		const cost =
+			pullCount === 10 ? baSettings.gachaTenCost : baSettings.gachaSingleCost
 
 		// Check Balance & Deduct
 		const gachaTx = await gachaRepository.processGachaPull(
@@ -33,11 +35,41 @@ const command: ICommand = {
 		)
 
 		if (!gachaTx.success) {
-			await ctx.reply(
+			const insufficientText =
 				`❌ *Insufficient Pyroxenes!*\n\n` +
-					`Sensei, you need *${cost} Pyroxenes* for a ${pullCount}x pull, but only have *${gachaTx.newPyroxenes} Pyroxenes* 💎.\n\n` +
-					`🎁 *Claim free Pyroxenes:* Type *${ctx.prefix}daily* to collect today's reward!`,
-			)
+				`Sensei, you need *${cost} Pyroxenes* for a ${pullCount}x pull, but only have *${gachaTx.newPyroxenes} Pyroxenes* 💎.\n\n` +
+				`🎁 *Claim free Pyroxenes:* Type *${ctx.prefix}daily* to collect today's reward!`
+
+			await sendCommandMenu(ctx, {
+				flowKey: "gacha_nav",
+				legacyContent: insufficientText,
+				interactivePayload: {
+					interactive: {
+						header: { title: "Insufficient Pyroxenes" },
+						body: insufficientText,
+						footer: "Schale Recruitment Desk",
+						nativeFlow: {
+							buttons: [
+								{
+									type: "quick_reply",
+									id: `${ctx.prefix}daily`,
+									text: "🎁 Claim .daily",
+								},
+								{
+									type: "quick_reply",
+									id: `${ctx.prefix}eleph`,
+									text: "💎 Recycle .eleph",
+								},
+								{
+									type: "quick_reply",
+									id: `${ctx.prefix}mystudent`,
+									text: "📚 View .mystudent",
+								},
+							],
+						},
+					},
+				},
+			})
 			return
 		}
 
@@ -96,25 +128,15 @@ const command: ICommand = {
 			text += `✨ *Spark Progress:* ${gachaTx.newSpark}/200 Points\n`
 			text += `💡 *Check Roster:* Type *${ctx.prefix}mystudent*`
 
-			// If a 3★ was pulled, fetch and send the top 3★ student's HD artwork!
+			// If a 3★ was pulled, fetch and attach top 3★ student's HD artwork cleanly while keeping result permanent
+			let imgBuf: Buffer | null = null
 			if (has3Star) {
 				const top3Star = pullResult.threeStars[0]!
 				try {
-					const imgBuf = await fetchSchaleImageBuffer([
+					imgBuf = await fetchSchaleImageBuffer([
 						getStudentImageUrl(top3Star.Id, "collection"),
 						getStudentImageUrl(top3Star.Id, "portrait"),
 					])
-					if (imgBuf) {
-						await ctx.sock.sendMessage(
-							ctx.jid,
-							{
-								image: imgBuf,
-								caption: text,
-							},
-							{ quoted: ctx.rawMsg },
-						)
-						return
-					}
 				} catch (err) {
 					logger.warn(
 						"/commands/bluearchive/gacha.ts",
@@ -123,7 +145,41 @@ const command: ICommand = {
 				}
 			}
 
-			await ctx.reply(text)
+			const p = ctx.prefix
+			await sendCommandMenu(ctx, {
+				flowKey: "gacha_result",
+				trackPanel: false,
+				cleanupPreviousOnReplace: false,
+				legacyContent: imgBuf ? { image: imgBuf, caption: text } : text,
+				interactivePayload: {
+					interactive: {
+						header: imgBuf
+							? { image: imgBuf }
+							: { title: "Schale Recruitment Report" },
+						body: text,
+						footer: `💎 ${gachaTx.newPyroxenes.toLocaleString("en-US")} • Spark ${gachaTx.newSpark}/200`,
+						nativeFlow: {
+							buttons: [
+								{
+									type: "quick_reply",
+									id: `${p}gacha 10`,
+									text: "🎲 Pull 10x",
+								},
+								{
+									type: "quick_reply",
+									id: `${p}gacha 1`,
+									text: "🎯 Pull 1x",
+								},
+								{
+									type: "quick_reply",
+									id: `${p}mystudent`,
+									text: "📚 .mystudent",
+								},
+							],
+						},
+					},
+				},
+			})
 		} catch (error) {
 			logger.error("/commands/bluearchive/gacha.ts", `Gacha error: ${error}`)
 			await ctx.reply("⚠️ An error occurred during student recruitment.")

@@ -15,6 +15,7 @@ updated: 2026-12-09
 - [[Hoshino-Backend/modules/baileys/utils/albumHelper|Album Helper (`albumHelper.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/baileysLogger|Baileys Logger Bridge (`baileysLogger.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/chatConsoleHelper|Web Console Chat Helper (`chatConsoleHelper.ts`)]]
+- [[Hoshino-Backend/modules/baileys/utils/commandMenuPanel|Command Menu Panel & Fallback (`commandMenuPanel.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/groupHelper|Group Helper (`groupHelper.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/groupModeration|Group Auto-Moderation (`groupModeration.ts`)]]
 - [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|Interactive Messages (`interactiveMessages.ts`)]]

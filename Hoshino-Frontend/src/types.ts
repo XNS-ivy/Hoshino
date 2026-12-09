@@ -206,6 +206,8 @@ export interface AgentGeneralSettings {
 	goodbyeMessage?: string | null
 	autoRead: boolean
 	typingIndicator: boolean
+	interactiveButtonsEnabled?: boolean
+	panelUpdateMode?: "hybrid" | "new"
 	cooldownEnabled?: boolean
 	cooldownWindowMinutes?: number
 	cooldownQuota?: number

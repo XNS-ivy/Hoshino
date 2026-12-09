@@ -13,6 +13,8 @@ export interface AgentDbRecord {
 	goodbyeMessage?: string | null
 	autoRead?: boolean
 	typingIndicator?: boolean
+	interactiveButtonsEnabled?: boolean
+	panelUpdateMode?: "hybrid" | "new"
 	cooldownEnabled?: boolean
 	cooldownWindowMinutes?: number
 	cooldownQuota?: number
@@ -96,6 +98,8 @@ export class AgentRepository {
 			goodbyeMessage?: string | null
 			autoRead?: boolean
 			typingIndicator?: boolean
+			interactiveButtonsEnabled?: boolean
+			panelUpdateMode?: "hybrid" | "new"
 			cooldownEnabled?: boolean
 			cooldownWindowMinutes?: number
 			cooldownQuota?: number
@@ -127,6 +131,18 @@ export class AgentRepository {
 			data.typingIndicator !== undefined
 				? data.typingIndicator
 				: (current.typingIndicator ?? true)
+		const interactiveButtonsEnabled =
+			data.interactiveButtonsEnabled !== undefined
+				? data.interactiveButtonsEnabled
+				: (current.interactiveButtonsEnabled ?? true)
+		const panelUpdateMode: "hybrid" | "new" =
+			data.panelUpdateMode !== undefined
+				? data.panelUpdateMode === "new"
+					? "new"
+					: "hybrid"
+				: current.panelUpdateMode === "new"
+					? "new"
+					: "hybrid"
 		const cooldownEnabled =
 			data.cooldownEnabled !== undefined
 				? data.cooldownEnabled
@@ -172,6 +188,8 @@ export class AgentRepository {
 				goodbye_message = ${goodbye ?? null},
 				auto_read = ${autoRead},
 				typing_indicator = ${typing},
+				interactive_buttons_enabled = ${interactiveButtonsEnabled},
+				panel_update_mode = ${panelUpdateMode},
 				cooldown_enabled = ${cooldownEnabled},
 				cooldown_window_minutes = ${cooldownWindowMinutes},
 				cooldown_quota = ${cooldownQuota},
@@ -193,6 +211,8 @@ export class AgentRepository {
 				goodbye_message as "goodbyeMessage",
 				auto_read as "autoRead",
 				typing_indicator as "typingIndicator",
+				interactive_buttons_enabled as "interactiveButtonsEnabled",
+				panel_update_mode as "panelUpdateMode",
 				cooldown_enabled as "cooldownEnabled",
 				cooldown_window_minutes as "cooldownWindowMinutes",
 				cooldown_quota as "cooldownQuota",
@@ -271,6 +291,8 @@ export class AgentRepository {
 				goodbye_message as "goodbyeMessage",
 				auto_read as "autoRead",
 				typing_indicator as "typingIndicator",
+				interactive_buttons_enabled as "interactiveButtonsEnabled",
+				panel_update_mode as "panelUpdateMode",
 				cooldown_enabled as "cooldownEnabled",
 				cooldown_window_minutes as "cooldownWindowMinutes",
 				cooldown_quota as "cooldownQuota",
@@ -304,6 +326,8 @@ export class AgentRepository {
 				goodbye_message as "goodbyeMessage",
 				auto_read as "autoRead",
 				typing_indicator as "typingIndicator",
+				interactive_buttons_enabled as "interactiveButtonsEnabled",
+				panel_update_mode as "panelUpdateMode",
 				cooldown_enabled as "cooldownEnabled",
 				cooldown_window_minutes as "cooldownWindowMinutes",
 				cooldown_quota as "cooldownQuota",

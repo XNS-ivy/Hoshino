@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, command, bluearchive, momotalk, bond]
 aliases: [MomoTalk Command, Bond Command]
-updated: 2026-12-01
+updated: 2026-12-09
 ---
 
 # `momotalk` Command
@@ -38,7 +38,7 @@ Provides interactive student MomoTalk chat episodes, Sensei reply choices, Bond 
    - Resolves owned student via `getStudentMatchScore(...) >= 5000` to prevent short substring hijacks.
    - Fetches episode scenarios via `getOrScrapeStudentMomoTalks()` (Wiki scraper), falling back to `MOMO_DIALOGUES` or procedural scenario prompts when unavailable.
    - Persists active interactive session (`momoRepository.setSession()` with 5-minute lifetime).
-   - Sends either the rendered MomoTalk PNG card or student portrait artwork.
+   - Dispatches via [[Hoshino-Backend/modules/baileys/utils/commandMenuPanel|sendCommandMenu]] (`flowKey: "momotalk"`, `cleanupPreviousOnReplace: false`): attaches the rendered MomoTalk PNG card (or portrait fallback) as `interactive.header` with quick-reply buttons `[1]`, `[2]`, `[3]` (`momo 1`..`3`) when interactive buttons are enabled, seamlessly falling back to `{ image, caption }` in Legacy mode or on send rejection.
 
 ## Error Handling & Edge Cases
 - Guards against unintended substring matches on student names via `getStudentMatchScore >= 5000`.
