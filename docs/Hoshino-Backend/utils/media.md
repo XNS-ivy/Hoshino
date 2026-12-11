@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, utils, media, ffmpeg, transcoder]
-aliases: [MediaTranscoder, transcodeForWhatsapp]
-updated: 2026-12-08
+aliases: [MediaTranscoder, transcodeForWhatsapp, normalizeImageForWhatsapp]
+updated: 2026-12-11
 ---
 
 # 🎞️ WhatsApp Media Transcoder (`media.ts`)
@@ -42,3 +42,6 @@ Center-crops (`min(iw,ih)` square) and scales videos/GIFs into `512x512` `yuv420
 
 ### `convertStickerWebpToMp4(webpBuffer: Buffer, audioBuffer?: Buffer | null): Promise<{ buffer: Buffer; isAnimated: boolean; hasAudio: boolean }>`
 Unpacks animated WebP frames via `sharp(..., { animated: true }).gif()` and converts them cleanly into MP4 (muxing embedded Sound Sticker `audioBuffer` with `-stream_loop -1 ... -shortest` when present, or `-loop 1` still image for static Sound Stickers).
+
+### `NormalizedWhatsappImage` & `normalizeImageForWhatsapp(inputBuffer: Buffer, fallbackMimetype?: string): Promise<NormalizedWhatsappImage>`
+Normalizes downloaded photo buffers (`image/webp`, `image/avif`, `image/heic`, JPEG/PNG variants) into WhatsApp-compatible `image/jpeg` buffers with `{ buffer, mimetype, width?, height? }` using `sharp`, preventing WhatsApp client rendering failures or Jimp thumbnail extraction crashes on modern image formats.

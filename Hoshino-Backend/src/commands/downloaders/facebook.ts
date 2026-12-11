@@ -65,6 +65,7 @@ const command: ICommand = {
 					{
 						image: result.buffer,
 						caption,
+						mimetype: result.mimetype || "image/jpeg",
 					},
 					{ quoted: ctx.rawMsg },
 				)
@@ -80,10 +81,12 @@ const command: ICommand = {
 					result.images.map((url) => ({ kind: "image", url })),
 					{ quoted: ctx.rawMsg, headerCaption: caption, maxItems: 10 },
 				)
+				if (sentCount === 0) {
+					await progress.fail("⚠️ Unable to download Facebook album photos.")
+					return
+				}
 				await progress.complete(
-					sentCount > 0
-						? `✅ *Sent ${sentCount} Facebook photo(s) as album.*`
-						: "⚠️ Unable to download Facebook album photos.",
+					`✅ *Sent ${sentCount} Facebook photo(s) as album.*`,
 				)
 			} else if (result.type === "video" && result.buffer) {
 				const isLarge = (result.sizeBytes || 0) > 60 * 1024 * 1024

@@ -57,7 +57,12 @@ const command: ICommand = {
 			// Preserve non-sound static/animated sticker
 			await ctx.sock.sendMessage(
 				ctx.jid,
-				{ sticker: taggedSticker },
+				{
+					sticker: taggedSticker,
+					...(sticker.isAnimated ? { isAnimated: true } : {}),
+					width: 512,
+					height: 512,
+				},
 				{ quoted: ctx.rawMsg },
 			)
 		} catch (error) {

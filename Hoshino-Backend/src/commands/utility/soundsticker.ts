@@ -59,13 +59,13 @@ const command: ICommand = {
 		"soundsticker PackName | AuthorName",
 	],
 	allowedMediaTypes: ["video", "document", "text"],
-	executionTimeout: 60_000,
+	executionTimeout: 120_000,
 	execute: async (args: string[], ctx: CommandContext) => {
 		try {
 			const targetMsg = await resolveVideoTarget(ctx)
 			if (!targetMsg) {
 				await ctx.reply(
-					`❌ Send or reply to a video with audio using *${ctx.prefix}soundsticker* to convert it into a Sound Sticker!\n\n💡 *Available Options:*\n• *crop* - Crop into a 1:1 square\n• *hq / lq* - High quality / Low quality\n• *cover / fill / contain* - Fit mode\n• *fps8 / fps12 / fps15 / fps24* - Frame rate\n• *3s / 5s / 8s / 10s / 15s / 20s* - Max duration\n• *PackName | AuthorName* - Custom EXIF Metadata`,
+					`❌ Send or reply to a video with audio using *${ctx.prefix}soundsticker* to convert it into a Sound Sticker!\n\n💡 *Available Options:*\n• *crop* - Crop into a 1:1 square\n• *hq / lq* - High quality / Low quality\n• *cover / fill / contain* - Fit mode\n• *fps8 / fps12 / fps15 / fps24* - Frame rate\n• *1s–30s* (e.g. *5s / 10s / 15s / 30s*) - Max duration (up to 30s, <= 5 MB total)\n• *PackName | AuthorName* - Custom EXIF Metadata`,
 				)
 				return
 			}

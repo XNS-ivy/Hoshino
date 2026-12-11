@@ -1,6 +1,7 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
 import { logger } from "@utils/logger"
 import {
+	isAnimatedWebpBuffer,
 	makeAnimatedSticker,
 	makeSticker,
 	parseStickerOptions,
@@ -16,10 +17,11 @@ const command: ICommand = {
 		"sticker crop",
 		"sticker crop hq",
 		"sticker cover",
-		"sticker fps15 5s",
+		"sticker fps15 15s",
 		"sticker PackName | AuthorName",
 	],
 	allowedMediaTypes: ["image", "video", "document", "text"],
+	executionTimeout: 120_000,
 	execute: async (args: string[], ctx: CommandContext) => {
 		try {
 			const quoted = await ctx.getQuotedMessage()
@@ -60,7 +62,7 @@ const command: ICommand = {
 
 			if (!targetMsg) {
 				await ctx.reply(
-					`❌ Send or reply to an image/video/GIF with *${ctx.prefix}sticker* to convert it into a sticker!\n\n💡 *Available Options:*\n• *crop* - Crop into a 1:1 square\n• *hq / lq* - High quality / Low quality\n• *cover / fill / contain* - Image fit mode\n• *fps8 / fps12 / fps15 / fps24* - Animated frame rate\n• *3s / 5s / 8s* - Max animation duration\n• *PackName | AuthorName* - Custom EXIF Metadata`,
+					`❌ Send or reply to an image/video/GIF with *${ctx.prefix}sticker* to convert it into a sticker!\n\n💡 *Available Options:*\n• *crop* - Crop into a 1:1 square\n• *hq / lq* - High quality / Low quality\n• *cover / fill / contain* - Image fit mode\n• *fps8 / fps12 / fps15 / fps24* - Animated frame rate\n• *1s–30s* (e.g. *5s / 10s / 15s / 30s*) - Max animation duration (up to 30s, <= 5 MB)\n• *PackName | AuthorName* - Custom EXIF Metadata`,
 				)
 				return
 			}
@@ -93,9 +95,15 @@ const command: ICommand = {
 				return
 			}
 
+			const isAnimatedOutput = isAnimated && isAnimatedWebpBuffer(stickerBuffer)
 			await ctx.sock.sendMessage(
 				ctx.jid,
-				{ sticker: stickerBuffer },
+				{
+					sticker: stickerBuffer,
+					...(isAnimatedOutput ? { isAnimated: true } : {}),
+					width: 512,
+					height: 512,
+				},
 				{ quoted: ctx.rawMsg },
 			)
 		} catch (error) {

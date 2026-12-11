@@ -57,25 +57,46 @@ const command: ICommand = {
 					{
 						image: result.buffer,
 						caption,
+						mimetype: result.mimetype || "image/jpeg",
 					},
 					{ quoted: ctx.rawMsg },
 				)
 				await progress.complete("✅ *Twitter / X photo sent.*")
-			} else if (result.type === "images" && result.images?.length) {
+			} else if (
+				(result.type === "album" && result.items?.length) ||
+				(result.type === "images" && result.images?.length)
+			) {
+				const albumSources = result.items?.length
+					? result.items.map((item) => ({
+							kind:
+								item.kind === "image"
+									? ("image" as const)
+									: ("video" as const),
+							url: item.url,
+						}))
+					: (result.images || []).map((url) => ({
+							kind: "image" as const,
+							url,
+						}))
+
 				await progress.update(
-					`📸 *Downloading ${result.images.length} Twitter photo(s) as album...*`,
+					`📸 *Downloading ${albumSources.length} Twitter / X media item(s) as album...*`,
 				)
 
 				const sentCount = await sendMediaAlbumFromUrls(
 					ctx.sock,
 					ctx.jid,
-					result.images.map((url) => ({ kind: "image", url })),
+					albumSources,
 					{ quoted: ctx.rawMsg, headerCaption: caption, maxItems: 10 },
 				)
+				if (sentCount === 0) {
+					await progress.fail(
+						"⚠️ Unable to download Twitter / X album media items.",
+					)
+					return
+				}
 				await progress.complete(
-					sentCount > 0
-						? `✅ *Sent ${sentCount} Twitter / X photo(s) as album.*`
-						: "⚠️ Unable to download Twitter / X album photos.",
+					`✅ *Sent ${sentCount} Twitter / X media item(s) as album.*`,
 				)
 			} else if (result.type === "gif" && result.buffer) {
 				await ctx.sock.sendMessage(

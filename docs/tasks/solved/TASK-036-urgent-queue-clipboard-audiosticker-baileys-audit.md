@@ -24,9 +24,9 @@ updated: 2026-12-11
    - Added `resolveDownloadableMediaMessage()` in [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker.ts]] ([soundSticker.ts](../../../Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts)) to unwrap `audioStickerMessage`, `ephemeralMessage`, `deviceSentMessage`, `protocolMessage.editedMessage`, and template envelopes into a single-key `WAMessage` (preserving the media object reference for `reuploadRequest`).
    - Wired into [[Hoshino-Backend/modules/baileys/socket|socket.ts]] (`downloadMessageMedia()` + `isExpectedUnavailableMediaError()`), [[Hoshino-Backend/services/contextBuilder|contextBuilder.ts]], [[Hoshino-Backend/modules/baileys/utils/stickerMediaHelper|stickerMediaHelper.ts]], and [[Hoshino-Backend/modules/baileys/utils/messageParser|messageParser.ts]].
    - Added unit test coverage in [soundSticker.test.ts](../../../Hoshino-Backend/tests/soundSticker.test.ts).
-3. **`URGENT-005` (P2 — Baileys `7.2.0` Telemetry Audit, Retained in `URGENT_TASKS.md`)**:
-   - Confirmed `baileys@7.2.0` (`messages-recv.js:1145-1149`) still omits the `primary_identity_pub` guard matching upstream `WhiskeySockets/Baileys#2600` (closed `Stale`) and `#2488`.
-   - Kept [[Hoshino-Backend/modules/baileys/utils/baileysLogger|baileysLogger.ts]] error reporting intact, audited local PostgreSQL `public.crash_issues` (`0` rows locally; `#54`–`#69` reside on VPS), and documented the upstream reference locally without opening duplicate GitHub issues.
+3. **`URGENT-005` (P2 — Baileys `7.2.0` Telemetry Audit, Archived & Cleared)**:
+   - Confirmed `baileys@7.2.0` (`messages-recv.js:1145-1149`) still omits the `primary_identity_pub` guard matching upstream `WhiskeySockets/Baileys#2600` (closed `Stale`) and `#2488`, alongside expected pre-sync `SignalError: no sender key record` (`auth-utils.js:402`) and transient `503`/keep-alive reconnects.
+   - Kept [[Hoshino-Backend/modules/baileys/utils/baileysLogger|baileysLogger.ts]] error reporting intact, audited local PostgreSQL `public.crash_issues` (`0` rows locally; `#54`–`#69` reside on VPS), archived all findings into [[memory/02_TOOLCHAIN_CI_AND_GOTCHAS|02_TOOLCHAIN_CI_AND_GOTCHAS]], and cleared [[URGENT_TASKS|docs/URGENT_TASKS.md]] back to `*(No active urgent tasks)*`.
 
 ---
 

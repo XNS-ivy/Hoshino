@@ -35,7 +35,9 @@ flowchart LR
 - *None — see [[tasks/pending/README|pending/README]]*
 
 ### 🔄 In Progress (`in-progress/`)
-- *None — see [[tasks/in-progress/README|in-progress/README]]*
+| ID | Task File | Related Modules | Started |
+| :--- | :--- | :--- | :--- |
+| *(None)* | *(No active in-progress tasks)* | — | — |
 
 ### ✅ Solved — Awaiting User Verification (`solved/`)
 
@@ -77,6 +79,8 @@ flowchart LR
 | `TASK-034` | [[tasks/solved/TASK-034-interactive-button-fallback-and-panel-edit-mode\|Per-Agent Interactive Button Toggle, Legacy Fallback & Hybrid Panel Edit/Replace Mode]] | [[Hoshino-Backend/modules/baileys/utils/commandMenuPanel\|CommandMenuPanel]], [[Hoshino-Backend/commands/owner/buttonmode\|buttonmode Command]], [[Hoshino-Backend/repositories/agent.repository\|AgentRepository]], [[Hoshino-Frontend/components/settings/GeneralSettingsTab\|GeneralSettingsTab]] | 2026-12-09 |
 | `TASK-035` | [[tasks/solved/TASK-035-fix-menu-nativeflow-nack-479-and-frontend-autosave\|Fix `.menu` `smax-invalid (479)` Rejection, Async NACK Legacy Fallback & Frontend Switch Auto-Save]] | [[Hoshino-Backend/commands/utility/help\|help.ts]], [[Hoshino-Backend/modules/baileys/utils/commandMenuPanel\|commandMenuPanel.ts]], [[Hoshino-Backend/modules/baileys/utils/interactiveMessages\|interactiveMessages.ts]], [[Hoshino-Frontend/components/settings/GeneralSettingsTab\|GeneralSettingsTab.tsx]] | 2026-12-09 |
 | `TASK-036` | [[tasks/solved/TASK-036-urgent-queue-clipboard-audiosticker-baileys-audit\|Execute Active Urgent Queue (`URGENT-003`, `URGENT-004`, `URGENT-005`)]] | [[URGENT_TASKS\|Urgent Tasks Queue]], [[Hoshino-Frontend/utils/clipboard\|clipboard.ts]], [[Hoshino-Frontend/components/modals/PairingCodeGuide\|PairingCodeGuide]], [[Hoshino-Backend/modules/baileys/socket\|SocketManager]], [[Hoshino-Backend/modules/baileys/utils/soundSticker\|SoundSticker]] | 2026-12-11 |
+| `TASK-037` | [[tasks/solved/TASK-037-fix-facebook-photo-and-ig-twitter-album-downloaders\|Fix Facebook Photo Icon Bug & IG/Twitter Album Downloaders]] | [[Hoshino-Backend/utils/facebook\|facebook.ts]], [[Hoshino-Backend/utils/instagram\|instagram.ts]], [[Hoshino-Backend/utils/twitter\|twitter.ts]], [[Hoshino-Backend/modules/baileys/utils/albumHelper\|albumHelper.ts]] | 2026-12-11 |
+| `TASK-038` | [[tasks/solved/TASK-038-increase-sticker-limit-5mb-30s\|Raise Animated & Sound Sticker Limits to 5 MB & Max 30s Duration]] | [[Hoshino-Backend/utils/sticker\|sticker.ts]], [[Hoshino-Backend/commands/utility/sticker\|sticker.ts]], [[Hoshino-Backend/commands/utility/soundsticker\|soundsticker.ts]] | 2026-12-11 |
 
 ---
 

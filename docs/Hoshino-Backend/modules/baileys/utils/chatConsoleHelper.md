@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, utils, web-console, chat]
 aliases: [ChatConsoleHelper, chatConsoleHelper.ts]
-updated: 2026-12-02
+updated: 2026-12-11
 ---
 
 # 💬 Web Console Chat Helper (`chatConsoleHelper.ts`)
@@ -14,7 +14,7 @@ updated: 2026-12-02
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/utils/media|convertToVoiceNote]], [[Hoshino-Backend/utils/sticker|makeSticker / makeAnimatedSticker]], [[Hoshino-Backend/modules/baileys/socket|findStoredMessage]]
+- **Internal**: [[Hoshino-Backend/repositories/message.repository|messageRepository]], [[Hoshino-Backend/utils/media|convertToVoiceNote]], [[Hoshino-Backend/utils/sticker|makeSticker / makeAnimatedSticker / isAnimatedWebpBuffer]], [[Hoshino-Backend/modules/baileys/socket|findStoredMessage]]
 - **External**: `baileys` (`AnyMessageContent`, `MinimalMessage`, `WAMessage`, `WAMessageKey`, `getAudioWaveform`, `isJidGroup`, `jidNormalizedUser`), `sharp`
 
 ---
@@ -32,7 +32,7 @@ updated: 2026-12-02
 - **`validateHttpMediaUrl(rawUrl: string): string`** — Delegates to [[Hoshino-Backend/utils/networkGuard|assertSafeExternalUrl]] to enforce strictly `http:` / `https:` URLs targeting non-private hosts (`fetchBoundedBuffer` enforces 25 MB limit and 15s timeout).
 - **`isAnimatedMediaInput(buffer: Buffer, mimetype?: string, fileName?: string): boolean`** — Detects GIF, MP4, MOV, WebM inputs by MIME, extension, or header bytes.
 - **`buildOutgoingMessageContent(input: WebConsoleSendRequest): Promise<AnyMessageContent>`** — Translates Web Console payloads into Baileys `AnyMessageContent`:
-  - `sticker`: Auto-converts images, GIFs, animated WebP (`sharp.metadata().pages > 1`), or short videos via `makeAnimatedSticker` / `makeSticker` with EXIF metadata.
+  - `sticker`: Auto-converts images, GIFs, animated WebP (`sharp.metadata().pages > 1`), or videos (up to `30s` / `5 MB`) via `makeAnimatedSticker` / `makeSticker` with EXIF metadata and preserves `isAnimated` (`isAnimatedWebpBuffer()`) + `512x512` dimensions.
   - `audio`: Transcodes voice notes (`ptt !== false`) via `convertToVoiceNote()` to mono 48kHz Ogg/Opus + `getAudioWaveform()`.
   - `poll`: Enforces non-empty question + 2–12 trimmed options + `selectableCount`.
 - **`buildQuotedWAMessage(agentId, quotedMsgId, jid): Promise<WAMessage | undefined>`** — Looks up `findStoredMessage()` in RAM first, falling back to `messageRepository.getMessageById()`.

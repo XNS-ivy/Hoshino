@@ -64,10 +64,14 @@ export const STICKER_ARG_MAP: Record<string, Partial<StickerOptions>> = {
 	"10s": { duration: 10 },
 	"15s": { duration: 15 },
 	"20s": { duration: 20 },
+	"25s": { duration: 25 },
+	"30s": { duration: 30 },
 }
 
-const MAX_SOUND_AUDIO_BYTES = 900 * 1024
-const MAX_SOUND_DURATION_SEC = 30
+export const MAX_STICKER_DURATION_SEC = 30
+export const MAX_STICKER_WEBP_KB = 5 * 1024
+export const MAX_SOUND_STICKER_WEBP_KB = 4 * 1024
+export const MAX_SOUND_AUDIO_BYTES = 1024 * 1024
 
 interface MediaProbeResult {
 	hasVideo: boolean
@@ -117,19 +121,30 @@ export async function probeMediaStreams(
 }
 
 /**
- * Parses command args into StickerOptions, extracting flags (crop, hq, cover, fps15, etc.) and EXIF Pack/Publisher names.
+ * Parses command args into StickerOptions, extracting flags (crop, hq, cover, fps15, 1s..30s, etc.) and EXIF Pack/Publisher names.
  */
 export function parseStickerOptions(args: string[]): StickerOptions {
 	const opt: StickerOptions = {}
 	const remainingArgs: string[] = []
 
 	for (const arg of args) {
-		const mapped = STICKER_ARG_MAP[arg.toLowerCase()]
+		const lower = arg.trim().toLowerCase()
+		const mapped = STICKER_ARG_MAP[lower]
 		if (mapped) {
 			Object.assign(opt, mapped)
-		} else {
-			remainingArgs.push(arg)
+			continue
 		}
+
+		const durationMatch = lower.match(/^(\d{1,3})s$/)
+		if (durationMatch?.[1]) {
+			const parsedSec = Number.parseInt(durationMatch[1], 10)
+			if (Number.isFinite(parsedSec) && parsedSec >= 1) {
+				opt.duration = Math.min(MAX_STICKER_DURATION_SEC, parsedSec)
+				continue
+			}
+		}
+
+		remainingArgs.push(arg)
 	}
 
 	const fullText = remainingArgs.join(" ").trim()
@@ -144,6 +159,22 @@ export function parseStickerOptions(args: string[]): StickerOptions {
 	}
 
 	return opt
+}
+
+/**
+ * Checks whether a WebP buffer carries an animated RIFF `ANIM` chunk.
+ */
+export function isAnimatedWebpBuffer(buffer: Buffer): boolean {
+	if (buffer.length < 16) return false
+	if (
+		buffer.subarray(0, 4).toString("ascii") !== "RIFF" ||
+		buffer.subarray(8, 12).toString("ascii") !== "WEBP"
+	) {
+		return false
+	}
+	return buffer
+		.subarray(12, Math.min(buffer.length, 4096))
+		.includes(Buffer.from("ANIM"))
 }
 
 /**
@@ -216,13 +247,19 @@ async function buildAnimatedWebpWithFallback(
 	rawBuffer: Buffer,
 	opt: StickerOptions,
 	defaultDuration: number,
+	maxSizeKb = MAX_STICKER_WEBP_KB,
+	probedDurationSec?: number | null,
 ): Promise<{ sticker: Buffer; durationSec: number; isAnimated: boolean }> {
 	const packname = opt.packname ?? "Hoshino Bot"
 	const publisher = opt.publisher ?? "XNS-ivy"
-	let duration = Math.min(
-		MAX_SOUND_DURATION_SEC,
+	const targetDuration = Math.min(
+		MAX_STICKER_DURATION_SEC,
 		Math.max(0.5, opt.duration ?? defaultDuration),
 	)
+	let duration =
+		probedDurationSec && probedDurationSec > 0
+			? Math.min(targetDuration, probedDurationSec)
+			: targetDuration
 	let fps = opt.fps ?? 15
 	let quality = opt.quality ?? 70
 	const crop = opt.crop ?? false
@@ -257,7 +294,7 @@ async function buildAnimatedWebpWithFallback(
 				"-y",
 				output,
 			],
-			30_000,
+			60_000,
 		)
 	}
 
@@ -274,7 +311,7 @@ async function buildAnimatedWebpWithFallback(
 				quality = 50
 				if (!opt.fps) fps = 12
 			},
-			condition: (kb) => kb > 850 && !opt.quality,
+			condition: (kb) => kb > maxSizeKb && !opt.quality,
 		},
 		{
 			apply: () => {
@@ -282,7 +319,7 @@ async function buildAnimatedWebpWithFallback(
 				quality = 45
 				if (!opt.fps) fps = 12
 			},
-			condition: (kb) => kb > 850,
+			condition: (kb) => kb > maxSizeKb,
 		},
 		{
 			apply: () => {
@@ -290,7 +327,7 @@ async function buildAnimatedWebpWithFallback(
 				quality = 35
 				if (!opt.fps) fps = 10
 			},
-			condition: (kb) => kb > 850,
+			condition: (kb) => kb > maxSizeKb,
 		},
 		{
 			apply: () => {
@@ -298,7 +335,7 @@ async function buildAnimatedWebpWithFallback(
 				quality = 25
 				if (!opt.fps) fps = 8
 			},
-			condition: (kb) => kb > 850,
+			condition: (kb) => kb > maxSizeKb,
 		},
 	]
 
@@ -310,8 +347,14 @@ async function buildAnimatedWebpWithFallback(
 		stat = await fs.stat(output).catch(() => ({ size: 0 }))
 	}
 
-	// Tier 6 (Last Resort): Gently trim duration if 256x256 @ 8fps still exceeds 850KB
-	while (stat.size / 1024 > 850 && duration > 2.0 && !opt.duration) {
+	// Tier 6 (Last Resort): Gently trim duration only if lowest compression tier still exceeds maxSizeKb
+	let trimAttempts = 0
+	while (
+		stat.size / 1024 > maxSizeKb &&
+		duration > 2.0 &&
+		trimAttempts < 6
+	) {
+		trimAttempts++
 		duration = Math.max(2.0, Number((duration * 0.85).toFixed(2)))
 		await runFfmpeg(buildVf(fps, crop, size), quality, duration)
 		stat = await fs.stat(output).catch(() => ({ size: 0 }))
@@ -422,12 +465,15 @@ export async function makeAnimatedSticker(
 	await fs.writeFile(input, buffer)
 
 	try {
+		const probe = await probeMediaStreams(input)
 		const { sticker } = await buildAnimatedWebpWithFallback(
 			input,
 			output,
 			buffer,
 			opt,
-			6.0,
+			MAX_STICKER_DURATION_SEC,
+			MAX_STICKER_WEBP_KB,
+			probe.durationSec,
 		)
 		return sticker
 	} finally {
@@ -467,7 +513,15 @@ export async function makeSoundSticker(
 		}
 
 		const { sticker, durationSec, isAnimated } =
-			await buildAnimatedWebpWithFallback(input, webpOutput, buffer, opt, 8.0)
+			await buildAnimatedWebpWithFallback(
+				input,
+				webpOutput,
+				buffer,
+				opt,
+				MAX_STICKER_DURATION_SEC,
+				MAX_SOUND_STICKER_WEBP_KB,
+				probe.durationSec,
+			)
 
 		const effectiveDurationSec = probe.durationSec
 			? Math.min(durationSec, probe.durationSec)
