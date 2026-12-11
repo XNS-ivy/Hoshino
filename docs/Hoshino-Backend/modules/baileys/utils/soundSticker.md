@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, utils, sticker, protobuf]
 aliases: [SoundSticker, soundSticker.ts, SoundStickerCodec]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # 🔊 WhatsApp Sound Sticker Wire Codec (`soundSticker.ts`)
@@ -37,6 +37,7 @@ Message
 - `STICKER_AUDIO_PROP = "soundStickerAudio"`: Property attached to decoded incoming `StickerMessage` instances when field `134` contains embedded audio.
 - `StickerWithAudio`: `proto.Message.IStickerMessage & { soundStickerAudio?: proto.Message.IAudioMessage }`
 - `SendSoundStickerInput`: `{ sticker: Buffer; audio: Buffer; durationMs: number; isAnimated?: boolean; quoted?: WAMessage }`
+- `ResolvedDownloadableMedia`: `{ targetMsg: WAMessage; mimetype: string }`
 
 ---
 
@@ -63,3 +64,6 @@ Encrypts and uploads `audio/ogg; codecs=opus` via `prepareWAMessageMedia`, attac
 
 ### `sendSoundSticker(sock, jid, input): Promise<WAMessage>`
 Ensures codec hooks are installed, uploads WebP visual and Ogg/Opus audio in parallel, constructs the `WAMessage` via `generateWAMessageFromContent()`, attaches `STICKER_AUDIO_PROP` on `stickerMessage` and `SOUND_STICKER_BYTES` wrapper bytes, relays via `sock.relayMessage()`, and emits an `"append"` `messages.upsert` event so `messageStore` and reply lookups (`swm`, `tovideo`, `toaudio`, `tovn`) have instant audio metadata access.
+
+### `resolveDownloadableMediaMessage(rawMsg: WAMessage): ResolvedDownloadableMedia | null`
+Unwraps nested containers (`audioStickerMessage`, `ephemeralMessage`, `viewOnceMessage*`, `deviceSentMessage`, `protocolMessage.editedMessage`, and `extractMessageContent()` templates) into a single-key `WAMessage` (`stickerMessage`, `imageMessage`, `videoMessage` for both video & `ptvMessage`, `audioMessage`, or `documentMessage`) while preserving the underlying media object reference for `reuploadRequest` mutations and inferring an accurate `mimetype`. Returns `null` cleanly if no valid media locator (`url`, `directPath`, or `thumbnailDirectPath`) is present.

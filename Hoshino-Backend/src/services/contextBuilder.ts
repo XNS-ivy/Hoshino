@@ -3,6 +3,7 @@ import type {
 	MessageKind,
 	ParsedQuotedMessage,
 } from "@customTypes/command"
+import { resolveDownloadableMediaMessage } from "@modules/baileys/utils/soundSticker"
 import { commandRepository } from "@repositories/command.repository"
 import type {
 	AnyMessageContent,
@@ -917,8 +918,10 @@ export function buildCommandContext(
 						key: quotedKey,
 						message: quotedMsg,
 					} as WAMessage
+					const resolved = resolveDownloadableMediaMessage(fakeMsg)
+					if (!resolved) return null
 					const buffer = (await downloadMediaMessage(
-						fakeMsg,
+						resolved.targetMsg,
 						"buffer",
 						{},
 						{
@@ -940,8 +943,13 @@ export function buildCommandContext(
 	const getMediaBuffer = async (): Promise<Buffer | null> => {
 		if (mediaBufferCache !== undefined) return mediaBufferCache
 		try {
+			const resolved = resolveDownloadableMediaMessage(rawMsg)
+			if (!resolved) {
+				mediaBufferCache = null
+				return null
+			}
 			const buffer = (await downloadMediaMessage(
-				rawMsg,
+				resolved.targetMsg,
 				"buffer",
 				{},
 				{

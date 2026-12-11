@@ -1,6 +1,7 @@
 import type React from "react"
-import { useState } from "react"
-import { Check, Copy } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { AlertTriangle, Check, Copy } from "lucide-react"
+import { copyTextToClipboard } from "../../utils/clipboard"
 import { SharpButton } from "../ui/SharpButton"
 
 interface PairingCodeGuideProps {
@@ -11,13 +12,35 @@ interface PairingCodeGuideProps {
 export const PairingCodeGuide: React.FC<PairingCodeGuideProps> = ({
 	pairingCode,
 }) => {
-	const [copied, setCopied] = useState(false)
+	const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
+		"idle",
+	)
+	const resetTimerRef = useRef<number | null>(null)
 
-	const handleCopy = () => {
-		navigator.clipboard.writeText(pairingCode)
-		setCopied(true)
-		window.setTimeout(() => setCopied(false), 2000)
+	useEffect(() => {
+		return () => {
+			if (resetTimerRef.current !== null) {
+				window.clearTimeout(resetTimerRef.current)
+			}
+		}
+	}, [])
+
+	const handleCopy = async () => {
+		if (resetTimerRef.current !== null) {
+			window.clearTimeout(resetTimerRef.current)
+		}
+		const ok = await copyTextToClipboard(pairingCode)
+		setCopyState(ok ? "copied" : "failed")
+		resetTimerRef.current = window.setTimeout(
+			() => {
+				setCopyState("idle")
+				resetTimerRef.current = null
+			},
+			ok ? 2000 : 3500,
+		)
 	}
+
+	const copied = copyState === "copied"
 
 	return (
 		<div
@@ -40,7 +63,7 @@ export const PairingCodeGuide: React.FC<PairingCodeGuideProps> = ({
 
 			<div className="pairing-code-box">{pairingCode}</div>
 
-			<SharpButton variant="surface" size="sm" onClick={handleCopy}>
+			<SharpButton variant="surface" size="sm" onClick={() => void handleCopy()}>
 				{copied ? (
 					<Check size={14} color="var(--color-status-green)" />
 				) : (
@@ -48,6 +71,20 @@ export const PairingCodeGuide: React.FC<PairingCodeGuideProps> = ({
 				)}
 				{copied ? "Copied to clipboard" : "Copy Pairing Code"}
 			</SharpButton>
+
+			{copyState === "failed" && (
+				<div
+					className="modal-alert modal-alert--amber"
+					role="status"
+					style={{ width: "100%", fontSize: "12px" }}
+				>
+					<AlertTriangle size={15} style={{ flexShrink: 0, marginTop: "1px" }} />
+					<span>
+						Clipboard access is blocked on this browser context. Select and copy
+						the pairing code above manually.
+					</span>
+				</div>
+			)}
 
 			<div className="modal-guide-steps">
 				<strong style={{ color: "var(--color-text-main)" }}>

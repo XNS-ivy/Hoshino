@@ -5,9 +5,11 @@ import {
 	timingSafeEqual,
 } from "node:crypto"
 import {
+	extractMessageContent,
 	generateWAMessageFromContent,
 	getAudioWaveform,
 	getMediaKeys,
+	normalizeMessageContent,
 	prepareWAMessageMedia,
 	proto,
 	type WAMessage,
@@ -445,4 +447,139 @@ export async function sendSoundSticker(
 	await sock.relayMessage(jid, content, { messageId: fullMsg.key.id })
 	sock.ev.emit("messages.upsert", { messages: [fullMsg], type: "append" })
 	return fullMsg
+}
+
+export interface ResolvedDownloadableMedia {
+	targetMsg: WAMessage
+	mimetype: string
+}
+
+type MediaPayloadCandidate = {
+	url?: string | null
+	directPath?: string | null
+	thumbnailDirectPath?: string | null
+	mimetype?: string | null
+}
+
+function hasDownloadableMediaLocator(media: MediaPayloadCandidate): boolean {
+	return Boolean(media.url || media.directPath || media.thumbnailDirectPath)
+}
+
+function withDownloadMediaKeys<T extends MediaPayloadCandidate>(media: T): T {
+	if ("url" in media || "thumbnailDirectPath" in media) {
+		return media
+	}
+	return { ...media, url: undefined }
+}
+
+function unwrapDownloadableContainer(
+	rawMessage: proto.IMessage | null | undefined,
+): proto.IMessage | undefined {
+	let current = rawMessage ?? undefined
+	for (let depth = 0; depth < 6 && current; depth++) {
+		const normalized = normalizeMessageContent(current) || current
+		if (normalized.audioStickerMessage?.message) {
+			current = normalized.audioStickerMessage.message
+			continue
+		}
+		if (normalized.deviceSentMessage?.message) {
+			current = normalized.deviceSentMessage.message
+			continue
+		}
+		if (normalized.protocolMessage?.editedMessage) {
+			current = normalized.protocolMessage.editedMessage
+			continue
+		}
+		return normalized
+	}
+	return current
+}
+
+/**
+ * Unwraps nested WhatsApp containers (`audioStickerMessage`, `ephemeralMessage`, `deviceSentMessage`,
+ * and template messages) into a single-key `WAMessage` compatible with Baileys `downloadMediaMessage`.
+ */
+export function resolveDownloadableMediaMessage(
+	rawMsg: WAMessage,
+): ResolvedDownloadableMedia | null {
+	const unwrapped = unwrapDownloadableContainer(rawMsg.message)
+	if (!unwrapped) return null
+
+	const extracted = extractMessageContent(unwrapped) || unwrapped
+
+	if (
+		extracted.stickerMessage &&
+		hasDownloadableMediaLocator(extracted.stickerMessage)
+	) {
+		return {
+			targetMsg: {
+				...rawMsg,
+				message: {
+					stickerMessage: withDownloadMediaKeys(extracted.stickerMessage),
+				},
+			},
+			mimetype: extracted.stickerMessage.mimetype || "image/webp",
+		}
+	}
+
+	if (
+		extracted.imageMessage &&
+		hasDownloadableMediaLocator(extracted.imageMessage)
+	) {
+		return {
+			targetMsg: {
+				...rawMsg,
+				message: {
+					imageMessage: withDownloadMediaKeys(extracted.imageMessage),
+				},
+			},
+			mimetype: extracted.imageMessage.mimetype || "image/jpeg",
+		}
+	}
+
+	const videoOrPtv = extracted.videoMessage || extracted.ptvMessage
+	if (videoOrPtv && hasDownloadableMediaLocator(videoOrPtv)) {
+		return {
+			targetMsg: {
+				...rawMsg,
+				message: {
+					videoMessage: withDownloadMediaKeys(videoOrPtv),
+				},
+			},
+			mimetype: videoOrPtv.mimetype || "video/mp4",
+		}
+	}
+
+	if (
+		extracted.audioMessage &&
+		hasDownloadableMediaLocator(extracted.audioMessage)
+	) {
+		return {
+			targetMsg: {
+				...rawMsg,
+				message: {
+					audioMessage: withDownloadMediaKeys(extracted.audioMessage),
+				},
+			},
+			mimetype: extracted.audioMessage.mimetype || "audio/ogg",
+		}
+	}
+
+	if (
+		extracted.documentMessage &&
+		hasDownloadableMediaLocator(extracted.documentMessage)
+	) {
+		return {
+			targetMsg: {
+				...rawMsg,
+				message: {
+					documentMessage: withDownloadMediaKeys(extracted.documentMessage),
+				},
+			},
+			mimetype:
+				extracted.documentMessage.mimetype || "application/octet-stream",
+		}
+	}
+
+	return null
 }

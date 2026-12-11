@@ -9,6 +9,7 @@ import {
 	toggleAnalyticsApp,
 } from "../../services/api"
 import type { AnalyticsAppRecord } from "../../types"
+import { copyTextToClipboard } from "../../utils/clipboard"
 import { SharpButton } from "../ui/SharpButton"
 import { SharpTabs } from "../ui/SharpTabs"
 import { StatusPill } from "../ui/StatusPill"
@@ -57,12 +58,12 @@ export const AnalyticsSdkTab: React.FC<AnalyticsSdkTabProps> = ({
 	const activeApiKey = selectedApp?.apiKey || "hsh_internal_default"
 
 	const handleCopy = async (id: string, text: string) => {
-		try {
-			await navigator.clipboard.writeText(text)
+		const ok = await copyTextToClipboard(text)
+		if (ok) {
 			setCopiedKey(id)
-			setTimeout(() => setCopiedKey(null), 1800)
-		} catch {
-			onNotify("error", "Clipboard access denied")
+			window.setTimeout(() => setCopiedKey(null), 1800)
+		} else {
+			onNotify("error", "Clipboard access denied — please copy manually")
 		}
 	}
 

@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, frontend-source]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # `Hoshino-Frontend/src/components/ui/SiteFooter.tsx`

@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, tasks, solved]
 aliases: [Solved Tasks MOC]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # ✅ Solved Tasks — Awaiting User Verification (`docs/tasks/solved/`)
@@ -46,3 +46,4 @@ updated: 2026-12-09
 - [[tasks/solved/TASK-033-interactive-button-test-and-dispatch|TASK-033 — Interactive Button Dispatch Readiness & `.btntest` Command]] (`2026-12-09`)
 - [[tasks/solved/TASK-034-interactive-button-fallback-and-panel-edit-mode|TASK-034 — Per-Agent Interactive Button Toggle, Legacy Fallback & Hybrid Panel Edit/Replace Mode]] (`2026-12-09`)
 - [[tasks/solved/TASK-035-fix-menu-nativeflow-nack-479-and-frontend-autosave|TASK-035 — Fix `.menu` `smax-invalid (479)` Rejection, Async NACK Legacy Fallback & Frontend Switch Auto-Save]] (`2026-12-09`)
+- [[tasks/solved/TASK-036-urgent-queue-clipboard-audiosticker-baileys-audit|TASK-036 (P1/P2) — Execute Active Urgent Queue (`URGENT-003`, `URGENT-004`, `URGENT-005`)]] (`2026-12-11`)

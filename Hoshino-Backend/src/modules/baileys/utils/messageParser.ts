@@ -102,11 +102,13 @@ export function parseIncomingMessage(message: proto.IMessage): {
 		}
 	}
 
-	if (inner.stickerMessage) {
+	const resolvedSticker =
+		inner.stickerMessage || inner.audioStickerMessage?.message?.stickerMessage
+	if (resolvedSticker) {
 		return {
 			messageType: "sticker",
 			contentData: {
-				mimetype: inner.stickerMessage.mimetype || "image/webp",
+				mimetype: resolvedSticker.mimetype || "image/webp",
 			},
 		}
 	}
@@ -229,7 +231,8 @@ export function extractQuotedContext(
 		message.videoMessage?.contextInfo ||
 		message.audioMessage?.contextInfo ||
 		message.documentMessage?.contextInfo ||
-		message.stickerMessage?.contextInfo
+		message.stickerMessage?.contextInfo ||
+		message.audioStickerMessage?.message?.stickerMessage?.contextInfo
 
 	if (!contextInfo?.quotedMessage) {
 		return undefined
@@ -250,7 +253,9 @@ export function extractQuotedContext(
 		qM.ptvMessage?.caption ||
 		(quotedPoll ? `📊 Poll: ${quotedPoll.name || "Poll"}` : "") ||
 		(qM.eventMessage ? `📅 Event: ${qM.eventMessage.name || "Event"}` : "") ||
-		(qM.stickerMessage ? "🧩 Sticker" : "") ||
+		(qM.stickerMessage || qM.audioStickerMessage?.message?.stickerMessage
+			? "🧩 Sticker"
+			: "") ||
 		(qM.ptvMessage ? "🎥 Video Note" : "") ||
 		(qM.audioMessage ? "🎵 Audio" : "") ||
 		(qM.documentMessage ? "📄 Document" : "") ||

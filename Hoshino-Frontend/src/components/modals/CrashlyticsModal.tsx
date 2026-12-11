@@ -27,6 +27,7 @@ import type {
 	CrashStatus,
 	CrashlyticsSummary,
 } from "../../types"
+import { copyTextToClipboard } from "../../utils/clipboard"
 import { ModalShell } from "../ui/ModalShell"
 import { SharpButton } from "../ui/SharpButton"
 import { SharpTabs } from "../ui/SharpTabs"
@@ -249,12 +250,12 @@ export const CrashlyticsModal: React.FC<CrashlyticsModalProps> = ({
 	}
 
 	const handleCopyStack = async (text: string) => {
-		try {
-			await navigator.clipboard.writeText(text)
+		const ok = await copyTextToClipboard(text)
+		if (ok) {
 			setCopied(true)
 			window.setTimeout(() => setCopied(false), 1800)
-		} catch {
-			// Ignore clipboard permission errors
+		} else {
+			showToast("error", "Clipboard access unavailable — please copy manually")
 		}
 	}
 

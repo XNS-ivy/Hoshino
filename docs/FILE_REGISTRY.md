@@ -1,7 +1,7 @@
 ---
 tags: [registry, inventory, index, hoshino]
 aliases: [File Registry, Workspace Asset and Config Registry]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # Hoshino — Master File, Test, Design & Agent Registry
@@ -15,6 +15,6 @@ updated: 2026-12-08
 
 | Module | Inventory Coverage | Note |
 | :--- | :--- | :--- |
-| **Backend, Frontend & Android** | Subsystem entrypoints, `Hoshino-Backend/tests/` (`11` test suites), package/tsconfig/linter/PM2 configs, Gradle & Android app entrypoints | [[file_registry/01_BACKEND_FRONTEND_ANDROID\|01_BACKEND_FRONTEND_ANDROID]] |
+| **Backend, Frontend & Android** | Subsystem entrypoints, `Hoshino-Backend/tests/` (`14` test suites), package/tsconfig/linter/PM2 configs, Gradle & Android app entrypoints | [[file_registry/01_BACKEND_FRONTEND_ANDROID\|01_BACKEND_FRONTEND_ANDROID]] |
 | **Designs, CI/CD & Legacy Docs** | `designs/*.figcraft`, `.github/workflows/*.yml`, root configs, `Hoshino-Backend/docs/` legacy overview | [[file_registry/02_DESIGNS_CI_AND_CONFIGS\|02_DESIGNS_CI_AND_CONFIGS]] |
 | **Docs, Tasks & Agents** | `AGENTS.md`, `docs/` hubs & memory modules, `.agents/mcp_config.json`, `.agents/rules/` (`13`), `.agents/skills/` (`11`) | [[file_registry/03_DOCS_AND_AGENTS\|03_DOCS_AND_AGENTS]] |

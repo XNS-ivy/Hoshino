@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, tasks, tracker, roadmap, hoshino]
 aliases: [Task Tracker, Hoshino Task Hub, Project Tasks]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # 📋 Hoshino Workspace - Task Tracker Hub (`docs/tasks/`)
@@ -76,6 +76,7 @@ flowchart LR
 | `TASK-033` | [[tasks/solved/TASK-033-interactive-button-test-and-dispatch\|Interactive Button Dispatch Readiness & `.btntest` Command]] | [[Hoshino-Backend/commands/utility/btntest\|btntest Command]], [[Hoshino-Backend/services/commandLoader\|CommandLoader]], [[Hoshino-Backend/services/contextBuilder\|ContextBuilder]], [[Hoshino-Backend/modules/baileys/utils/messageParser\|MessageParser]] | 2026-12-09 |
 | `TASK-034` | [[tasks/solved/TASK-034-interactive-button-fallback-and-panel-edit-mode\|Per-Agent Interactive Button Toggle, Legacy Fallback & Hybrid Panel Edit/Replace Mode]] | [[Hoshino-Backend/modules/baileys/utils/commandMenuPanel\|CommandMenuPanel]], [[Hoshino-Backend/commands/owner/buttonmode\|buttonmode Command]], [[Hoshino-Backend/repositories/agent.repository\|AgentRepository]], [[Hoshino-Frontend/components/settings/GeneralSettingsTab\|GeneralSettingsTab]] | 2026-12-09 |
 | `TASK-035` | [[tasks/solved/TASK-035-fix-menu-nativeflow-nack-479-and-frontend-autosave\|Fix `.menu` `smax-invalid (479)` Rejection, Async NACK Legacy Fallback & Frontend Switch Auto-Save]] | [[Hoshino-Backend/commands/utility/help\|help.ts]], [[Hoshino-Backend/modules/baileys/utils/commandMenuPanel\|commandMenuPanel.ts]], [[Hoshino-Backend/modules/baileys/utils/interactiveMessages\|interactiveMessages.ts]], [[Hoshino-Frontend/components/settings/GeneralSettingsTab\|GeneralSettingsTab.tsx]] | 2026-12-09 |
+| `TASK-036` | [[tasks/solved/TASK-036-urgent-queue-clipboard-audiosticker-baileys-audit\|Execute Active Urgent Queue (`URGENT-003`, `URGENT-004`, `URGENT-005`)]] | [[URGENT_TASKS\|Urgent Tasks Queue]], [[Hoshino-Frontend/utils/clipboard\|clipboard.ts]], [[Hoshino-Frontend/components/modals/PairingCodeGuide\|PairingCodeGuide]], [[Hoshino-Backend/modules/baileys/socket\|SocketManager]], [[Hoshino-Backend/modules/baileys/utils/soundSticker\|SoundSticker]] | 2026-12-11 |
 
 ---
 

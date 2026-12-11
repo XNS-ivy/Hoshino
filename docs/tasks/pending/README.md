@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, tasks, pending]
 aliases: [Pending Tasks MOC]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # ⏳ Pending Tasks (`docs/tasks/pending/`)

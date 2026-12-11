@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, socket, baileys]
 aliases: [SocketManager, socketManager, groupCache, messageStore]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # 🌐 Baileys Socket Manager (`socket.ts`)
@@ -23,6 +23,7 @@ updated: 2026-12-09
 
 - `export const groupCache`: `NodeCache` (`stdTTL: 5 * 60`, `useClones: false`) shared with handlers for `cachedGroupMetadata`.
 - `export const messageStore`: `Map<string, WAMessage>` storing raw message payloads under both `${jid}:${msgId}` and `fromMe`-scoped `${jid}:${msgId}:${me|them}` keys via `storeCachedMessage()`.
+- `export function isExpectedUnavailableMediaError(err: unknown): boolean`: Classifies expected unavailable media failures (`404`/`410`, `"No sock"`, `"not a media message"`, `"No message present"`, `"Media re-upload failed"`, `"No valid media URL or directPath"`) so callers log `logger.warn` instead of generating false Crashlytics errors.
 - `export function findStoredMessage(msgId: string, jid?: string): WAMessage | undefined`: Resolves cached `WAMessage` entries by `getCachedMessage()`, direct ID, or `:${msgId}` / `:me` / `:them` suffix fallback.
 - `export class SocketManager` (singleton exported as `export const socketManager = SocketManager.getInstance()`)
 
@@ -83,7 +84,7 @@ Queries `agentRepository.findAllAgents()` on server startup and boots every agen
 Stops socket, waits `300ms`, wipes `auth.credentials`/`auth.keys` via `clearSession()`, removes PostgreSQL agent records via `agentRepository.deleteAgentRecord(agentName)`, and removes `sessionStates` entry.
 
 ### `async downloadMessageMedia(agentName: string, msgId: string, jid?: string): Promise<{ buffer: Buffer; mimetype: string } | null>`
-Looks up `rawMsg` via `findStoredMessage(msgId, jid)`, downloads/decrypts buffer via `downloadMediaMessage` (with `reuploadRequest` fallback), infers `mimetype` (`stickerMessage`, `imageMessage`, `videoMessage`, `audioMessage`, `documentMessage`, defaulting to `"image/webp"`), and returns `null` if missing or decryption throws.
+Looks up `rawMsg` via `findStoredMessage(msgId, jid)`, unwraps nested/custom media envelopes (including `audioStickerMessage`, `ephemeralMessage`, `deviceSentMessage`, `ptvMessage`) via `resolveDownloadableMediaMessage()` in [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker.ts]], returns `null` immediately when no downloadable media locator exists, downloads/decrypts buffer via `downloadMediaMessage` (with `reuploadRequest` fallback), and logs expected unavailable states at `logger.warn()` via `isExpectedUnavailableMediaError()` while logging unexpected failures at `logger.error()`.
 
 ### `async getProfilePictureUrl(agentName: string, jid: string): Promise<string | null>`
 Calls `sock.profilePictureUrl(jid, "preview", 8_000)` with a bounded 8s timeout (avoiding 60s `defaultQueryTimeoutMs` hangs), catching privacy/not-found exceptions cleanly and returning `null`.
