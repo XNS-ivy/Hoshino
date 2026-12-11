@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, utils, cookies, ytdlp, security]
 aliases: [CookiesManager, cookies.ts, resolveCookieFile, withYtdlpCookies]
-updated: 2026-12-04
+updated: 2026-12-11
 ---
 
 # 🍪 Downloader Cookies Manager (`cookies.ts`)
@@ -32,3 +32,4 @@ updated: 2026-12-04
 - **`parseAndNormalizeCookieContent(rawContent: string)`**: Validates size (`<= 2 MB`), preserves `#HttpOnly_` entries, ensures `# Netscape HTTP Cookie File` header, and converts Cookie-Editor JSON arrays into standard 7-column Netscape lines.
 - **`listCookies()` / `readCookie()` / `createCookie()` / `updateCookie()` / `deleteCookie()`**: Full filesystem CRUD (`listCookies()` omits raw secret values).
 - **`resolveCookieFile(platform)` & `withYtdlpCookies(platform, options)`**: Dynamically checks `<platform>-cookie.txt` (plus aliases like `ig`, `yt`, `fb`, `x`) and attaches `{ cookies: filePath }` to `yt-dlp` options.
+- **`readHttpCookieHeader(platform, targetUrl, cookiesDir?)`**: Builds a scoped HTTP `Cookie` header from `<platform>-cookie.txt`, enforcing host/subdomain matching (`.domain` vs exact host), `Secure` flag for HTTPS-only URLs, `#HttpOnly_` entries, and Unix expiry checks (`expiry > 0 && expiry < nowSec`) so direct HTTP/HTML downloader requests carry valid session cookies.

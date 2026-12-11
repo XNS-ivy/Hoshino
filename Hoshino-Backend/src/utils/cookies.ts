@@ -539,3 +539,72 @@ export async function withYtdlpCookies<T extends Record<string, unknown>>(
 	const cookiePath = await resolveCookieFile(platform, cookiesDir)
 	return cookiePath ? { ...options, cookies: cookiePath } : { ...options }
 }
+
+/**
+ * Builds an HTTP `Cookie` request header from `<platform>-cookie.txt` scoped strictly
+ * to matching target domains and non-expired entries.
+ */
+export async function readHttpCookieHeader(
+	platform: string,
+	targetUrl: string,
+	cookiesDir = COOKIES_DIR,
+): Promise<string | undefined> {
+	const cookiePath = await resolveCookieFile(platform, cookiesDir)
+	if (!cookiePath) return undefined
+
+	let parsedUrl: URL
+	try {
+		parsedUrl = new URL(targetUrl)
+	} catch {
+		return undefined
+	}
+
+	const hostname = parsedUrl.hostname.toLowerCase()
+	const isHttps = parsedUrl.protocol === "https:"
+	const nowSec = Math.floor(Date.now() / 1000)
+
+	let rawContent: string
+	try {
+		rawContent = await fs.readFile(cookiePath, "utf8")
+	} catch {
+		return undefined
+	}
+
+	const pairs: string[] = []
+	for (const rawLine of rawContent.split(/\r?\n/)) {
+		const trimmed = rawLine.trim()
+		if (!trimmed) continue
+		const isHttpOnly = trimmed.startsWith("#HttpOnly_")
+		if (trimmed.startsWith("#") && !isHttpOnly) continue
+
+		const cols = trimmed.includes("\t")
+			? trimmed.split("\t")
+			: trimmed.split(/\s+/)
+		if (cols.length < 7) continue
+
+		const domainRaw = (cols[0] || "")
+			.replace(/^#HttpOnly_/i, "")
+			.trim()
+			.toLowerCase()
+		const cleanDomain = domainRaw.replace(/^\./, "")
+		if (!cleanDomain) continue
+
+		const matchesHost = domainRaw.startsWith(".")
+			? hostname === cleanDomain || hostname.endsWith(`.${cleanDomain}`)
+			: hostname === cleanDomain
+		if (!matchesHost) continue
+
+		const secureOnly = (cols[3] || "").toUpperCase() === "TRUE"
+		if (secureOnly && !isHttps) continue
+
+		const expiry = Number.parseInt(cols[4] || "0", 10)
+		if (Number.isFinite(expiry) && expiry > 0 && expiry < nowSec) continue
+
+		const name = (cols[5] || "").trim()
+		const value = cols.slice(6).join("\t")
+		if (!name) continue
+		pairs.push(`${name}=${value}`)
+	}
+
+	return pairs.length > 0 ? pairs.join("; ") : undefined
+}

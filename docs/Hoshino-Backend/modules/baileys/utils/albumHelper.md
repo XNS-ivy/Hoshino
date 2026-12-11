@@ -1,38 +1,38 @@
 ---
-tags: [memory, backend, baileys, utils, album]
-aliases: [AlbumHelper, albumHelper.ts, sendMediaAlbum, sendMediaAlbumFromUrls]
-updated: 2026-12-04
+tags: [memory, backend, modules, baileys, album]
+aliases: [AlbumHelper, sendMediaAlbum, sendMediaAlbumFromUrls]
+updated: 2026-12-11
 ---
 
-# 🖼️ Baileys Album Helper (`albumHelper.ts`)
+# 🖼️ WhatsApp Native Album Helper (`albumHelper.ts`)
 
 **Source Code**: [Hoshino-Backend/src/modules/baileys/utils/albumHelper.ts](../../../../../Hoshino-Backend/src/modules/baileys/utils/albumHelper.ts)
 
 > [!NOTE]
-> Reusable WhatsApp native media album dispatcher for bundling multiple images/videos into a single swipeable WhatsApp carousel, shared across `.album` and multi-media downloaders (`.facebook`, `.twitter`, `.tiktok`).
+> Downloads, sniffs, normalizes, and dispatches batches of images and videos as native WhatsApp `MEDIA_ALBUM` carousels (up to 10 slides) using Baileys `7.2.0` message associations, with sequential deduplicated fallback.
 
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/utils/media|media]] (`sniffMediaBuffer`, `transcodeForWhatsapp`), [[Hoshino-Backend/utils/networkGuard|networkGuard]] (`assertSafeExternalUrl`, `fetchBoundedBuffer`)
-- **External**: `baileys` (`AnyMediaMessageContent`, `WAMessage`, `WASocket`)
-- **Consumers**: [[Hoshino-Backend/commands/utility/album|album.ts]], [[Hoshino-Backend/commands/downloaders/facebook|facebook.ts]], [[Hoshino-Backend/commands/downloaders/twitter|twitter.ts]], [[Hoshino-Backend/commands/downloaders/tiktok|tiktok.ts]], [[Hoshino-Backend/utils/instagram|instagram.ts]]
+- **Internal**: [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/utils/media|media.ts]], [[Hoshino-Backend/utils/networkGuard|networkGuard.ts]]
+- **External**: `baileys` (`WASocket`, `WAMessage`, `AnyMediaMessageContent`)
+- **Consumers**: [[Hoshino-Backend/utils/instagram|instagram.ts]], [[Hoshino-Backend/commands/downloaders/facebook|facebook command]], [[Hoshino-Backend/commands/downloaders/twitter|twitter command]], [[Hoshino-Backend/commands/downloaders/pinterest|pinterest command]]
 
 ---
 
-## 📦 Interfaces
-- **`MediaAlbumItem`**: `{ kind: "image" | "video"; buffer: Buffer; caption?: string; mimetype?: string }`
-- **`AlbumSourceUrl`**: `{ kind: "image" | "video"; url: string; mimetype?: string }`
-- **`SendMediaAlbumOptions`**: `{ quoted?: WAMessage; headerCaption?: string; maxItems?: number }`
+## 📦 Exports & Interfaces
+- `MediaAlbumItem`: `{ kind: "image" | "video"; buffer: Buffer; caption?: string; mimetype?: string }`
+- `AlbumSourceUrl`: `{ kind: "image" | "video"; url: string; mimetype?: string; headers?: Record<string, string> }`
+- `SendMediaAlbumOptions`: `{ quoted?: WAMessage; headerCaption?: string; maxItems?: number }`
 
 ---
 
 ## 🔧 Functions
 
-### `sendMediaAlbum(sock, jid, items, options?): Promise<number>`
-- If `items.length === 1`, sends a normal standalone `image`/`video` message with `headerCaption ?? item.caption`.
-- For `>= 2` items, dispatches `{ album: { expectedImageCount, expectedVideoCount } }`, obtains `parentMsg.key`, and sends each child media item linked via `albumParentKey`.
-- If native album relay throws, logs a warning and falls back cleanly to sequential individual media messages (`Media i/N`).
+### `sendMediaAlbum(sock: WASocket, jid: string, items: MediaAlbumItem[], options?: SendMediaAlbumOptions): Promise<number>`
+- Sends a single standalone media item when `items.length === 1`.
+- For multi-item batches, sends `{ album: { expectedImageCount, expectedVideoCount } }`, obtains `parentMsg.key`, and links child media slides using `association: { type: "MEDIA_ALBUM", parent: albumParentKey }`.
+- Tracks `sentIndices` during native dispatch: if relay fails mid-album, falls back to sequential standalone messages ONLY for unsent indices, isolating per-slide send errors so one bad slide does not abort the rest of the album.
 
-### `sendMediaAlbumFromUrls(sock, jid, sources, options?): Promise<number>`
-- Clamps batch length to `1..10`, validates external `http(s)` destinations against SSRF ranges (`assertSafeExternalUrl`), fetches bounded buffers (`fetchBoundedBuffer`, 30 MB max / `AbortSignal.timeout(20_000)`), inspects magic bytes and headers via `sniffMediaBuffer()` (skipping invalid HTML/non-media responses), transcodes video slides via `transcodeForWhatsapp()` with `"video/mp4"` mimetype, and delegates downloaded buffers to `sendMediaAlbum()`.
+### `sendMediaAlbumFromUrls(sock: WASocket, jid: string, sources: AlbumSourceUrl[], options?: SendMediaAlbumOptions): Promise<number>`
+Caps at `<= 10` slides, validates each URL via `assertSafeExternalUrl()`, downloads buffers concurrently with bounded retry (`fetchSlideBufferWithRetry`), sniffs binary magic bytes (`sniffMediaBuffer()`), skips non-media HTML pages, normalizes images via `normalizeImageForWhatsapp()` (`image/jpeg`), transcodes videos sequentially via `transcodeForWhatsapp()` (avoiding concurrent `ffmpeg` saturation), and dispatches via `sendMediaAlbum()`.

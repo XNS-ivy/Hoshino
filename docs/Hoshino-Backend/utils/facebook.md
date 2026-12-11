@@ -1,37 +1,44 @@
 ---
 tags: [memory, backend, utils, downloader, facebook]
 aliases: [FacebookDownloader, downloadFacebookMedia, isValidFacebookUrl]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
-# 📘 Facebook Media Downloader (`facebook.ts`)
+# 📘 Facebook Downloader (`facebook.ts`)
 
 **Source Code**: [Hoshino-Backend/src/utils/facebook.ts](../../../Hoshino-Backend/src/utils/facebook.ts)
 
 > [!NOTE]
-> Facebook video, Reel, and photo downloader using a 3-step fallback chain (`yt-dlp` with optional `cookies/facebook-cookie.txt` -> `btch-downloader` `fbdown` -> `link-preview-js`).
+> Downloads public Facebook videos, Reels, single photos, and multi-photo albums using SSRF validation, crawler/cookie-authenticated photo extraction, placeholder icon filtering, `normalizeImageForWhatsapp()`, and `transcodeForWhatsapp()`.
 
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/utils/cookies|cookies]] (`withYtdlpCookies`), [[Hoshino-Backend/utils/ytdlp|ytdlp]] (`runYtdlpJson`, `runYtdlpDownload`), [[Hoshino-Backend/utils/media|transcodeForWhatsapp]], [[Hoshino-Backend/utils/networkGuard|networkGuard]] (`fetchBoundedBuffer`, `withTimeout`)
+- **Internal**: [[Hoshino-Backend/utils/cookies|cookies.ts]], [[Hoshino-Backend/utils/logger|logger]], [[Hoshino-Backend/utils/media|media.ts]], [[Hoshino-Backend/utils/networkGuard|networkGuard.ts]], [[Hoshino-Backend/utils/ytdlp|ytdlp.ts]]
+- **External**: `btch-downloader` (`fbdown`, `aio`), `link-preview-js` (`getLinkPreview`), `yt-dlp`, `node:fs/promises`, `node:os`, `node:path`
 - **Consumers**: [[Hoshino-Backend/commands/downloaders/facebook|facebook command]]
 
 ---
 
-## 📦 Exported Types & Aliases
-- **`FacebookMediaResult`**: `{ type: "video" | "image" | "images"; buffer?: Buffer; images?: string[]; title: string; uploader: string; duration?: string; url: string; fileName: string; sizeBytes?: number }`
-- **`downloadFacebookVideo`**: Backwards-compatible alias for `downloadFacebookMedia`.
+## 📦 Exports & Interfaces
+
+### `FacebookMediaResult`
+`{ type: "video" | "image" | "images"; buffer?: Buffer; mimetype?: string; images?: string[]; title: string; uploader: string; duration?: string; url: string; fileName: string; sizeBytes?: number }`
 
 ---
 
 ## 🔧 Functions
 
 ### `isValidFacebookUrl(input: string): boolean`
-Validates Facebook post/reel/watch/share/fb.watch URL formats.
+Validates Facebook URLs (`facebook.com`, `fb.watch`, `fb.com` across `www.`, `web.`, `m.`, `mbasic.`, `mobile.`), supporting `/watch/?v=`, `/reel/`, `/share/(v|r|p)/`, `/permalink.php`, `/story.php`, `/posts/`, `/photos/`, and `photo.php?fbid=`.
+
+### `isFacebookPlaceholderImageUrl(rawUrl: string): boolean`
+Filters out Facebook static UI icons, logos, favicons, sprites, `rsrc.php`, `fb_icon`, `safe_image.php`, `data:` URLs, and tiny avatar dimensions (`?w=32`, `?h=32`) so Facebook brand icons are never mistakenly delivered as post photos.
+
+### `extractFacebookPhotoCandidatesFromHtml(html: string): { images: string[]; title?: string }`
+Parses `og:image`, `twitter:image`, and escaped JSON payloads (`photo_image.uri`, `full_size_src`, `image.uri`) from HTML responses, unescaping `&amp;`/`\/`, deduplicating candidates, and discarding placeholder URLs.
 
 ### `downloadFacebookMedia(url: string): Promise<FacebookMediaResult>`
-1. **Attempt 1 (`yt-dlp`)**: Fetches JSON metadata via `runYtdlpJson()` (15s), downloads `<=720p` AVC/MP4A stream into an isolated `fs.mkdtemp()` directory via `runYtdlpDownload()` (25s with child-process termination), and transcodes via `transcodeForWhatsapp(downloaded.buffer, false)`.
-2. **Attempt 2 (`fbdown`)**: Fetches `fbRes.HD || fbRes.Normal_video`, downloads stream, and transcodes for WhatsApp.
-3. **Attempt 3 (Photo Fallback)**: Uses `withTimeout(getLinkPreview(), 10_000)` to fetch preview image buffer (`type: "image"`).
-- **Error Handling & Cleanup**: Always deletes temp directory in `finally`; rethrows `primaryError` if all attempts fail.
+1. **SSRF Validation**: Validates input via `assertSafeExternalUrl`.
+2. **Photo-First & Crawler Cascade**: For `/photo`, `/photos/`, `fbid=`, `/share/p/`, or post URLs without direct video, fetches public HTML across crawler (`facebookexternalhit/1.1`, `WhatsApp/2.23.20.0`) and browser+`readHttpCookieHeader("facebook", ...)` User-Agents, `getLinkPreview` (filtering placeholders), and `aio()` image extraction. Validates single photo buffers via `normalizeImageForWhatsapp()` (rejecting `< 120px` assets and default `325x325` icons).
+3. **Video Cascade**: Falls back across `yt-dlp` (`withYtdlpCookies("facebook", ...)`, re-encoded via `transcodeForWhatsapp()`), `fbdown()`, and `aio()`, propagating clean errors instead of falling back to icon placeholders.

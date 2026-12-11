@@ -3,7 +3,11 @@ import type { WAMessage, WASocket } from "baileys"
 import { aio, igdl, threads } from "btch-downloader"
 import { withYtdlpCookies } from "./cookies"
 import { logger } from "./logger"
-import { sniffMediaBuffer, transcodeForWhatsapp } from "./media"
+import {
+	normalizeImageForWhatsapp,
+	sniffMediaBuffer,
+	transcodeForWhatsapp,
+} from "./media"
 import {
 	assertSafeExternalUrl,
 	fetchBoundedBuffer,
@@ -26,7 +30,7 @@ export interface InstagramDownloadResult {
 }
 
 const INSTAGRAM_OR_THREADS_REGEX =
-	/^(https?:\/\/)?(www\.|m\.)?(instagram\.com\/(p|reel|reels|tv|stories|share)\/[A-Za-z0-9._-]+|instagr\.am\/[A-Za-z0-9._/-]+|threads\.(?:net|com)\/(?:@[A-Za-z0-9._-]+\/)?post\/[A-Za-z0-9._-]+|threads\.(?:net|com)\/t\/[A-Za-z0-9._-]+)/i
+	/^(https?:\/\/)?(www\.|m\.)?(instagram\.com\/(?:[A-Za-z0-9._-]+\/)?(p|reel|reels|tv|stories)\/[A-Za-z0-9._-]+|instagram\.com\/share\/(?:(?:p|reel|s)\/)?[A-Za-z0-9._-]+|instagr\.am\/[A-Za-z0-9._/-]+|threads\.(?:net|com)\/(?:@[A-Za-z0-9._-]+\/)?post\/[A-Za-z0-9._-]+|threads\.(?:net|com)\/t\/[A-Za-z0-9._-]+)/i
 
 const VIDEO_EXT_PATTERN = /\.(mp4|mov|webm|mkv|m4v)(?:$|[?#])/i
 
@@ -155,11 +159,18 @@ interface YtdlpFormatEntry {
 	acodec?: string
 }
 
+export interface YtdlpThumbnailEntry {
+	url?: string
+	width?: number
+	height?: number
+}
+
 export interface YtdlpMediaNode {
 	url?: string
 	ext?: string
 	formats?: YtdlpFormatEntry[]
 	requested_formats?: YtdlpFormatEntry[]
+	thumbnails?: YtdlpThumbnailEntry[]
 }
 
 /**
@@ -216,6 +227,27 @@ export function pickYtdlpEntryUrl(node: YtdlpMediaNode): {
 	return null
 }
 
+function pickYtdlpEntryOrImage(node: YtdlpMediaNode): {
+	url: string
+	kind: "image" | "video"
+} | null {
+	const direct = pickYtdlpEntryUrl(node)
+	if (direct) return direct
+
+	const thumbs = (node.thumbnails || []).filter((t) => Boolean(t.url))
+	if (thumbs.length > 0) {
+		thumbs.sort(
+			(a, b) =>
+				(b.width ?? 0) * (b.height ?? 0) - (a.width ?? 0) * (a.height ?? 0),
+		)
+		if (thumbs[0]?.url) {
+			return { url: thumbs[0].url, kind: "image" }
+		}
+	}
+
+	return null
+}
+
 interface YtdlpExtractionOutput {
 	items: InstagramMediaItem[]
 	caption?: string
@@ -257,11 +289,11 @@ async function extractInstagramWithYtdlp(
 
 	if (Array.isArray(ytdlInfo.entries) && ytdlInfo.entries.length > 0) {
 		for (const entry of ytdlInfo.entries) {
-			const picked = pickYtdlpEntryUrl(entry)
+			const picked = pickYtdlpEntryOrImage(entry)
 			if (picked) items.push(picked)
 		}
 	} else {
-		const picked = pickYtdlpEntryUrl(ytdlInfo)
+		const picked = pickYtdlpEntryOrImage(ytdlInfo)
 		if (picked) items.push(picked)
 	}
 
@@ -314,6 +346,8 @@ export async function extractInstagramOrThreadsMedia(
 	const collected: InstagramMediaItem[] = []
 	let caption: string | undefined
 	let author: string | undefined
+	const mayBeCarousel =
+		!threadsPost && !/\/(?:reel|reels|tv)\//i.test(cleanUrl)
 
 	// 1. For Instagram: try yt-dlp first (automatically uses cookies/instagram-cookie.txt if present)
 	if (!threadsPost) {
@@ -331,7 +365,8 @@ export async function extractInstagramOrThreadsMedia(
 	}
 
 	// 2. Threads primary or Instagram photo/carousel/block fallback via btch-downloader
-	if (collected.length === 0) {
+	// Also run for /p/ or /share/ URLs when yt-dlp returned <= 1 item (mixed video+photo carousels)
+	if (collected.length === 0 || (mayBeCarousel && collected.length <= 1)) {
 		try {
 			if (threadsPost) {
 				const res = await withTimeout(
@@ -394,14 +429,22 @@ export async function extractInstagramOrThreadsMedia(
 					"DownloaderError",
 				)
 				const list = Array.isArray(res?.result) ? res.result : []
+				const igdlItems: InstagramMediaItem[] = []
 				for (const entry of list) {
 					if (entry?.url) {
-						collected.push({
+						igdlItems.push({
 							kind: inferMediaKindFromUrl(entry.url),
 							url: entry.url,
 							thumbnail: entry.thumbnail,
 						})
 					}
+				}
+				const dedupedIgdl = deduplicateMediaItems(igdlItems)
+				if (dedupedIgdl.length > collected.length) {
+					collected.length = 0
+					collected.push(...dedupedIgdl)
+				} else if (collected.length === 0) {
+					collected.push(...dedupedIgdl)
 				}
 			}
 		} catch (err) {
@@ -412,8 +455,8 @@ export async function extractInstagramOrThreadsMedia(
 		}
 	}
 
-	// 3. Fallback B: btch-downloader all-in-one extractor if still empty
-	if (collected.length === 0) {
+	// 3. Fallback B: btch-downloader all-in-one extractor if still empty or single item on a potential carousel
+	if (collected.length === 0 || (mayBeCarousel && collected.length <= 1)) {
 		try {
 			const aioRes = (await withTimeout(
 				aio(cleanUrl),
@@ -431,12 +474,13 @@ export async function extractInstagramOrThreadsMedia(
 			}
 
 			const medias = aioRes?.result?.medias || aioRes?.medias || []
-			if (aioRes?.result?.title) caption = aioRes.result.title
-			if (aioRes?.result?.author) author = aioRes.result.author
+			if (!caption && aioRes?.result?.title) caption = aioRes.result.title
+			if (!author && aioRes?.result?.author) author = aioRes.result.author
 
+			const aioItems: InstagramMediaItem[] = []
 			for (const media of medias) {
 				if (media?.url) {
-					collected.push({
+					aioItems.push({
 						kind:
 							media.type === "video"
 								? "video"
@@ -445,11 +489,19 @@ export async function extractInstagramOrThreadsMedia(
 					})
 				}
 			}
-			if (collected.length === 0 && aioRes?.result?.url) {
-				collected.push({
+			if (aioItems.length === 0 && aioRes?.result?.url) {
+				aioItems.push({
 					kind: inferMediaKindFromUrl(aioRes.result.url),
 					url: aioRes.result.url,
 				})
+			}
+
+			const dedupedAio = deduplicateMediaItems(aioItems)
+			if (dedupedAio.length > collected.length) {
+				collected.length = 0
+				collected.push(...dedupedAio)
+			} else if (collected.length === 0) {
+				collected.push(...dedupedAio)
 			}
 		} catch (err) {
 			logger.warn(
@@ -498,12 +550,17 @@ export async function deliverInstagramOrThreadsMedia(params: {
 	const fullCaption = captionLines.join("\n")
 
 	if (result.items.length > 1) {
-		const count = await sendMediaAlbumFromUrls(
+		const albumHeaders =
+			result.source === "threads"
+				? { Referer: "https://www.threads.net/" }
+				: { Referer: "https://www.instagram.com/" }
+		let count = await sendMediaAlbumFromUrls(
 			sock,
 			jid,
 			result.items.map((item) => ({
 				kind: item.kind,
 				url: item.url,
+				headers: albumHeaders,
 			})),
 			{
 				quoted,
@@ -511,6 +568,31 @@ export async function deliverInstagramOrThreadsMedia(params: {
 				maxItems: 10,
 			},
 		)
+		if (count === 0 && result.source === "instagram") {
+			logger.warn(
+				"/utils/instagram.ts",
+				`Primary carousel download yielded 0 slides for ${result.url}, retrying via yt-dlp`,
+			)
+			const ytdlFallback = await extractInstagramWithYtdlp(result.url).catch(
+				() => null,
+			)
+			if (ytdlFallback && ytdlFallback.items.length > 0) {
+				count = await sendMediaAlbumFromUrls(
+					sock,
+					jid,
+					ytdlFallback.items.map((item) => ({
+						kind: item.kind,
+						url: item.url,
+						headers: albumHeaders,
+					})),
+					{
+						quoted,
+						headerCaption: fullCaption,
+						maxItems: 10,
+					},
+				)
+			}
+		}
 		if (count === 0) {
 			throw new Error("Failed downloading any media items from carousel.")
 		}
@@ -577,13 +659,15 @@ export async function deliverInstagramOrThreadsMedia(params: {
 		return { deliveredCount: 1, mediaSummary: "video" }
 	}
 
+	const normalizedImage = await normalizeImageForWhatsapp(
+		downloaded.buffer,
+		sniffed.mimetype.startsWith("image/") ? sniffed.mimetype : "image/jpeg",
+	)
 	await sock.sendMessage(
 		jid,
 		{
-			image: downloaded.buffer,
-			mimetype: sniffed.mimetype.startsWith("image/")
-				? sniffed.mimetype
-				: "image/jpeg",
+			image: normalizedImage.buffer,
+			mimetype: normalizedImage.mimetype,
 			caption: fullCaption,
 		},
 		quoted ? { quoted } : undefined,

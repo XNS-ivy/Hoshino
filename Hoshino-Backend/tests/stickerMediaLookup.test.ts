@@ -21,12 +21,20 @@ import {
 	convertToVoiceNote,
 } from "../src/utils/media"
 import {
+	isAnimatedWebpBuffer,
+	MAX_SOUND_AUDIO_BYTES,
+	MAX_SOUND_STICKER_WEBP_KB,
+	MAX_STICKER_DURATION_SEC,
+	MAX_STICKER_WEBP_KB,
 	makeAnimatedSticker,
+	makeSoundSticker,
+	parseStickerOptions,
 	probeMediaStreams,
+	STICKER_ARG_MAP,
 	writeExif,
 } from "../src/utils/sticker"
 
-async function generateSyntheticMp4WithTone(): Promise<Buffer> {
+async function generateSyntheticMp4WithTone(durationSec = 1.2): Promise<Buffer> {
 	const proc = Bun.spawn({
 		cmd: [
 			"ffmpeg",
@@ -35,11 +43,11 @@ async function generateSyntheticMp4WithTone(): Promise<Buffer> {
 			"-f",
 			"lavfi",
 			"-i",
-			"testsrc=size=128x128:rate=12:duration=1.2",
+			`testsrc=size=128x128:rate=12:duration=${durationSec}`,
 			"-f",
 			"lavfi",
 			"-i",
-			"sine=frequency=440:duration=1.2",
+			`sine=frequency=440:duration=${durationSec}`,
 			"-c:v",
 			"libx264",
 			"-pix_fmt",
@@ -206,4 +214,51 @@ describe("Sticker, Audio/Video Conversion & Lookup Ecosystem", () => {
 		expect(outgoingPtv.messageType).toBe("video")
 		expect(outgoingPtv.contentData.ptv).toBe(true)
 	})
+
+	test("supports 5 MB WebP ceiling, 1s-30s sticker options, and preserves >8s duration by default", async () => {
+		expect(MAX_STICKER_DURATION_SEC).toBe(30)
+		expect(MAX_STICKER_WEBP_KB).toBe(5 * 1024)
+		expect(MAX_SOUND_STICKER_WEBP_KB).toBe(4 * 1024)
+		expect(MAX_SOUND_AUDIO_BYTES).toBe(1024 * 1024)
+		expect(STICKER_ARG_MAP["30s"]).toEqual({ duration: 30 })
+
+		expect(parseStickerOptions(["25s", "crop", "My Pack | Sensei"])).toEqual({
+			duration: 25,
+			crop: true,
+			packname: "My Pack",
+			publisher: "Sensei",
+		})
+		expect(parseStickerOptions(["45s"])).toEqual({ duration: 30 })
+
+		const staticWebp = await writeExif(
+			await sharp({
+				create: {
+					width: 64,
+					height: 64,
+					channels: 4,
+					background: { r: 255, g: 120, b: 180, alpha: 1 },
+				},
+			})
+				.webp()
+				.toBuffer(),
+		)
+		expect(isAnimatedWebpBuffer(staticWebp)).toBe(false)
+		expect(isAnimatedWebpBuffer(Buffer.from("not-webp"))).toBe(false)
+
+		const tenSecMp4 = await generateSyntheticMp4WithTone(10)
+		const animated10s = await makeAnimatedSticker(tenSecMp4)
+		expect(isAnimatedWebpBuffer(animated10s)).toBe(true)
+		expect(animated10s.length).toBeLessThanOrEqual(5 * 1024 * 1024)
+
+		const animMeta = await sharp(animated10s, { animated: true }).metadata()
+		const totalAnimMs = (animMeta.delay || []).reduce((acc, d) => acc + d, 0)
+		expect(totalAnimMs).toBeGreaterThan(8500)
+
+		const sound10s = await makeSoundSticker(tenSecMp4)
+		expect(sound10s.isAnimated).toBe(true)
+		expect(sound10s.durationSec).toBeGreaterThan(8.5)
+		expect(sound10s.sticker.length + sound10s.audio.length).toBeLessThanOrEqual(
+			5 * 1024 * 1024,
+		)
+	}, 25_000)
 })

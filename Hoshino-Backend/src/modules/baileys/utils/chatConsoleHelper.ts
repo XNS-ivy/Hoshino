@@ -4,7 +4,11 @@ import {
 } from "@repositories/message.repository"
 import { convertToVoiceNote } from "@utils/media"
 import { assertSafeExternalUrl, fetchBoundedBuffer } from "@utils/networkGuard"
-import { makeAnimatedSticker, makeSticker } from "@utils/sticker"
+import {
+	isAnimatedWebpBuffer,
+	makeAnimatedSticker,
+	makeSticker,
+} from "@utils/sticker"
 import {
 	type AnyMessageContent,
 	getAudioWaveform,
@@ -282,7 +286,13 @@ export async function buildOutgoingMessageContent(
 			const webp = animated
 				? await makeAnimatedSticker(buffer, stickerOpts)
 				: await makeSticker(buffer, stickerOpts)
-			return { sticker: webp }
+			const isAnimatedOutput = animated && isAnimatedWebpBuffer(webp)
+			return {
+				sticker: webp,
+				...(isAnimatedOutput ? { isAnimated: true } : {}),
+				width: 512,
+				height: 512,
+			}
 		}
 
 		case "audio": {

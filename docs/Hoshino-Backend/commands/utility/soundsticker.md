@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, commands, utility, sticker, audio]
 aliases: [soundsticker command, ssticker, stikersuara, stickeraudio]
-updated: 2026-12-02
+updated: 2026-12-11
 ---
 
 # 🔊 `soundsticker` (`soundsticker.ts`)
@@ -14,7 +14,7 @@ updated: 2026-12-02
 ## 📋 Command Metadata (`ICommand`)
 - **Triggers**: `soundsticker`, `ssticker`, `ss`, `stikersuara`, `stickeraudio`
 - **Category**: `utility`
-- **Flags**: `allowedMediaTypes: ["video", "document", "text"]`, `executionTimeout: 60000`
+- **Flags**: `allowedMediaTypes: ["video", "document", "text"]`, `executionTimeout: 120000`
 - **Usage**: `soundsticker (send/reply video with audio)`, `soundsticker crop`, `soundsticker fps15 10s`, `soundsticker PackName | AuthorName`
 
 ## ⚙️ Execution Logic

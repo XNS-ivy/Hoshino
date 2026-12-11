@@ -1,5 +1,9 @@
 import { logger } from "@utils/logger"
-import { sniffMediaBuffer, transcodeForWhatsapp } from "@utils/media"
+import {
+	normalizeImageForWhatsapp,
+	sniffMediaBuffer,
+	transcodeForWhatsapp,
+} from "@utils/media"
 import { assertSafeExternalUrl, fetchBoundedBuffer } from "@utils/networkGuard"
 import type { AnyMediaMessageContent, WAMessage, WASocket } from "baileys"
 
@@ -14,12 +18,19 @@ export interface AlbumSourceUrl {
 	kind: "image" | "video"
 	url: string
 	mimetype?: string
+	headers?: Record<string, string>
 }
 
 export interface SendMediaAlbumOptions {
 	quoted?: WAMessage
 	headerCaption?: string
 	maxItems?: number
+}
+
+const DEFAULT_ALBUM_HEADERS: Record<string, string> = {
+	"User-Agent":
+		"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+	Accept: "*/*",
 }
 
 function toSingleMediaContent(
@@ -41,12 +52,56 @@ function toSingleMediaContent(
 					mimetype: item.mimetype || "image/jpeg",
 				}
 
-	return albumParentKey ? { ...base, albumParentKey } : base
+	return albumParentKey
+		? {
+				...base,
+				association: {
+					type: "MEDIA_ALBUM",
+					parent: albumParentKey,
+				},
+			}
+		: base
+}
+
+async function fetchSlideBufferWithRetry(
+	safeUrl: string,
+	customHeaders?: Record<string, string>,
+): Promise<Awaited<ReturnType<typeof fetchBoundedBuffer>>> {
+	const headers = {
+		...DEFAULT_ALBUM_HEADERS,
+		...(customHeaders || {}),
+	}
+	try {
+		return await fetchBoundedBuffer(safeUrl, {
+			timeoutMs: 22_000,
+			maxBytes: 35 * 1024 * 1024,
+			headers,
+			validateExternalHost: false,
+		})
+	} catch (firstErr) {
+		const msg = firstErr instanceof Error ? firstErr.message : String(firstErr)
+		const transient =
+			msg.includes("429") ||
+			msg.includes("500") ||
+			msg.includes("502") ||
+			msg.includes("503") ||
+			msg.includes("504") ||
+			msg.toLowerCase().includes("timeout") ||
+			msg.toLowerCase().includes("abort")
+		if (!transient) throw firstErr
+		await new Promise((resolve) => setTimeout(resolve, 600))
+		return await fetchBoundedBuffer(safeUrl, {
+			timeoutMs: 25_000,
+			maxBytes: 35 * 1024 * 1024,
+			headers,
+			validateExternalHost: false,
+		})
+	}
 }
 
 /**
  * Sends a batch of photos/videos as a native WhatsApp media album carousel,
- * falling back cleanly to sequential messages when single-item or if album association fails.
+ * falling back cleanly to sequential unsent messages when single-item or if album association fails.
  */
 export async function sendMediaAlbum(
 	sock: WASocket,
@@ -73,6 +128,7 @@ export async function sendMediaAlbum(
 
 	const expectedImageCount = items.filter((i) => i.kind === "image").length
 	const expectedVideoCount = items.filter((i) => i.kind === "video").length
+	const sentIndices = new Set<number>()
 
 	try {
 		const parentMsg = await sock.sendMessage(
@@ -91,7 +147,6 @@ export async function sendMediaAlbum(
 			throw new Error("Album parent message did not return a valid key.")
 		}
 
-		let sentCount = 0
 		for (let i = 0; i < items.length; i++) {
 			const item = items[i]
 			if (!item) continue
@@ -100,17 +155,17 @@ export async function sendMediaAlbum(
 				jid,
 				toSingleMediaContent(item, caption, albumParentKey),
 			)
-			sentCount++
+			sentIndices.add(i)
 		}
-		return sentCount
+		return sentIndices.size
 	} catch (err) {
 		logger.warn(
 			"/modules/baileys/utils/albumHelper.ts",
-			`Native album relay failed in ${jid}, falling back to sequential media: ${err}`,
+			`Native album relay failed in ${jid} (${sentIndices.size}/${items.length} sent), falling back to sequential media: ${err}`,
 		)
 
-		let sentCount = 0
 		for (let i = 0; i < items.length; i++) {
+			if (sentIndices.has(i)) continue
 			const item = items[i]
 			if (!item) continue
 			const caption =
@@ -118,19 +173,34 @@ export async function sendMediaAlbum(
 				(i === 0 && headerCaption
 					? headerCaption
 					: `Media ${i + 1}/${items.length}`)
-			await sock.sendMessage(
-				jid,
-				toSingleMediaContent(item, caption, undefined),
-				i === 0 && quoted ? { quoted } : undefined,
-			)
-			sentCount++
+			try {
+				await sock.sendMessage(
+					jid,
+					toSingleMediaContent(item, caption, undefined),
+					i === 0 && quoted ? { quoted } : undefined,
+				)
+				sentIndices.add(i)
+			} catch (slideErr) {
+				logger.warn(
+					"/modules/baileys/utils/albumHelper.ts",
+					`Failed sequential fallback for slide ${i + 1}/${items.length} in ${jid}: ${slideErr}`,
+				)
+			}
 		}
-		return sentCount
+		return sentIndices.size
 	}
 }
 
+interface PreparedSlideRaw {
+	index: number
+	kind: "image" | "video"
+	buffer: Buffer
+	mimetype: string
+}
+
 /**
- * Downloads media URLs concurrently and dispatches them as a native WhatsApp album.
+ * Downloads media URLs concurrently, normalizes images/videos safely (bounding concurrent ffmpeg jobs),
+ * and dispatches them as a native WhatsApp album.
  */
 export async function sendMediaAlbumFromUrls(
 	sock: WASocket,
@@ -143,18 +213,10 @@ export async function sendMediaAlbumFromUrls(
 	if (sliced.length === 0) return 0
 
 	const results = await Promise.allSettled(
-		sliced.map(async (src): Promise<MediaAlbumItem | null> => {
+		sliced.map(async (src, index): Promise<PreparedSlideRaw | null> => {
 			try {
 				const safeUrl = assertSafeExternalUrl(src.url)
-				const fetched = await fetchBoundedBuffer(safeUrl, {
-					timeoutMs: 20_000,
-					maxBytes: 30 * 1024 * 1024,
-					headers: {
-						"User-Agent":
-							"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-					},
-					validateExternalHost: false,
-				})
+				const fetched = await fetchSlideBufferWithRetry(safeUrl, src.headers)
 				const sniffed = sniffMediaBuffer(
 					fetched.buffer,
 					fetched.contentType,
@@ -176,29 +238,26 @@ export async function sendMediaAlbumFromUrls(
 						? sniffed.kind
 						: src.kind
 
-				if (resolvedKind === "video") {
-					let videoBuffer = fetched.buffer
-					try {
-						videoBuffer = await transcodeForWhatsapp(fetched.buffer, false)
-					} catch (transcodeErr) {
-						logger.warn(
-							"/modules/baileys/utils/albumHelper.ts",
-							`Album video transcode skipped, using raw buffer: ${transcodeErr}`,
-						)
-					}
+				if (resolvedKind === "image") {
+					const normalizedImg = await normalizeImageForWhatsapp(
+						fetched.buffer,
+						sniffed.mimetype.startsWith("image/")
+							? sniffed.mimetype
+							: src.mimetype || "image/jpeg",
+					)
 					return {
-						kind: "video",
-						buffer: videoBuffer,
-						mimetype: "video/mp4",
+						index,
+						kind: "image",
+						buffer: normalizedImg.buffer,
+						mimetype: normalizedImg.mimetype,
 					}
 				}
 
 				return {
-					kind: "image",
+					index,
+					kind: "video",
 					buffer: fetched.buffer,
-					mimetype: sniffed.mimetype.startsWith("image/")
-						? sniffed.mimetype
-						: src.mimetype || "image/jpeg",
+					mimetype: "video/mp4",
 				}
 			} catch (err) {
 				logger.warn(
@@ -210,13 +269,43 @@ export async function sendMediaAlbumFromUrls(
 		}),
 	)
 
-	const items: MediaAlbumItem[] = []
+	const rawSlides: PreparedSlideRaw[] = []
 	for (const r of results) {
 		if (r.status === "fulfilled" && r.value) {
-			items.push(r.value)
+			rawSlides.push(r.value)
 		}
 	}
+	rawSlides.sort((a, b) => a.index - b.index)
 
-	if (items.length === 0) return 0
+	if (rawSlides.length === 0) return 0
+
+	// Transcode video slides with sequential/bounded concurrency to avoid spawning 10 parallel ffmpeg workers
+	const items: MediaAlbumItem[] = []
+	for (const slide of rawSlides) {
+		if (slide.kind === "image") {
+			items.push({
+				kind: "image",
+				buffer: slide.buffer,
+				mimetype: slide.mimetype,
+			})
+			continue
+		}
+
+		let videoBuffer = slide.buffer
+		try {
+			videoBuffer = await transcodeForWhatsapp(slide.buffer, false)
+		} catch (transcodeErr) {
+			logger.warn(
+				"/modules/baileys/utils/albumHelper.ts",
+				`Album video transcode skipped, using raw buffer: ${transcodeErr}`,
+			)
+		}
+		items.push({
+			kind: "video",
+			buffer: videoBuffer,
+			mimetype: "video/mp4",
+		})
+	}
+
 	return await sendMediaAlbum(sock, jid, items, options)
 }

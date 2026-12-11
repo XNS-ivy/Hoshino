@@ -155,6 +155,73 @@ export function sniffMediaBuffer(
 	}
 }
 
+export interface NormalizedWhatsappImage {
+	buffer: Buffer
+	mimetype: string
+	width?: number
+	height?: number
+}
+
+const WHATSAPP_NATIVE_IMAGE_MIMES = new Set(["image/jpeg", "image/png"])
+
+/**
+ * Validates an image buffer and converts modern formats (`webp`, `avif`, `heic`, `gif`)
+ * into WhatsApp-compatible JPEG so thumbnail generation and mobile rendering never fail.
+ */
+export async function normalizeImageForWhatsapp(
+	inputBuffer: Buffer,
+	fallbackMimetype = "image/jpeg",
+): Promise<NormalizedWhatsappImage> {
+	const sniffed = sniffMediaBuffer(inputBuffer, fallbackMimetype)
+	if (sniffed.kind === "invalid") {
+		throw new Error("Downloaded payload is not a valid image.")
+	}
+
+	const meta = await sharp(inputBuffer)
+		.metadata()
+		.catch(() => null)
+
+	if (WHATSAPP_NATIVE_IMAGE_MIMES.has(sniffed.mimetype)) {
+		return {
+			buffer: inputBuffer,
+			mimetype: sniffed.mimetype,
+			width: meta?.width,
+			height: meta?.height,
+		}
+	}
+
+	try {
+		const jpegBuffer = await sharp(inputBuffer)
+			.jpeg({ quality: 92 })
+			.toBuffer()
+		if (jpegBuffer.length > 0) {
+			return {
+				buffer: jpegBuffer,
+				mimetype: "image/jpeg",
+				width: meta?.width,
+				height: meta?.height,
+			}
+		}
+	} catch (err) {
+		if (sniffed.kind === "unknown") {
+			throw new Error(`Unsupported or corrupted image buffer: ${err}`)
+		}
+		logger.warn(
+			"/utils/media.ts",
+			`Image JPEG normalization skipped for ${sniffed.mimetype}, using raw buffer: ${err}`,
+		)
+	}
+
+	return {
+		buffer: inputBuffer,
+		mimetype: sniffed.mimetype.startsWith("image/")
+			? sniffed.mimetype
+			: fallbackMimetype,
+		width: meta?.width,
+		height: meta?.height,
+	}
+}
+
 /**
  * Detects the media format/extension from buffer magic bytes.
  */

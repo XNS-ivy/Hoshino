@@ -8,8 +8,8 @@ updated: 2026-12-11
 **Source**: [cookies.ts](../../../../../Hoshino-Backend/src/utils/cookies.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 542
-- **Symbols**: 18
+- **Lines**: 611
+- **Symbols**: 19
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
@@ -31,3 +31,4 @@ updated: 2026-12-11
 | `updateCookie` | `function` | [L425-L428](../../../../../Hoshino-Backend/src/utils/cookies.ts#L425-L428) | Updates an existing '<platform>-cookie.txt' file (and optionally renames it to a new platform slug). |
 | `deleteCookie` | `function` | [L477-L480](../../../../../Hoshino-Backend/src/utils/cookies.ts#L477-L480) | Deletes '<platform>-cookie.txt' from disk cleanly. |
 | `resolveCookieFile` | `function` | [L501-L529](../../../../../Hoshino-Backend/src/utils/cookies.ts#L501-L529) | Dynamically resolves the active '<platform>-cookie.txt' file path on disk for yt-dlp without requiring restarts. |
+| `readHttpCookieHeader` | `function` | [L547-L610](../../../../../Hoshino-Backend/src/utils/cookies.ts#L547-L610) | Builds an HTTP 'Cookie' request header from '<platform>-cookie.txt' scoped strictly to matching target domains and non-expired entries. |
