@@ -1,7 +1,7 @@
 ---
 tags: [memory, frontend, components, analytics, sdk]
 aliases: [AnalyticsSdkTab]
-updated: 2026-12-01
+updated: 2026-12-11
 ---
 
 # `AnalyticsSdkTab`
@@ -18,5 +18,5 @@ Manages registered Measurement Protocol apps & API keys (`analytics_apps`), gene
 
 ## Behavior
 - Creates apps via `createAnalyticsApp(name, platform)`, enables/disables keys via `toggleAnalyticsApp(appId, !app.isActive)`, and deletes keys (with browser confirmation) via `deleteAnalyticsApp(appId)`.
-- Copies API keys and integration snippets to clipboard (`navigator.clipboard.writeText`).
+- Copies API keys and integration snippets cleanly via `copyTextToClipboard()` ([[Hoshino-Frontend/utils/clipboard|clipboard.ts]]) with HTTP LAN `execCommand("copy")` fallback, notifying via `onNotify("error", ...)` only if both copy strategies fail.
 - Dispatches test custom JSON payloads to `POST /api/analytics/collect` via `sendCustomAnalyticsEvent()` from [[Hoshino-Frontend/services/api|API Client]].

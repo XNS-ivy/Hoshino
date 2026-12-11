@@ -3,6 +3,7 @@ import { messageStore } from "@modules/baileys/socket"
 import {
 	getStickerAudio,
 	readSoundSticker,
+	resolveDownloadableMediaMessage,
 } from "@modules/baileys/utils/soundSticker"
 import { commandRepository } from "@repositories/command.repository"
 import type { AIMediaAttachment } from "@utils/ai"
@@ -129,32 +130,35 @@ export async function resolveQuotedSticker(
 
 	let buffer = quoted.getMediaBuffer ? await quoted.getMediaBuffer() : null
 	if ((!buffer || buffer.length === 0) && cachedFull?.message) {
-		try {
-			const downloaded = (await withTimeout(
-				downloadMediaMessage(
-					cachedFull,
-					"buffer",
-					{},
-					{
-						logger: { level: "silent" } as unknown as NonNullable<
-							Parameters<typeof downloadMediaMessage>[3]
-						>["logger"],
-						reuploadRequest: ctx.sock.updateMediaMessage,
-					},
-				),
-				25_000,
-				"Quoted sticker download timed out after 25s",
-				"MediaConversionError",
-			)) as Buffer
-			if (downloaded && downloaded.length > 0) {
-				buffer = downloaded
+		const resolvedCached = resolveDownloadableMediaMessage(cachedFull)
+		if (resolvedCached) {
+			try {
+				const downloaded = (await withTimeout(
+					downloadMediaMessage(
+						resolvedCached.targetMsg,
+						"buffer",
+						{},
+						{
+							logger: { level: "silent" } as unknown as NonNullable<
+								Parameters<typeof downloadMediaMessage>[3]
+							>["logger"],
+							reuploadRequest: ctx.sock.updateMediaMessage,
+						},
+					),
+					25_000,
+					"Quoted sticker download timed out after 25s",
+					"MediaConversionError",
+				)) as Buffer
+				if (downloaded && downloaded.length > 0) {
+					buffer = downloaded
+				}
+			} catch (err) {
+				logger.warn(
+					"/modules/baileys/utils/stickerMediaHelper.ts",
+					`Failed downloading cached sticker fallback: ${err}`,
+				)
+				buffer = null
 			}
-		} catch (err) {
-			logger.warn(
-				"/modules/baileys/utils/stickerMediaHelper.ts",
-				`Failed downloading cached sticker fallback: ${err}`,
-			)
-			buffer = null
 		}
 	}
 

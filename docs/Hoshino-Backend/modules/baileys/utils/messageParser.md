@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, utils, parser]
 aliases: [MessageParser, parseIncomingMessage, extractQuotedContext, parseOutgoingContent]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # 📝 Baileys Message Parser (`messageParser.ts`)
@@ -30,7 +30,7 @@ Extracts normalized `messageType` and structured metadata via guard clauses:
 - `audioMessage` -> `"audio"` (`{ mimetype }`)
 - `documentMessage` -> `"document"` (`{ fileName, mimetype }`)
 - `locationMessage` -> `"location"` (`{ degreesLatitude, degreesLongitude, name, address }`)
-- `stickerMessage` -> `"sticker"` (`{ mimetype }`, defaults `"image/webp"`)
+- `stickerMessage` / `audioStickerMessage.message.stickerMessage` -> `"sticker"` (`{ mimetype }`, defaults `"image/webp"`)
 - `contactMessage` -> `"contact"` (`{ displayName, vcard }`)
 - `reactionMessage` -> `"reaction"` (`{ text }`)
 - `pollCreationMessage*` -> `"poll"` (`{ text, name, options }`)
@@ -42,7 +42,7 @@ Extracts normalized `messageType` and structured metadata via guard clauses:
 - Fallback -> `"other"` (`{}`)
 
 ### `extractQuotedContext(message: proto.IMessage): Record<string, unknown> | undefined`
-Checks `contextInfo` across `extendedTextMessage`, `imageMessage`, `videoMessage`, `audioMessage`, `documentMessage`, and `stickerMessage`. Normalizes inner content and returns `{ id: contextInfo.stanzaId, participant: contextInfo.participant, text }` with readable placeholders (`📊 Poll: ...`, `📅 Event: ...`, `🧩 Sticker`, `🎵 Audio`, `📄 Document`, `📍 Location`, or `"Quoted Message"`).
+Checks `contextInfo` across `extendedTextMessage`, `imageMessage`, `videoMessage`, `audioMessage`, `documentMessage`, `stickerMessage`, and `audioStickerMessage.message.stickerMessage`. Normalizes inner content and returns `{ id: contextInfo.stanzaId, participant: contextInfo.participant, text }` with readable placeholders (`📊 Poll: ...`, `📅 Event: ...`, `🧩 Sticker`, `🎵 Audio`, `📄 Document`, `📍 Location`, or `"Quoted Message"`).
 
 ### `parseOutgoingContent(content: AnyMessageContent): { messageType: MessageType; contentData: Record<string, unknown> }`
 Normalizes outgoing dashboard/API payloads (`text` including `edited: true` for `{ text, edit }`, `image`, `video`, `audio` including `seconds` & `ptt`, `sticker`, `document`, `location`, `contacts`, `react` including `targetMsgId`, `poll` including `selectableCount`, `event`, `album`, `pin`, `delete` including `deleted: true`, `interactive` / `replyButtons` / `list` / `buttonReply` / `nativeFlowResponse`, or fallback `"other"`) before saving to [[Hoshino-Backend/repositories/message.repository|messageRepository]].

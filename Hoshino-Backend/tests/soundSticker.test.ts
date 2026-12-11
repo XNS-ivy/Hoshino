@@ -2,12 +2,15 @@ import { describe, expect, test } from "bun:test"
 import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
-import { proto } from "baileys"
+import { getContentType, proto, type WAMessage } from "baileys"
+import { isExpectedUnavailableMediaError } from "../src/modules/baileys/socket"
+import { parseIncomingMessage } from "../src/modules/baileys/utils/messageParser"
 import {
 	buildSoundStickerWrapper,
 	getStickerAudio,
 	installSoundStickerCodec,
 	readSoundSticker,
+	resolveDownloadableMediaMessage,
 	SOUND_STICKER_BYTES,
 } from "../src/modules/baileys/utils/soundSticker"
 import {
@@ -99,6 +102,123 @@ describe("Sound Sticker Wire Codec & Media Pipeline", () => {
 		)
 		expect(plain.conversation).toBe("hello hoshino")
 		expect(plain.stickerMessage).toBeNull()
+	})
+
+	test("URGENT-004: resolveDownloadableMediaMessage unwraps audioStickerMessage and nested containers cleanly", () => {
+		installSoundStickerCodec()
+
+		const sticker: proto.Message.IStickerMessage = {
+			url: "https://mmg.whatsapp.net/d/f/sound-sticker.enc",
+			mimetype: "image/webp",
+			isAnimated: true,
+			fileSha256: new Uint8Array(32).fill(11),
+			fileEncSha256: new Uint8Array(32).fill(12),
+			mediaKey: new Uint8Array(32).fill(13),
+			directPath: "/v/t62.15575-24/sound-sticker.enc",
+		}
+		const audio: proto.Message.IAudioMessage = {
+			url: "https://mmg.whatsapp.net/d/f/sound-audio.enc",
+			mimetype: "audio/ogg; codecs=opus",
+			seconds: 3,
+			fileSha256: new Uint8Array(32).fill(14),
+			fileEncSha256: new Uint8Array(32).fill(15),
+			mediaKey: new Uint8Array(32).fill(16),
+			directPath: "/v/t62.7114-24/sound-audio.enc",
+		}
+
+		const encoded = proto.Message.encode({
+			audioStickerMessage: {
+				message: {
+					stickerMessage: {
+						...sticker,
+						audioMessage: audio,
+					},
+				},
+			},
+		}).finish()
+		const decoded = proto.Message.decode(encoded)
+
+		// Even when audioStickerMessage precedes stickerMessage in Object.keys, unwrap produces a clean stickerMessage
+		const rawMsg: WAMessage = {
+			key: {
+				remoteJid: "1234567890@s.whatsapp.net",
+				id: "AC663859918BC1CA9BCBA2F19203D461",
+				fromMe: false,
+			},
+			message: decoded,
+		}
+		const resolved = resolveDownloadableMediaMessage(rawMsg)
+		expect(resolved).not.toBeNull()
+		expect(resolved?.mimetype).toBe("image/webp")
+		expect(getContentType(resolved?.targetMsg.message ?? undefined)).toBe(
+			"stickerMessage",
+		)
+		expect(resolved?.targetMsg.message?.audioStickerMessage).toBeUndefined()
+		expect(resolved?.targetMsg.message?.stickerMessage?.url).toBe(sticker.url)
+		expect(resolved?.targetMsg.message?.stickerMessage).toBe(
+			decoded.audioStickerMessage?.message?.stickerMessage ?? undefined,
+		)
+
+		// Ephemeral + unhydrated audioStickerMessage also unwraps cleanly
+		const unhydratedEphemeral: WAMessage = {
+			key: { remoteJid: "1203630001@g.us", id: "MSG-EPH-1", fromMe: false },
+			message: {
+				ephemeralMessage: {
+					message: {
+						audioStickerMessage: {
+							message: {
+								stickerMessage: {
+									directPath: "/v/t62.15575-24/eph-sticker.enc",
+									mediaKey: new Uint8Array(32).fill(9),
+								},
+							},
+						},
+					},
+				},
+			},
+		}
+		const ephResolved = resolveDownloadableMediaMessage(unhydratedEphemeral)
+		expect(ephResolved).not.toBeNull()
+		expect(getContentType(ephResolved?.targetMsg.message ?? undefined)).toBe(
+			"stickerMessage",
+		)
+		expect(ephResolved?.mimetype).toBe("image/webp")
+		expect("url" in (ephResolved?.targetMsg.message?.stickerMessage ?? {})).toBe(
+			true,
+		)
+
+		// Non-media / empty payload returns null without throwing
+		expect(
+			resolveDownloadableMediaMessage({
+				key: { remoteJid: "123@s.whatsapp.net", id: "TEXT-1", fromMe: false },
+				message: { conversation: "hello" },
+			}),
+		).toBeNull()
+		expect(
+			resolveDownloadableMediaMessage({
+				key: { remoteJid: "123@s.whatsapp.net", id: "EMPTY-1", fromMe: false },
+				message: { audioStickerMessage: { message: {} } },
+			}),
+		).toBeNull()
+
+		// messageParser recognizes unhydrated audioStickerMessage as sticker
+		const parsed = parseIncomingMessage({
+			audioStickerMessage: {
+				message: {
+					stickerMessage: { mimetype: "image/webp" },
+				},
+			},
+		})
+		expect(parsed.messageType).toBe("sticker")
+
+		// Expected vs unexpected media download error classification
+		expect(
+			isExpectedUnavailableMediaError(new Error("Media re-upload failed (404)")),
+		).toBe(true)
+		expect(isExpectedUnavailableMediaError("No sock")).toBe(true)
+		expect(
+			isExpectedUnavailableMediaError(new Error("Bad MAC during decrypt")),
+		).toBe(false)
 	})
 
 	test("makeSoundSticker converts video with audio and rejects silent video", async () => {

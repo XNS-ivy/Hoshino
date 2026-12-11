@@ -1,7 +1,7 @@
 ---
 tags: [memory, frontend, components, modals, crashlytics]
 aliases: [CrashlyticsModal]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # `CrashlyticsModal`
@@ -21,3 +21,4 @@ Self-hosted Crashlytics console modal wrapped in [[Hoshino-Frontend/components/u
 - Filter states: `statusFilter` (`CrashStatus | "all"`, default `"open"`), `platformFilter`, `severityFilter`, and `searchQuery`.
 - Consumes [[Hoshino-Frontend/services/api|API Client]] functions: `fetchCrashlyticsSummary`, `fetchCrashIssues`, `fetchCrashIssueDetail`, `updateCrashIssueStatus`, `deleteCrashIssue`, `clearCrashIssues`, and `triggerTestCrash`.
 - Propagates updated open issue count via `onSummaryChanged` to keep the [[Hoshino-Frontend/components/dashboard/Navbar|Navbar]] badge synchronized.
+- Copies issue stack traces via `copyTextToClipboard()` ([[Hoshino-Frontend/utils/clipboard|clipboard.ts]]), supporting both secure contexts and HTTP LAN origins with toast feedback on failure.

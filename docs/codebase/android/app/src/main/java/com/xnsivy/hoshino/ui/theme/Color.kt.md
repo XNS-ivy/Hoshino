@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, android-source]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # `android/app/src/main/java/com/xnsivy/hoshino/ui/theme/Color.kt`

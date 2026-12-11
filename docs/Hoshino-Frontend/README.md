@@ -1,7 +1,7 @@
 ---
 tags: [moc, frontend, react, internal-memory]
 aliases: [Frontend Architecture Hub, Hoshino-Frontend MOC]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # 💻 Hoshino Frontend - Internal Memory MOC
@@ -44,3 +44,6 @@ updated: 2026-12-09
   - [[Hoshino-Frontend/components/modals/README|modals/]] (14 files): AnalyticsModal, AuthModal, CookiesModal, CrashlyticsModal (+ CrashlyticsIssueDetail, crashlyticsHelpers), DatabaseModal (+ DatabaseRetentionPanel), MigrateAgentModal (+ MigrationSummaryCard), CreateAgentModal, DeleteAgentModal, QRCodeGuide, PairingCodeGuide.
   - [[Hoshino-Frontend/components/settings/README|settings/]] (17 files): GeneralSettingsTab, BlueArchiveSettingsTab, SenseiTab (+ SenseiGrantPanel, SenseiDetailModal, senseiHelpers), OwnersTab, BlacklistTab, AutoDeleteTab, CommandTogglesTab, GroupSettingsTab, InGroupCommandModal (+ InGroupCommandRow, inGroupCommandHelpers), ContactSelector, useAgentSettingsData, settingsTypes.
   - [[Hoshino-Frontend/components/chat/README|chat/]] (8 files): ChatSidebar, ChatItem, ChatMessageList, ChatMessageBubble, QuotedPreviewBar, ChatInputFooter, ChatAttachmentPanel, chatHelpers.
+
+### 5. Client Utilities (`src/utils/`) — [[Hoshino-Frontend/utils/README|utils/README]]
+- [[Hoshino-Frontend/utils/clipboard|clipboard.ts]] ([source](../../Hoshino-Frontend/src/utils/clipboard.ts)): Secure-context + HTTP LAN `execCommand("copy")` clipboard fallback helper.

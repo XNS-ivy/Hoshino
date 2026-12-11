@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # `Hoshino-Backend/src/commands/downloaders/tiktok.ts`

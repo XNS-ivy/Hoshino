@@ -44,7 +44,10 @@ import {
 } from "./utils/interactiveMessages"
 import { parseOutgoingContent } from "./utils/messageParser"
 import { handleIncomingCalls } from "./utils/socketAutomations"
-import { installSoundStickerCodec } from "./utils/soundSticker"
+import {
+	installSoundStickerCodec,
+	resolveDownloadableMediaMessage,
+} from "./utils/soundSticker"
 import {
 	invalidateWaVersionCache,
 	persistVerifiedWaVersion,
@@ -57,6 +60,24 @@ const msgRetryCounterCache = new NodeCache() as CacheStore
 export const groupCache = new NodeCache({ stdTTL: 5 * 60, useClones: false })
 
 export const messageStore = new Map<string, WAMessage>()
+
+export function isExpectedUnavailableMediaError(err: unknown): boolean {
+	const msg = err instanceof Error ? err.message : String(err)
+	const statusObj = err as {
+		output?: { statusCode?: number }
+		status?: number
+	}
+	const statusCode = statusObj?.output?.statusCode ?? statusObj?.status
+	return (
+		statusCode === 404 ||
+		statusCode === 410 ||
+		msg === "No sock" ||
+		msg.includes("not a media message") ||
+		msg.includes("No message present") ||
+		msg.includes("Media re-upload failed") ||
+		msg.includes("No valid media URL or directPath")
+	)
+}
 
 /**
  * Resolves a cached WAMessage by exact composite key or suffix match against `:${msgId}`.
@@ -754,9 +775,12 @@ export class SocketManager {
 		const rawMsg = findStoredMessage(msgId, jid)
 		if (!rawMsg) return null
 
+		const resolved = resolveDownloadableMediaMessage(rawMsg)
+		if (!resolved) return null
+
 		try {
 			const buffer = await downloadMediaMessage(
-				rawMsg,
+				resolved.targetMsg,
 				"buffer",
 				{},
 				{
@@ -769,21 +793,19 @@ export class SocketManager {
 					},
 				},
 			)
-			const m = rawMsg.message
-			const mimetype =
-				m?.stickerMessage?.mimetype ||
-				m?.imageMessage?.mimetype ||
-				m?.videoMessage?.mimetype ||
-				m?.audioMessage?.mimetype ||
-				m?.documentMessage?.mimetype ||
-				"image/webp"
-
-			return { buffer, mimetype }
+			return { buffer, mimetype: resolved.mimetype }
 		} catch (err) {
-			logger.error(
-				"/modules/baileys/socket.ts",
-				`Failed to download media for message ${msgId}: ${err}`,
-			)
+			if (isExpectedUnavailableMediaError(err)) {
+				logger.warn(
+					"/modules/baileys/socket.ts",
+					`Media unavailable for message ${msgId}: ${err}`,
+				)
+			} else {
+				logger.error(
+					"/modules/baileys/socket.ts",
+					`Failed to download media for message ${msgId}: ${err}`,
+				)
+			}
 			return null
 		}
 	}
