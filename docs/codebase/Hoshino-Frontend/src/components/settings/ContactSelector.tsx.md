@@ -8,7 +8,7 @@ updated: 2026-12-11
 **Source**: [ContactSelector.tsx](../../../../../../Hoshino-Frontend/src/components/settings/ContactSelector.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 52
+- **Lines**: 56
 - **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |

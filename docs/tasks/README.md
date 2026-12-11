@@ -81,6 +81,7 @@ flowchart LR
 | `TASK-036` | [[tasks/solved/TASK-036-urgent-queue-clipboard-audiosticker-baileys-audit\|Execute Active Urgent Queue (`URGENT-003`, `URGENT-004`, `URGENT-005`)]] | [[URGENT_TASKS\|Urgent Tasks Queue]], [[Hoshino-Frontend/utils/clipboard\|clipboard.ts]], [[Hoshino-Frontend/components/modals/PairingCodeGuide\|PairingCodeGuide]], [[Hoshino-Backend/modules/baileys/socket\|SocketManager]], [[Hoshino-Backend/modules/baileys/utils/soundSticker\|SoundSticker]] | 2026-12-11 |
 | `TASK-037` | [[tasks/solved/TASK-037-fix-facebook-photo-and-ig-twitter-album-downloaders\|Fix Facebook Photo Icon Bug & IG/Twitter Album Downloaders]] | [[Hoshino-Backend/utils/facebook\|facebook.ts]], [[Hoshino-Backend/utils/instagram\|instagram.ts]], [[Hoshino-Backend/utils/twitter\|twitter.ts]], [[Hoshino-Backend/modules/baileys/utils/albumHelper\|albumHelper.ts]] | 2026-12-11 |
 | `TASK-038` | [[tasks/solved/TASK-038-increase-sticker-limit-5mb-30s\|Raise Animated & Sound Sticker Limits to 5 MB & Max 30s Duration]] | [[Hoshino-Backend/utils/sticker\|sticker.ts]], [[Hoshino-Backend/commands/utility/sticker\|sticker.ts]], [[Hoshino-Backend/commands/utility/soundsticker\|soundsticker.ts]] | 2026-12-11 |
+| `TASK-039` | [[tasks/solved/TASK-039-fix-light-mode-parallelogram-and-mobile-ui\|Unify Light Mode Sharp Parallelogram Geometry & Fix All Mobile UI Bugs]] | [[Hoshino-Frontend/README\|Frontend MOC]], [[Hoshino-Frontend/pages/README\|Frontend Pages]], [[Hoshino-Frontend/components/README\|Frontend Components]] | 2026-12-11 |
 
 ---
 

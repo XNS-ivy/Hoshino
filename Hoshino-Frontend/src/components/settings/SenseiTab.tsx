@@ -361,7 +361,7 @@ export const SenseiTab: React.FC<SenseiTabProps> = ({
 					justifyContent: "space-between",
 				}}
 			>
-				<div style={{ position: "relative", minWidth: "240px", flex: 1 }}>
+				<div style={{ position: "relative", minWidth: 0, flex: "1 1 220px" }}>
 					<Search
 						size={15}
 						color="var(--color-text-dim)"
@@ -374,6 +374,8 @@ export const SenseiTab: React.FC<SenseiTabProps> = ({
 						}}
 					/>
 					<input
+						id="sensei-search-input"
+						name="senseiSearch"
 						type="text"
 						className="sharp-input"
 						style={{ paddingLeft: "34px" }}

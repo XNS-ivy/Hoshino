@@ -26,7 +26,7 @@ export const InGroupCommandRow: React.FC<InGroupCommandRowProps> = ({
 
 	return (
 		<div className="settings-item-row">
-			<div style={{ flex: 1, minWidth: "220px" }}>
+			<div style={{ flex: "1 1 200px", minWidth: 0 }}>
 				<div
 					style={{
 						display: "flex",

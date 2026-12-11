@@ -138,10 +138,12 @@ export const AgentDetailPage: React.FC = () => {
 				onClick={() => navigate("/console")}
 			>
 				<ArrowLeft size={15} />
-				<span>Back to Dashboard</span>
+				<span>
+					Back<span className="hide-xs"> to Dashboard</span>
+				</span>
 			</SharpButton>
 
-			<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+			<div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
 				<HoshinoMark
 					tag="AGENT DETAIL"
 					onClick={() => navigate("/console")}
@@ -303,7 +305,7 @@ export const AgentDetailPage: React.FC = () => {
 									<StatusPill status={agent.status} />
 								</div>
 
-								<div style={{ display: "flex", gap: "14px", flexWrap: "wrap" }}>
+								<div className="agent-detail-actions">
 									{agent.status === "connected" && (
 										<SharpButton
 											variant="primary"

@@ -8,7 +8,7 @@ updated: 2026-12-11
 **Source**: [Navbar.tsx](../../../../../../Hoshino-Frontend/src/components/dashboard/Navbar.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 224
+- **Lines**: 226
 - **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |

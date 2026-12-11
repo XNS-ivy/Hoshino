@@ -91,7 +91,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 				</div>
 
 				<div className="modal-window__header">
-					<div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+					<div className="modal-window__title-group">
 						<div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
 							{eyebrow && <SharpTag tone="pink">{eyebrow}</SharpTag>}
 							<h2 style={{ fontSize: "1.15rem", fontWeight: 700, color: "var(--color-text-main)" }}>
@@ -105,8 +105,11 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 						)}
 					</div>
 
-					<div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-						{headerExtra}
+					{headerExtra && (
+						<div className="modal-window__header-extra">{headerExtra}</div>
+					)}
+
+					<div className="modal-window__close">
 						<SharpButton
 							variant="surface"
 							size="sm"

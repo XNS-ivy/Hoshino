@@ -8,7 +8,7 @@ updated: 2026-12-11
 **Source**: [CrashlyticsModal.tsx](../../../../../../Hoshino-Frontend/src/components/modals/CrashlyticsModal.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 779
+- **Lines**: 787
 - **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |

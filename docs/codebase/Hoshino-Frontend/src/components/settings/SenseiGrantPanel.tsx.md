@@ -8,7 +8,7 @@ updated: 2026-12-11
 **Source**: [SenseiGrantPanel.tsx](../../../../../../Hoshino-Frontend/src/components/settings/SenseiGrantPanel.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 290
+- **Lines**: 302
 - **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |

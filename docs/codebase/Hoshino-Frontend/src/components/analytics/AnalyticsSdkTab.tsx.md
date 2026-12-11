@@ -8,7 +8,7 @@ updated: 2026-12-11
 **Source**: [AnalyticsSdkTab.tsx](../../../../../../Hoshino-Frontend/src/components/analytics/AnalyticsSdkTab.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 519
+- **Lines**: 533
 - **Symbols**: 3
 
 | Symbol | Kind | Lines | Summary / Signature |

@@ -178,6 +178,8 @@ export const GroupSettingsTab: React.FC<GroupSettingsTabProps> = ({
 					}}
 				/>
 				<input
+					id="group-search-input"
+					name="groupSearch"
 					type="text"
 					className="sharp-input"
 					style={{ paddingLeft: "34px" }}

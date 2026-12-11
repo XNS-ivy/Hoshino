@@ -305,6 +305,8 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 								display: "flex",
 								alignItems: "center",
 								justifyContent: "space-between",
+								flexWrap: "wrap",
+								gap: "8px",
 							}}
 						>
 							<span className="modal-field__label">
@@ -584,6 +586,7 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 
 							<input
 								id="cookie-platform-input"
+								name="cookiePlatform"
 								type="text"
 								className="sharp-input"
 								style={{ fontFamily: "var(--font-mono)" }}
@@ -602,6 +605,7 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 									display: "flex",
 									alignItems: "center",
 									justifyContent: "space-between",
+									flexWrap: "wrap",
 									gap: "8px",
 								}}
 							>
@@ -613,6 +617,8 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 								</label>
 
 								<input
+									id="cookie-file-upload"
+									name="cookieFileUpload"
 									ref={fileInputRef}
 									type="file"
 									accept=".txt,.json"
@@ -631,6 +637,7 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
 
 							<textarea
 								id="cookie-content-textarea"
+								name="cookieContent"
 								className="sharp-textarea"
 								value={contentInput}
 								onChange={(e) => setContentInput(e.target.value)}

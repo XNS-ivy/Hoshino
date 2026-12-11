@@ -48,6 +48,8 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
 			<div className="chat-sidebar__head">
 				<div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
 					<input
+						id="chat-new-phone-input"
+						name="newChatPhone"
 						type="text"
 						className="sharp-input"
 						placeholder="New phone number (628...)"

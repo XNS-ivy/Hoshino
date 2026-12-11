@@ -1,16 +1,16 @@
 ---
 tags: [memory, frontend, components, analytics]
 aliases: [AnalyticsDashboard]
-updated: 2026-12-01
+updated: 2026-12-11
 ---
 
 # `AnalyticsDashboard`
 
-> **Source Code**: [AnalyticsDashboard.tsx](../../../../Hoshino-Frontend/src/components/analytics/AnalyticsDashboard.tsx) (571 lines)
+> **Source Code**: [AnalyticsDashboard.tsx](../../../../Hoshino-Frontend/src/components/analytics/AnalyticsDashboard.tsx)
 > **Directory MOC**: [[Hoshino-Frontend/components/analytics/README|Analytics MOC]]
 
 ## Role & Architectural Scope
-Shared 5-tab analytics shell rendered either inside [[Hoshino-Frontend/components/modals/AnalyticsModal|AnalyticsModal]] (`mode="modal"`) or [[Hoshino-Frontend/pages/AnalyticsPage|AnalyticsPage]] (`mode="page"`).
+Shared 5-tab analytics shell rendered either inside [[Hoshino-Frontend/components/modals/AnalyticsModal|AnalyticsModal]] (`mode="modal"`) or [[Hoshino-Frontend/pages/AnalyticsPage|AnalyticsPage]] (`mode="page"`), using `currentColor` on active tab icons and `.analytics-filters-bar` responsive select controls.
 
 ## Props & Types
 - `AnalyticsTab`: `"overview" | "realtime" | "events" | "users" | "sdk"`

@@ -57,7 +57,7 @@ export const AnalyticsRealtimeTab: React.FC<AnalyticsRealtimeTabProps> = ({
 				>
 					<div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
 						<span className="sharp-blade" style={{ width: "48px" }} aria-hidden="true" />
-						<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+						<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
 							<span
 								className="mono"
 								style={{
@@ -204,12 +204,12 @@ export const AnalyticsRealtimeTab: React.FC<AnalyticsRealtimeTabProps> = ({
 					className="sharp-card"
 					style={{ padding: "16px 18px", display: "flex", flexDirection: "column", maxHeight: "440px" }}
 				>
-					<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-						<h3 style={{ fontSize: "15px", fontWeight: 600, display: "flex", alignItems: "center", gap: "8px" }}>
-							<Activity size={15} color="var(--color-status-green)" />
+					<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px", gap: "8px", flexWrap: "wrap" }}>
+						<h3 style={{ fontSize: "15px", fontWeight: 600, display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+							<Activity size={15} color="var(--color-status-green)" style={{ flexShrink: 0 }} />
 							<span>DebugView Live Event Stream</span>
 						</h3>
-						<span className="mono" style={{ fontSize: "12px", color: "var(--color-text-dim)" }}>
+						<span className="mono" style={{ fontSize: "12px", color: "var(--color-text-dim)", flexShrink: 0 }}>
 							{realtime.liveFeed.length} events
 						</span>
 					</div>
@@ -231,9 +231,9 @@ export const AnalyticsRealtimeTab: React.FC<AnalyticsRealtimeTabProps> = ({
 										onClick={() => setSelectedEvent(ev)}
 										className={`sharp-row-btn ${isSelected ? "sharp-row-btn--active" : ""}`}
 									>
-										<div style={{ minWidth: 0 }}>
+										<div style={{ minWidth: 0, flex: 1 }}>
 											<div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-												<span className="mono" style={{ fontWeight: 600, fontSize: "13px", color: catColor }}>
+												<span className="mono" style={{ fontWeight: 600, fontSize: "13px", color: catColor, overflowWrap: "anywhere" }}>
 													{ev.eventName}
 												</span>
 												<SharpTag>
@@ -262,7 +262,7 @@ export const AnalyticsRealtimeTab: React.FC<AnalyticsRealtimeTabProps> = ({
 												{ev.value !== null ? ` · val=${ev.value}` : ""}
 											</div>
 										</div>
-										<span className="mono" style={{ fontSize: "11.5px", color: "var(--color-text-dim)", whiteSpace: "nowrap" }}>
+										<span className="mono" style={{ fontSize: "11.5px", color: "var(--color-text-dim)", whiteSpace: "nowrap", flexShrink: 0 }}>
 											{formatRelativeTime(ev.occurredAt)}
 										</span>
 									</button>
@@ -273,7 +273,7 @@ export const AnalyticsRealtimeTab: React.FC<AnalyticsRealtimeTabProps> = ({
 				</div>
 
 				{/* Right Panel: Selected Event Inspector + Top 30m Events */}
-				<div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+				<div style={{ display: "flex", flexDirection: "column", gap: "12px", minWidth: 0 }}>
 					<div className="sharp-card" style={{ padding: "16px 18px", flex: 1 }}>
 						<h3 style={{ fontSize: "15px", fontWeight: 600, marginBottom: "10px" }}>
 							Event Payload Inspector
@@ -283,17 +283,17 @@ export const AnalyticsRealtimeTab: React.FC<AnalyticsRealtimeTabProps> = ({
 								Select an event from the stream to inspect parameters.
 							</p>
 						) : (
-							<div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-								<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+							<div style={{ display: "flex", flexDirection: "column", gap: "10px", minWidth: 0 }}>
+								<div className="analytics-form-grid-2">
 									<div className="sharp-subcard">
 										<div style={{ color: "var(--color-text-dim)", fontSize: "11px" }}>Event</div>
-										<div className="mono" style={{ color: "var(--color-primary-pink)", fontWeight: 600, fontSize: "13px" }}>
+										<div className="mono" style={{ color: "var(--color-primary-pink)", fontWeight: 600, fontSize: "13px", overflowWrap: "anywhere" }}>
 											{inspected.eventName}
 										</div>
 									</div>
 									<div className="sharp-subcard">
 										<div style={{ color: "var(--color-text-dim)", fontSize: "11px" }}>App / Platform</div>
-										<div className="mono" style={{ fontSize: "12.5px" }}>
+										<div className="mono" style={{ fontSize: "12.5px", overflowWrap: "anywhere" }}>
 											{inspected.appId} ({inspected.platform})
 										</div>
 									</div>
@@ -324,15 +324,21 @@ export const AnalyticsRealtimeTab: React.FC<AnalyticsRealtimeTabProps> = ({
 									<div
 										key={ev.eventName}
 										className="sharp-subcard"
-										style={{ display: "flex", justifyContent: "space-between", fontSize: "12.5px" }}
+										style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", fontSize: "12.5px" }}
 									>
 										<span
 											className="mono"
-											style={{ color: CATEGORY_COLORS[ev.category] ?? "var(--color-primary-pink)" }}
+											style={{
+												color: CATEGORY_COLORS[ev.category] ?? "var(--color-primary-pink)",
+												minWidth: 0,
+												overflow: "hidden",
+												textOverflow: "ellipsis",
+												whiteSpace: "nowrap",
+											}}
 										>
 											{ev.eventName}
 										</span>
-										<span className="mono" style={{ color: "var(--color-text-muted)" }}>
+										<span className="mono" style={{ color: "var(--color-text-muted)", flexShrink: 0 }}>
 											{ev.count} ({ev.uniqueUsers}u)
 										</span>
 									</div>

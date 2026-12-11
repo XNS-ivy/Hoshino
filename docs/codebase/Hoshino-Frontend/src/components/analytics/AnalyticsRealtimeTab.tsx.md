@@ -8,7 +8,7 @@ updated: 2026-12-11
 **Source**: [AnalyticsRealtimeTab.tsx](../../../../../../Hoshino-Frontend/src/components/analytics/AnalyticsRealtimeTab.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 348
+- **Lines**: 354
 - **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |

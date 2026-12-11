@@ -245,7 +245,12 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 		{
 			id: "realtime",
 			label: "Realtime (30m)",
-			icon: <Radio size={14} color="var(--color-status-green)" />,
+			icon: (
+				<Radio
+					size={14}
+					color={activeTab === "realtime" ? "currentColor" : "var(--color-status-green)"}
+				/>
+			),
 		},
 		{ id: "events", label: "Events & API", icon: <Terminal size={14} /> },
 		{ id: "users", label: "Users & BA", icon: <Users size={14} /> },
@@ -333,7 +338,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 							flexWrap: "wrap",
 						}}
 					>
-						<div style={{ display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap" }}>
+						<div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", minWidth: 0 }}>
 							{onBackToHome && (
 								<SharpButton variant="surface" size="sm" onClick={onBackToHome}>
 									<ArrowLeft size={14} />
@@ -389,7 +394,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 				<SharpTabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 
 				{activeTab !== "sdk" && (
-					<div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+					<div className="analytics-filters-bar">
 						{activeTab !== "realtime" && (
 							<div className="analytics-range-group">
 								{(["24h", "7d", "30d", "90d"] as AnalyticsRange[]).map((r) => (
@@ -406,6 +411,8 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 						)}
 
 						<select
+							id="analytics-filter-agent"
+							name="agentFilter"
 							value={agentId}
 							onChange={(e) => setAgentId(e.target.value)}
 							className="sharp-select"
@@ -420,6 +427,8 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 						</select>
 
 						<select
+							id="analytics-filter-platform"
+							name="platformFilter"
 							value={platform}
 							onChange={(e) => setPlatform(e.target.value as AnalyticsPlatform | "all")}
 							className="sharp-select"
@@ -435,6 +444,8 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 
 						{apps.length > 1 && (
 							<select
+								id="analytics-filter-app"
+								name="appFilter"
 								value={appId}
 								onChange={(e) => setAppId(e.target.value)}
 								className="sharp-select"

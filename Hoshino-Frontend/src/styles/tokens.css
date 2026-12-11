@@ -44,34 +44,35 @@
 
 	--shadow-card: 0 12px 32px rgba(0, 0, 0, 0.42);
 	--shadow-cta: 0 6px 16px rgba(0, 0, 0, 0.38);
+	--shadow-callout: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.34));
 }
 
 [data-theme="light"] {
 	--color-bg-main: #fff7fa;
 	--color-bg-card: #ffffff;
 	--color-bg-card-hover: #fdf2f8;
-	--color-bg-glass: rgba(255, 255, 255, 0.88);
+	--color-bg-glass: rgba(255, 255, 255, 0.9);
 	--color-primary-pink: #c81e69;
 	--color-primary-rose: #be185d;
 	--color-accent-lavender: #7e22ce;
 	--color-text-main: #2d1624;
 	--color-text-muted: #6b4c60;
 	--color-text-dim: #7a586e;
-	--color-border-subtle: rgba(45, 22, 36, 0.08);
-	--color-border-strong: rgba(45, 22, 36, 0.16);
-	--color-border-glow: rgba(255, 111, 165, 0.35);
-	--color-btn-secondary-bg: #71717a;
-	--color-btn-secondary-text: #ffffff;
+	--color-border-subtle: rgba(45, 22, 36, 0.12);
+	--color-border-strong: rgba(45, 22, 36, 0.24);
+	--color-border-glow: rgba(200, 30, 105, 0.42);
+	--color-btn-secondary-bg: #f6e2ed;
+	--color-btn-secondary-text: #2d1624;
 	--color-on-accent: #ffffff;
-	--color-dot-grid: rgba(244, 114, 182, 0.18);
+	--color-dot-grid: rgba(244, 114, 182, 0.22);
 	--color-backdrop: rgba(45, 22, 36, 0.45);
-	--color-surface-inset: rgba(253, 242, 248, 0.72);
+	--color-surface-inset: rgba(252, 236, 245, 0.72);
 
-	--radius-showcase-frame: 24px;
-	--radius-button: 10px;
-	--radius-callout-chip: 8px;
-	--radius-card: 14px;
-	--radius-panel: 18px;
+	--radius-showcase-frame: 0px;
+	--radius-button: 0px;
+	--radius-callout-chip: 0px;
+	--radius-card: 0px;
+	--radius-panel: 0px;
 
 	--spacing-grid-pitch: 24px;
 	--container-max: 1264px;
@@ -79,16 +80,17 @@
 	/* Semantic Status Tokens (Light contrast-tuned) */
 	--color-status-green: #059669;
 	--color-status-green-bg: rgba(5, 150, 105, 0.1);
-	--color-status-green-border: rgba(5, 150, 105, 0.3);
+	--color-status-green-border: rgba(5, 150, 105, 0.34);
 	--color-status-amber: #d97706;
 	--color-status-amber-bg: rgba(217, 119, 6, 0.12);
-	--color-status-amber-border: rgba(217, 119, 6, 0.32);
+	--color-status-amber-border: rgba(217, 119, 6, 0.34);
 	--color-status-red: #dc2626;
 	--color-status-red-bg: rgba(220, 38, 38, 0.1);
-	--color-status-red-border: rgba(220, 38, 38, 0.3);
+	--color-status-red-border: rgba(220, 38, 38, 0.32);
 
-	--shadow-card: 0 10px 28px rgba(45, 22, 36, 0.08);
+	--shadow-card: 0 10px 26px rgba(45, 22, 36, 0.08);
 	--shadow-cta: 0 6px 16px rgba(200, 30, 105, 0.22);
+	--shadow-callout: drop-shadow(0 6px 14px rgba(45, 22, 36, 0.14));
 }
 
 /* Shared Typography Scale */

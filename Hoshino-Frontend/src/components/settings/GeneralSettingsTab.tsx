@@ -214,6 +214,9 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 				</div>
 
 				<input
+					id="gen-command-prefix"
+					name="commandPrefix"
+					aria-label="Default Command Prefix"
 					type="text"
 					className="sharp-input"
 					value={settings.prefix}
@@ -511,6 +514,9 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 						</span>
 					</div>
 					<input
+						id="gen-auto-react-emoji"
+						name="autoReactStatusEmoji"
+						aria-label="Auto-React Status Emoji"
 						type="text"
 						maxLength={8}
 						placeholder="OFF"

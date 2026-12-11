@@ -14,15 +14,7 @@ export const AnalyticsPage: React.FC = () => {
 
 			<div className="hoshino-shell">
 				<main className="hoshino-main">
-					<div
-						className="sharp-panel"
-						style={{
-							padding: "24px",
-							flex: "1 0 auto",
-							display: "flex",
-							flexDirection: "column",
-						}}
-					>
+					<div className="sharp-panel analytics-panel-shell">
 						<AnalyticsDashboard
 							mode="page"
 							onBackToHome={() => navigate("/console")}

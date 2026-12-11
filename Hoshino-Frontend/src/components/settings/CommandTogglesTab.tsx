@@ -36,7 +36,7 @@ export const CommandTogglesTab: React.FC<CommandTogglesTabProps> = ({
 				className="modal-alert modal-alert--info"
 				style={{ justifyContent: "space-between", alignItems: "center" }}
 			>
-				<div style={{ flex: 1, minWidth: "220px" }}>
+				<div style={{ flex: "1 1 200px", minWidth: 0 }}>
 					<strong style={{ color: "var(--color-primary-pink)" }}>
 						Global Scope:
 					</strong>{" "}
@@ -64,6 +64,8 @@ export const CommandTogglesTab: React.FC<CommandTogglesTabProps> = ({
 					}}
 				/>
 				<input
+					id="cmd-search-input"
+					name="commandSearch"
 					type="text"
 					className="sharp-input"
 					style={{ paddingLeft: "34px" }}
@@ -92,7 +94,7 @@ export const CommandTogglesTab: React.FC<CommandTogglesTabProps> = ({
 						const nextStatus = isEnabled ? "disabled" : "enabled"
 						return (
 							<div key={cmd.name} className="settings-item-row">
-								<div style={{ flex: 1, minWidth: "220px" }}>
+								<div style={{ flex: "1 1 200px", minWidth: 0 }}>
 									<div
 										style={{
 											display: "flex",

@@ -18,9 +18,11 @@ export const ContactSelector: React.FC<ContactSelectorProps> = ({
 }) => {
 	if (contacts.length === 0) return null
 
+	const selectId = "saved-contact-selector"
 	return (
 		<div className="modal-field">
 			<label
+				htmlFor={selectId}
 				className="modal-field__label"
 				style={{
 					color: themeColor,
@@ -32,6 +34,8 @@ export const ContactSelector: React.FC<ContactSelectorProps> = ({
 				<BookUser size={13} /> Select from Saved Contacts (Optional)
 			</label>
 			<select
+				id={selectId}
+				name="savedContact"
 				defaultValue=""
 				onChange={(e) => {
 					if (e.target.value) onSelectJid(e.target.value)

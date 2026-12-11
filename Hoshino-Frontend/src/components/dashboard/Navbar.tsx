@@ -154,7 +154,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 					<ThemeToggle />
 					<SharpButton variant="primary" size="sm" onClick={onOpenCreateModal}>
 						<Plus size={14} />
-						<span>Add Agent</span>
+						<span>
+							Add<span className="hide-xs"> Agent</span>
+						</span>
 					</SharpButton>
 					<SharpButton
 						variant="surface"

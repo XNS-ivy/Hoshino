@@ -8,7 +8,7 @@ updated: 2026-12-11
 **Source**: [SenseiTab.tsx](../../../../../../Hoshino-Frontend/src/components/settings/SenseiTab.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 592
+- **Lines**: 594
 - **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |
