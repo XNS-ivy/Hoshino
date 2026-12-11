@@ -243,16 +243,20 @@ await fetch("${API_BASE_URL}/api/analytics/collect", {
 						</p>
 					</div>
 
-					<form onSubmit={handleCreateApp} style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+					<form onSubmit={handleCreateApp} style={{ display: "flex", gap: "8px", flexWrap: "wrap", width: "100%", maxWidth: "560px" }}>
 						<input
+							id="sdk-new-app-name"
+							name="newAppName"
 							type="text"
 							value={newAppName}
 							onChange={(e) => setNewAppName(e.target.value)}
 							placeholder="New app name (e.g. Portfolio Web)"
 							className="sharp-input"
-							style={{ width: "220px" }}
+							style={{ flex: "1 1 180px", minWidth: 0 }}
 						/>
 						<select
+							id="sdk-new-app-platform"
+							name="newAppPlatform"
 							value={newAppPlatform}
 							onChange={(e) => setNewAppPlatform(e.target.value)}
 							className="sharp-select"
@@ -419,7 +423,7 @@ await fetch("${API_BASE_URL}/api/analytics/collect", {
 						onChange={setSnippetLang}
 					/>
 
-					<pre className="sharp-codebox" style={{ whiteSpace: "pre", overflowX: "auto" }}>
+					<pre className="sharp-codebox" style={{ whiteSpace: "pre", overflowX: "auto", width: "100%" }}>
 						{snippets[snippetLang]}
 					</pre>
 				</div>
@@ -435,12 +439,14 @@ await fetch("${API_BASE_URL}/api/analytics/collect", {
 						<span>Custom Event Playground</span>
 					</h3>
 
-					<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+					<div className="analytics-form-grid-2">
 						<div>
-							<label style={{ fontSize: "11px", color: "var(--color-text-dim)", display: "block", marginBottom: "4px" }}>
+							<label htmlFor="pg-event-name" style={{ fontSize: "11px", color: "var(--color-text-dim)", display: "block", marginBottom: "4px" }}>
 								Event Name
 							</label>
 							<input
+								id="pg-event-name"
+								name="pgEventName"
 								type="text"
 								value={pgEventName}
 								onChange={(e) => setPgEventName(e.target.value)}
@@ -448,10 +454,12 @@ await fetch("${API_BASE_URL}/api/analytics/collect", {
 							/>
 						</div>
 						<div>
-							<label style={{ fontSize: "11px", color: "var(--color-text-dim)", display: "block", marginBottom: "4px" }}>
+							<label htmlFor="pg-category" style={{ fontSize: "11px", color: "var(--color-text-dim)", display: "block", marginBottom: "4px" }}>
 								Category
 							</label>
 							<select
+								id="pg-category"
+								name="pgCategory"
 								value={pgCategory}
 								onChange={(e) => setPgCategory(e.target.value)}
 								className="sharp-select"
@@ -467,12 +475,14 @@ await fetch("${API_BASE_URL}/api/analytics/collect", {
 						</div>
 					</div>
 
-					<div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: "8px" }}>
+					<div className="analytics-form-grid-split">
 						<div>
-							<label style={{ fontSize: "11px", color: "var(--color-text-dim)", display: "block", marginBottom: "4px" }}>
+							<label htmlFor="pg-user-id" style={{ fontSize: "11px", color: "var(--color-text-dim)", display: "block", marginBottom: "4px" }}>
 								User ID
 							</label>
 							<input
+								id="pg-user-id"
+								name="pgUserId"
 								type="text"
 								value={pgUserId}
 								onChange={(e) => setPgUserId(e.target.value)}
@@ -480,10 +490,12 @@ await fetch("${API_BASE_URL}/api/analytics/collect", {
 							/>
 						</div>
 						<div>
-							<label style={{ fontSize: "11px", color: "var(--color-text-dim)", display: "block", marginBottom: "4px" }}>
+							<label htmlFor="pg-value" style={{ fontSize: "11px", color: "var(--color-text-dim)", display: "block", marginBottom: "4px" }}>
 								Numeric Value
 							</label>
 							<input
+								id="pg-value"
+								name="pgValue"
 								type="number"
 								value={pgValue}
 								onChange={(e) => setPgValue(e.target.value)}
@@ -493,13 +505,15 @@ await fetch("${API_BASE_URL}/api/analytics/collect", {
 					</div>
 
 					<div>
-						<label style={{ fontSize: "11px", color: "var(--color-text-dim)", display: "block", marginBottom: "4px" }}>
+						<label htmlFor="pg-params-json" style={{ fontSize: "11px", color: "var(--color-text-dim)", display: "block", marginBottom: "4px" }}>
 							Event Params (JSON) — Target App:{" "}
 							<strong style={{ color: "var(--color-primary-pink)" }}>
 								{selectedApp?.appId || "hoshino-internal"}
 							</strong>
 						</label>
 						<textarea
+							id="pg-params-json"
+							name="pgParamsJson"
 							rows={4}
 							value={pgParamsJson}
 							onChange={(e) => setPgParamsJson(e.target.value)}

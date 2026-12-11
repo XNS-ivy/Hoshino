@@ -158,7 +158,7 @@ export const AnalyticsEventsCommandsTab: React.FC<
 				</div>
 
 				{/* Right Column: Anti-Spam Funnel & Message Types */}
-				<div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+				<div style={{ display: "flex", flexDirection: "column", gap: "12px", minWidth: 0 }}>
 					<div className="sharp-card" style={{ padding: "16px 18px" }}>
 						<h3 style={{ fontSize: "14px", fontWeight: 600, marginBottom: "10px", display: "flex", alignItems: "center", gap: "8px" }}>
 							<ShieldAlert size={15} color="var(--color-status-amber)" />
@@ -203,23 +203,23 @@ export const AnalyticsEventsCommandsTab: React.FC<
 						</h3>
 						{commands && (
 							<>
-								<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "10px", fontSize: "12px" }}>
+								<div className="analytics-form-grid-2" style={{ marginBottom: "10px", fontSize: "12px" }}>
 									<div className="sharp-subcard">
 										<div style={{ color: "var(--color-text-dim)", fontSize: "11px" }}>Group Chats</div>
-										<div className="mono" style={{ fontWeight: 600 }}>
+										<div className="mono" style={{ fontWeight: 600, overflowWrap: "anywhere" }}>
 											{commands.chatScopeSplit.groupMessages} msgs / {commands.chatScopeSplit.groupCommands} cmds
 										</div>
 									</div>
 									<div className="sharp-subcard">
 										<div style={{ color: "var(--color-text-dim)", fontSize: "11px" }}>Private DMs</div>
-										<div className="mono" style={{ fontWeight: 600 }}>
+										<div className="mono" style={{ fontWeight: 600, overflowWrap: "anywhere" }}>
 											{commands.chatScopeSplit.privateMessages} msgs / {commands.chatScopeSplit.privateCommands} cmds
 										</div>
 									</div>
 								</div>
 								<div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
 									{commands.messageTypes.map((m) => (
-										<SharpTag key={m.messageType}>
+										<SharpTag key={m.messageType} wrap>
 											<span className="mono" style={{ color: "var(--color-status-green)" }}>
 												{m.messageType}: {m.count} ({m.sharePercent}%)
 											</span>
@@ -237,9 +237,11 @@ export const AnalyticsEventsCommandsTab: React.FC<
 				<div className="sharp-card" style={{ padding: "16px 18px" }}>
 					<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", marginBottom: "10px", flexWrap: "wrap" }}>
 						<h3 style={{ fontSize: "15px", fontWeight: 600 }}>All Tracked Events</h3>
-						<div style={{ position: "relative", minWidth: "210px" }}>
-							<Search size={13} style={{ position: "absolute", left: "10px", top: "10px", color: "var(--color-text-dim)" }} />
+						<div style={{ position: "relative", flex: "1 1 200px", minWidth: 0, maxWidth: "100%" }}>
+							<Search size={13} style={{ position: "absolute", left: "10px", top: "10px", color: "var(--color-text-dim)", pointerEvents: "none" }} />
 							<input
+								id="analytics-events-search"
+								name="analyticsEventsSearch"
 								type="text"
 								value={search}
 								onChange={(e) => setSearch(e.target.value)}
@@ -313,8 +315,8 @@ export const AnalyticsEventsCommandsTab: React.FC<
 							Select an event to inspect parameter distributions.
 						</p>
 					) : (
-						<div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-							<div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", fontSize: "12px" }}>
+						<div style={{ display: "flex", flexDirection: "column", gap: "10px", minWidth: 0 }}>
+							<div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(92px, 1fr))", gap: "8px", fontSize: "12px" }}>
 								<div className="sharp-subcard">
 									<div style={{ color: "var(--color-text-dim)", fontSize: "11px" }}>Occurrences</div>
 									<div className="mono" style={{ fontWeight: 700, color: "var(--color-primary-pink)" }}>
@@ -357,7 +359,7 @@ export const AnalyticsEventsCommandsTab: React.FC<
 										</div>
 										<div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
 											{dist.values.map((v) => (
-												<SharpTag key={`${dist.paramKey}-${v.value}`}>
+												<SharpTag key={`${dist.paramKey}-${v.value}`} wrap>
 													<span className="mono">
 														{v.value || "(empty)"}: <strong>{v.count}</strong>
 													</span>

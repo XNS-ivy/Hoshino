@@ -181,18 +181,8 @@ export const AgentCard: React.FC<AgentCardProps> = ({
 					</SharpButton>
 				)}
 
-				<div
-					style={{
-						borderTop: "1px solid var(--color-border-subtle)",
-						paddingTop: "14px",
-						display: "flex",
-						alignItems: "center",
-						justifyContent: "space-between",
-						gap: "8px",
-						flexWrap: "wrap",
-					}}
-				>
-					<div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+				<div className="agent-card-actions">
+					<div className="agent-card-actions__group">
 						<SharpButton
 							variant="surface"
 							size="sm"

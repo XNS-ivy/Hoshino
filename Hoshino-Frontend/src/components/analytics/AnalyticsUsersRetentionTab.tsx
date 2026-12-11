@@ -77,7 +77,7 @@ export const AnalyticsUsersRetentionTab: React.FC<
 			{/* 7x24 Activity Heatmap + 7-Day Cohort Retention */}
 			<div className="analytics-split-wide">
 				<div className="sharp-card" style={{ padding: "16px 18px" }}>
-					<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+					<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px", flexWrap: "wrap", gap: "8px" }}>
 						<h3 style={{ fontSize: "15px", fontWeight: 600, display: "flex", alignItems: "center", gap: "8px" }}>
 							<Flame size={15} color="var(--color-primary-pink)" />
 							<span>Activity Heatmap (Day × Hour UTC)</span>
@@ -94,6 +94,7 @@ export const AnalyticsUsersRetentionTab: React.FC<
 								gridTemplateColumns: "36px repeat(24, minmax(14px, 1fr))",
 								gap: "3px",
 								alignItems: "center",
+								minWidth: "430px",
 							}}
 						>
 							<div />
@@ -292,21 +293,21 @@ export const AnalyticsUsersRetentionTab: React.FC<
 						<div style={{ maxHeight: "250px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "6px" }}>
 							{users.topUsers.map((u, idx) => (
 								<div key={`${u.platform}-${u.userId}`} className="sharp-row-btn" style={{ cursor: "default" }}>
-									<div style={{ minWidth: 0 }}>
+									<div style={{ flex: 1, minWidth: 0 }}>
 										<div style={{ fontWeight: 600, fontSize: "13px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
 											<span className="mono" style={{ color: "var(--color-text-dim)", marginRight: "6px" }}>
 												#{idx + 1}
 											</span>
 											{u.displayName || shortenJid(u.userId)}
 										</div>
-										<div className="mono" style={{ fontSize: "11px", color: "var(--color-text-dim)" }}>
+										<div className="mono" style={{ fontSize: "11px", color: "var(--color-text-dim)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
 											<span style={{ color: PLATFORM_COLORS[u.platform] ?? "var(--color-primary-pink)" }}>
 												{u.platform}
 											</span>{" "}
 											· {shortenJid(u.userId)} · {formatRelativeTime(u.lastSeenAt)}
 										</div>
 									</div>
-									<div className="mono" style={{ textAlign: "right", fontSize: "12px" }}>
+									<div className="mono" style={{ textAlign: "right", fontSize: "12px", flexShrink: 0, whiteSpace: "nowrap" }}>
 										<div style={{ fontWeight: 700, color: "var(--color-primary-pink)" }}>
 											{u.events} ev
 										</div>
@@ -332,18 +333,18 @@ export const AnalyticsUsersRetentionTab: React.FC<
 						<div style={{ maxHeight: "250px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "6px" }}>
 							{users.topGroups.map((g, idx) => (
 								<div key={g.chatJid} className="sharp-row-btn" style={{ cursor: "default" }}>
-									<div style={{ minWidth: 0 }}>
+									<div style={{ flex: 1, minWidth: 0 }}>
 										<div style={{ fontWeight: 600, fontSize: "13px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
 											<span className="mono" style={{ color: "var(--color-text-dim)", marginRight: "6px" }}>
 												#{idx + 1}
 											</span>
 											{g.groupName || shortenJid(g.chatJid)}
 										</div>
-										<div className="mono" style={{ fontSize: "11px", color: "var(--color-text-dim)" }}>
+										<div className="mono" style={{ fontSize: "11px", color: "var(--color-text-dim)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
 											{g.activeUsers} active users {g.agentId ? `· [${g.agentId}]` : ""}
 										</div>
 									</div>
-									<div className="mono" style={{ textAlign: "right", fontSize: "12px" }}>
+									<div className="mono" style={{ textAlign: "right", fontSize: "12px", flexShrink: 0, whiteSpace: "nowrap" }}>
 										<div style={{ fontWeight: 700, color: "var(--color-status-green)" }}>
 											{g.messages} msgs
 										</div>

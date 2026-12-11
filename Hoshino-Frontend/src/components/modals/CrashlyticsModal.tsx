@@ -497,6 +497,9 @@ export const CrashlyticsModal: React.FC<CrashlyticsModalProps> = ({
 						}}
 					>
 						<select
+							id="crash-platform-filter"
+							name="crashPlatformFilter"
+							aria-label="Filter crash issues by platform"
 							value={platformFilter}
 							onChange={(e) => {
 								const next = e.target.value as CrashPlatform | "all"
@@ -516,6 +519,9 @@ export const CrashlyticsModal: React.FC<CrashlyticsModalProps> = ({
 						</select>
 
 						<select
+							id="crash-severity-filter"
+							name="crashSeverityFilter"
+							aria-label="Filter crash issues by severity"
 							value={severityFilter}
 							onChange={(e) => {
 								const next = e.target.value as CrashSeverity | "all"
@@ -532,7 +538,7 @@ export const CrashlyticsModal: React.FC<CrashlyticsModalProps> = ({
 							<option value="warning">Warning</option>
 						</select>
 
-						<div style={{ position: "relative" }}>
+						<div style={{ position: "relative", flex: "1 1 180px", minWidth: 0 }}>
 							<Search
 								size={14}
 								style={{
@@ -545,12 +551,14 @@ export const CrashlyticsModal: React.FC<CrashlyticsModalProps> = ({
 								}}
 							/>
 							<input
+								id="crash-search-input"
+								name="crashSearchQuery"
 								type="text"
 								value={searchQuery}
 								onChange={(e) => setSearchQuery(e.target.value)}
 								placeholder="Search error, file, agent..."
 								className="sharp-input"
-								style={{ paddingLeft: "30px", width: "210px" }}
+								style={{ paddingLeft: "30px", width: "100%" }}
 							/>
 						</div>
 					</div>

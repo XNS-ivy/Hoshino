@@ -56,7 +56,9 @@ export const LandingNavbar: React.FC = () => {
 						size="sm"
 						onClick={() => navigate("/console")}
 					>
-						<span>Open Console</span>
+						<span>
+							<span className="hide-xs">Open </span>Console
+						</span>
 					</SharpButton>
 					<SharpButton
 						variant="surface"

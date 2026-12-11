@@ -8,7 +8,7 @@ updated: 2026-12-11
 **Source**: [CommandTogglesTab.tsx](../../../../../../Hoshino-Frontend/src/components/settings/CommandTogglesTab.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 165
+- **Lines**: 167
 - **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |

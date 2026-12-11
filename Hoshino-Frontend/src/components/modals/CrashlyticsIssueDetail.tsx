@@ -92,7 +92,7 @@ export const CrashlyticsIssueDetail: React.FC<CrashlyticsIssueDetailProps> = ({
 							flexWrap: "wrap",
 						}}
 					>
-						<div style={{ flex: 1, minWidth: "240px" }}>
+						<div style={{ flex: "1 1 200px", minWidth: 0 }}>
 							<div
 								style={{
 									display: "flex",
@@ -239,8 +239,10 @@ export const CrashlyticsIssueDetail: React.FC<CrashlyticsIssueDetailProps> = ({
 								flexWrap: "wrap",
 							}}
 						>
-							<span>Inspecting occurrence:</span>
+							<label htmlFor="crash-occurrence-select">Inspecting occurrence:</label>
 							<select
+								id="crash-occurrence-select"
+								name="crashOccurrence"
 								value={selectedEventIdx}
 								onChange={(e) => onSelectEventIdx(Number(e.target.value))}
 								className="sharp-select"
@@ -390,14 +392,7 @@ export const CrashlyticsIssueDetail: React.FC<CrashlyticsIssueDetailProps> = ({
 								{activeEvent.breadcrumbs.map((crumb, idx) => (
 									<div
 										key={`${crumb.timestamp}-${idx}`}
-										style={{
-											display: "grid",
-											gridTemplateColumns:
-												"minmax(125px, auto) 54px minmax(110px, 150px) minmax(0, 1fr)",
-											gap: "8px",
-											padding: "4px 2px",
-											borderBottom: "1px solid var(--color-border-subtle)",
-										}}
+										className="crash-breadcrumb-row"
 									>
 										<span style={{ color: "var(--color-text-dim)" }}>
 											{crumb.timestamp.slice(0, 19).replace("T", " ")}

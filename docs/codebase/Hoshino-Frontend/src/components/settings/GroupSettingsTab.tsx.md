@@ -8,7 +8,7 @@ updated: 2026-12-11
 **Source**: [GroupSettingsTab.tsx](../../../../../../Hoshino-Frontend/src/components/settings/GroupSettingsTab.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 531
+- **Lines**: 533
 - **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |

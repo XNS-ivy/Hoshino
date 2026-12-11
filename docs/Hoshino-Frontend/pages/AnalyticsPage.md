@@ -1,7 +1,7 @@
 ---
 tags: [memory, frontend, page, analytics]
 aliases: [AnalyticsPage]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # `AnalyticsPage`
@@ -16,4 +16,4 @@ Full-viewport page container routed at `/analytics` framed with [[Hoshino-Fronte
 - `export const AnalyticsPage: React.FC`
 
 ## Behavior
-- Renders `<AnalyticsDashboard mode="page" onBackToHome={() => navigate("/console")} />` inside `.hoshino-shell` + `.sharp-panel`.
+- Renders `<AnalyticsDashboard mode="page" onBackToHome={() => navigate("/console")} />` inside `.hoshino-shell` + `.sharp-panel.analytics-panel-shell` (responsive mobile padding).

@@ -109,9 +109,12 @@ export const SenseiGrantPanel: React.FC<SenseiGrantPanelProps> = ({
 					alignItems: "center",
 				}}
 			>
-				<div style={{ flex: 2, minWidth: "240px" }}>
+				<div style={{ flex: "1 1 220px", minWidth: 0 }}>
 					{targetType === "existing" && (
 						<select
+							id="sensei-grant-existing"
+							name="senseiGrantExisting"
+							aria-label="Select existing Sensei"
 							value={selectedProfileJid || (profiles[0]?.userJid ?? "")}
 							onChange={(e) => onChangeSelectedProfileJid(e.target.value)}
 							className="sharp-select"
@@ -133,6 +136,9 @@ export const SenseiGrantPanel: React.FC<SenseiGrantPanelProps> = ({
 
 					{targetType === "contact" && (
 						<select
+							id="sensei-grant-contact"
+							name="senseiGrantContact"
+							aria-label="Select saved contact"
 							value={selectedContactJid}
 							onChange={(e) => onChangeSelectedContactJid(e.target.value)}
 							className="sharp-select"
@@ -149,6 +155,9 @@ export const SenseiGrantPanel: React.FC<SenseiGrantPanelProps> = ({
 
 					{targetType === "custom" && (
 						<input
+							id="sensei-grant-custom-jid"
+							name="senseiGrantCustomJid"
+							aria-label="Custom phone or JID"
 							type="text"
 							className="sharp-input"
 							style={{ fontFamily: "var(--font-mono)" }}
@@ -177,6 +186,9 @@ export const SenseiGrantPanel: React.FC<SenseiGrantPanelProps> = ({
 				</div>
 
 				<input
+					id="sensei-grant-amount"
+					name="senseiGrantAmount"
+					aria-label="Pyroxene grant amount"
 					type="number"
 					className="sharp-input"
 					value={grantAmount}

@@ -8,7 +8,7 @@ updated: 2026-12-11
 **Source**: [AnalyticsUsersRetentionTab.tsx](../../../../../../Hoshino-Frontend/src/components/analytics/AnalyticsUsersRetentionTab.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 363
+- **Lines**: 364
 - **Symbols**: 1
 
 | Symbol | Kind | Lines | Summary / Signature |

@@ -8,7 +8,7 @@ updated: 2026-12-11
 **Source**: [CookiesModal.tsx](../../../../../../Hoshino-Frontend/src/components/modals/CookiesModal.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 670
+- **Lines**: 677
 - **Symbols**: 5
 
 | Symbol | Kind | Lines | Summary / Signature |

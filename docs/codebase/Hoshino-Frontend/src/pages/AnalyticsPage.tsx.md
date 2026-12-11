@@ -8,9 +8,9 @@ updated: 2026-12-11
 **Source**: [AnalyticsPage.tsx](../../../../../Hoshino-Frontend/src/pages/AnalyticsPage.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 38
+- **Lines**: 30
 - **Symbols**: 1
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `AnalyticsPage` | `component` | [L8-L37](../../../../../Hoshino-Frontend/src/pages/AnalyticsPage.tsx#L8-L37) | Full-page Analytics route ('/analytics') hosted inside the sharp Hoshino shell. |
+| `AnalyticsPage` | `component` | [L8-L29](../../../../../Hoshino-Frontend/src/pages/AnalyticsPage.tsx#L8-L29) | Full-page Analytics route ('/analytics') hosted inside the sharp Hoshino shell. |

@@ -1,12 +1,12 @@
 ---
 tags: [memory, frontend, components, dashboard]
 aliases: [AgentCard]
-updated: 2026-12-01
+updated: 2026-12-11
 ---
 
 # `AgentCard`
 
-> **Source Code**: [AgentCard.tsx](../../../../Hoshino-Frontend/src/components/dashboard/AgentCard.tsx) (197 lines)
+> **Source Code**: [AgentCard.tsx](../../../../Hoshino-Frontend/src/components/dashboard/AgentCard.tsx)
 > **Directory MOC**: [[Hoshino-Frontend/components/dashboard/README|Dashboard Components MOC]]
 
 ## Role & Architectural Scope

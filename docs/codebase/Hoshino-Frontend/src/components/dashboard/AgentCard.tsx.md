@@ -8,7 +8,7 @@ updated: 2026-12-11
 **Source**: [AgentCard.tsx](../../../../../../Hoshino-Frontend/src/components/dashboard/AgentCard.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 243
+- **Lines**: 233
 - **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |

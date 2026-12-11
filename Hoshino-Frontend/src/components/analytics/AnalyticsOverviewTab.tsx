@@ -279,7 +279,7 @@ export const AnalyticsOverviewTab: React.FC<AnalyticsOverviewTabProps> = ({
 								/>
 								{showLabel && (
 									<span
-										className="mono"
+										className="mono analytics-trend-label"
 										style={{
 											position: "absolute",
 											bottom: "-21px",
@@ -393,10 +393,11 @@ export const AnalyticsOverviewTab: React.FC<AnalyticsOverviewTabProps> = ({
 										display: "flex",
 										justifyContent: "space-between",
 										alignItems: "center",
+										gap: "10px",
 									}}
 								>
-									<div>
-										<div className="mono" style={{ fontWeight: 600, fontSize: "13px" }}>
+									<div style={{ minWidth: 0 }}>
+										<div className="mono" style={{ fontWeight: 600, fontSize: "13px", overflow: "hidden", textOverflow: "ellipsis" }}>
 											{ag.agentId}
 										</div>
 										<div style={{ fontSize: "11.5px", color: "var(--color-text-dim)" }}>
@@ -405,7 +406,7 @@ export const AnalyticsOverviewTab: React.FC<AnalyticsOverviewTabProps> = ({
 									</div>
 									<span
 										className="mono"
-										style={{ fontWeight: 700, fontSize: "13px", color: "var(--color-primary-pink)" }}
+										style={{ fontWeight: 700, fontSize: "13px", color: "var(--color-primary-pink)", flexShrink: 0 }}
 									>
 										{formatCompact(ag.events)}
 									</span>

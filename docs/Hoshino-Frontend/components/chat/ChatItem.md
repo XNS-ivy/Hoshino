@@ -1,7 +1,7 @@
 ---
 tags: [memory, frontend, components, chat]
 aliases: [ChatItem]
-updated: 2026-12-02
+updated: 2026-12-11
 ---
 
 # `ChatItem`
@@ -10,7 +10,7 @@ updated: 2026-12-02
 > **Directory MOC**: [[Hoshino-Frontend/components/chat/README|Chat Components MOC]]
 
 ## Role & Architectural Scope
-Displays a single conversation entry in [[Hoshino-Frontend/components/chat/ChatSidebar|ChatSidebar]].
+Displays a single conversation entry in [[Hoshino-Frontend/components/chat/ChatSidebar|ChatSidebar]] using `.chat-item` (`background: var(--color-bg-card)` across Dark and Light themes).
 
 ## Props & Behavior
 - `ChatItemProps`: `{ chat: ChatSummary; isActive: boolean; nowMs: number; onSelect: (jid: string) => void }`

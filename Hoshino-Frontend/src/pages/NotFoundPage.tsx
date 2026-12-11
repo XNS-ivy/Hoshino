@@ -20,7 +20,7 @@ export const NotFoundPage: React.FC = () => {
 			<div className="hoshino-shell">
 				<header className="hoshino-navbar">
 					<HoshinoMark tag="SYSTEM" onClick={() => navigate("/")} />
-					<div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+					<div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
 						<SharpTag>404 // ROUTE ERROR</SharpTag>
 						<ThemeToggle />
 					</div>
