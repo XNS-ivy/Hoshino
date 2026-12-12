@@ -21,6 +21,7 @@ import {
 	convertToVoiceNote,
 } from "../src/utils/media"
 import {
+	getWebpDimensions,
 	isAnimatedWebpBuffer,
 	MAX_SOUND_AUDIO_BYTES,
 	MAX_SOUND_STICKER_WEBP_KB,
@@ -34,7 +35,9 @@ import {
 	writeExif,
 } from "../src/utils/sticker"
 
-async function generateSyntheticMp4WithTone(durationSec = 1.2): Promise<Buffer> {
+async function generateSyntheticMp4WithTone(
+	durationSec = 1.2,
+): Promise<Buffer> {
 	const proc = Bun.spawn({
 		cmd: [
 			"ffmpeg",
@@ -149,7 +152,7 @@ describe("Sticker, Audio/Video Conversion & Lookup Ecosystem", () => {
 		expect(staticWithAudio.isAnimated).toBe(false)
 		expect(staticWithAudio.hasAudio).toBe(true)
 		expect(staticWithAudio.buffer.includes(Buffer.from("ftyp"))).toBe(true)
-	}, 15_000)
+	}, 45_000)
 
 	test("normalizes lookup phones, newsletter URLs, user bio summaries, and PTV parsers", () => {
 		expect(normalizeLookupPhone("0812-3456-7890")).toBe("6281234567890")
@@ -215,10 +218,10 @@ describe("Sticker, Audio/Video Conversion & Lookup Ecosystem", () => {
 		expect(outgoingPtv.contentData.ptv).toBe(true)
 	})
 
-	test("supports 5 MB WebP ceiling, 1s-30s sticker options, and preserves >8s duration by default", async () => {
+	test("enforces safe <= 950 KB WebP ceiling, 1s-30s sticker options, WebP dimensions, and preserves long duration", async () => {
 		expect(MAX_STICKER_DURATION_SEC).toBe(30)
-		expect(MAX_STICKER_WEBP_KB).toBe(5 * 1024)
-		expect(MAX_SOUND_STICKER_WEBP_KB).toBe(4 * 1024)
+		expect(MAX_STICKER_WEBP_KB).toBe(950)
+		expect(MAX_SOUND_STICKER_WEBP_KB).toBe(950)
 		expect(MAX_SOUND_AUDIO_BYTES).toBe(1024 * 1024)
 		expect(STICKER_ARG_MAP["30s"]).toEqual({ duration: 30 })
 
@@ -244,11 +247,17 @@ describe("Sticker, Audio/Video Conversion & Lookup Ecosystem", () => {
 		)
 		expect(isAnimatedWebpBuffer(staticWebp)).toBe(false)
 		expect(isAnimatedWebpBuffer(Buffer.from("not-webp"))).toBe(false)
+		expect(getWebpDimensions(staticWebp)).toEqual({ width: 64, height: 64 })
+		expect(getWebpDimensions(Buffer.from("not-webp"))).toEqual({
+			width: 512,
+			height: 512,
+		})
 
 		const tenSecMp4 = await generateSyntheticMp4WithTone(10)
 		const animated10s = await makeAnimatedSticker(tenSecMp4)
 		expect(isAnimatedWebpBuffer(animated10s)).toBe(true)
-		expect(animated10s.length).toBeLessThanOrEqual(5 * 1024 * 1024)
+		expect(animated10s.length).toBeLessThanOrEqual(950 * 1024)
+		expect(getWebpDimensions(animated10s)).toEqual({ width: 512, height: 512 })
 
 		const animMeta = await sharp(animated10s, { animated: true }).metadata()
 		const totalAnimMs = (animMeta.delay || []).reduce((acc, d) => acc + d, 0)
@@ -257,8 +266,15 @@ describe("Sticker, Audio/Video Conversion & Lookup Ecosystem", () => {
 		const sound10s = await makeSoundSticker(tenSecMp4)
 		expect(sound10s.isAnimated).toBe(true)
 		expect(sound10s.durationSec).toBeGreaterThan(8.5)
-		expect(sound10s.sticker.length + sound10s.audio.length).toBeLessThanOrEqual(
-			5 * 1024 * 1024,
-		)
-	}, 25_000)
+		expect(sound10s.sticker.length).toBeLessThanOrEqual(950 * 1024)
+		expect(sound10s.audio.length).toBeLessThanOrEqual(MAX_SOUND_AUDIO_BYTES)
+
+		const longMp4 = await generateSyntheticMp4WithTone(22)
+		const animated22s = await makeAnimatedSticker(longMp4)
+		expect(isAnimatedWebpBuffer(animated22s)).toBe(true)
+		expect(animated22s.length).toBeLessThanOrEqual(950 * 1024)
+		const longMeta = await sharp(animated22s, { animated: true }).metadata()
+		const totalLongMs = (longMeta.delay || []).reduce((acc, d) => acc + d, 0)
+		expect(totalLongMs).toBeGreaterThan(15_000)
+	}, 35_000)
 })

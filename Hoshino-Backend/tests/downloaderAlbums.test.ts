@@ -10,11 +10,15 @@ import {
 } from "../src/modules/baileys/utils/albumHelper"
 import { readHttpCookieHeader } from "../src/utils/cookies"
 import {
+	downloadFacebookMedia,
 	extractFacebookPhotoCandidatesFromHtml,
 	isFacebookPlaceholderImageUrl,
 	isValidFacebookUrl,
 } from "../src/utils/facebook"
-import { isValidInstagramOrThreadsUrl } from "../src/utils/instagram"
+import {
+	extractInstagramOrThreadsMedia,
+	isValidInstagramOrThreadsUrl,
+} from "../src/utils/instagram"
 import { normalizeImageForWhatsapp } from "../src/utils/media"
 import {
 	downloadTwitterMedia,
@@ -32,9 +36,9 @@ describe("TASK-037 Facebook Photo Guard, IG/Twitter Albums & Media Normalization
 		expect(isValidFacebookUrl("https://m.facebook.com/share/r/1XyZ123/")).toBe(
 			true,
 		)
-		expect(isValidFacebookUrl("https://www.facebook.com/photo/?fbid=123456")).toBe(
-			true,
-		)
+		expect(
+			isValidFacebookUrl("https://www.facebook.com/photo/?fbid=123456"),
+		).toBe(true)
 		expect(
 			isValidFacebookUrl(
 				"https://www.facebook.com/SenseiOfficial/posts/pfbid02abcDEF123",
@@ -288,7 +292,9 @@ describe("TASK-037 Facebook Photo Guard, IG/Twitter Albums & Media Normalization
 		const normalSock = {
 			sendMessage: async (_jid: string, content: Record<string, unknown>) => {
 				normalCalls.push(content)
-				return { key: { id: `msg-${normalCalls.length}`, remoteJid: "123@g.us" } }
+				return {
+					key: { id: `msg-${normalCalls.length}`, remoteJid: "123@g.us" },
+				}
 			},
 		} as unknown as WASocket
 
@@ -376,12 +382,14 @@ describe("TASK-037 Facebook Photo Guard, IG/Twitter Albums & Media Normalization
 
 		try {
 			const mockSock = {
-				sendMessage: async (
-					_jid: string,
-					content: Record<string, unknown>,
-				) => {
+				sendMessage: async (_jid: string, content: Record<string, unknown>) => {
 					sentCalls.push(content)
-					return { key: { id: `album-${sentCalls.length}`, remoteJid: "1@s.whatsapp.net" } }
+					return {
+						key: {
+							id: `album-${sentCalls.length}`,
+							remoteJid: "1@s.whatsapp.net",
+						},
+					}
 				},
 			} as unknown as WASocket
 
@@ -447,4 +455,180 @@ describe("TASK-037 Facebook Photo Guard, IG/Twitter Albums & Media Normalization
 			await fs.rm(tmpDir, { recursive: true, force: true })
 		}
 	})
+
+	test("sendMediaAlbum and sendMediaAlbumFromUrls preserve gifPlayback for multi-GIF albums", async () => {
+		const gifCalls: Array<Record<string, unknown>> = []
+		const mockSock = {
+			sendMessage: async (_jid: string, content: Record<string, unknown>) => {
+				gifCalls.push(content)
+				return { key: { id: `gif-${gifCalls.length}`, remoteJid: "123@g.us" } }
+			},
+		} as unknown as WASocket
+
+		const sentCount = await sendMediaAlbum(
+			mockSock,
+			"123@g.us",
+			[
+				{ kind: "video", buffer: Buffer.from("gif1"), gifPlayback: true },
+				{ kind: "video", buffer: Buffer.from("gif2"), gifPlayback: true },
+			],
+			{ headerCaption: "Multi GIF" },
+		)
+
+		expect(sentCount).toBe(2)
+		expect(gifCalls[0]?.album).toEqual({
+			expectedImageCount: 0,
+			expectedVideoCount: 2,
+		})
+		expect(gifCalls[1]?.gifPlayback).toBe(true)
+		expect(gifCalls[2]?.gifPlayback).toBe(true)
+
+		// Also verify animated GIF buffer in sendMediaAlbumFromUrls converts to mp4 + gifPlayback instead of static JPEG
+		const gifProc = Bun.spawn({
+			cmd: [
+				"ffmpeg",
+				"-loglevel",
+				"error",
+				"-f",
+				"lavfi",
+				"-i",
+				"testsrc=size=64x64:rate=8:duration=0.6",
+				"-f",
+				"gif",
+				"-y",
+				"pipe:1",
+			],
+			stdout: "pipe",
+			stderr: "ignore",
+		})
+		const animatedGifBuf = Buffer.from(
+			await new Response(gifProc.stdout).arrayBuffer(),
+		)
+
+		const urlGifCalls: Array<Record<string, unknown>> = []
+		const urlSock = {
+			sendMessage: async (_jid: string, content: Record<string, unknown>) => {
+				urlGifCalls.push(content)
+				return {
+					key: { id: `urlgif-${urlGifCalls.length}`, remoteJid: "1@g.us" },
+				}
+			},
+		} as unknown as WASocket
+
+		const originalFetch = globalThis.fetch
+		globalThis.fetch = (async () =>
+			new Response(new Uint8Array(animatedGifBuf), {
+				status: 200,
+				headers: { "content-type": "image/gif" },
+			})) as unknown as typeof fetch
+
+		try {
+			const sentUrlGifs = await sendMediaAlbumFromUrls(
+				urlSock,
+				"1@g.us",
+				[
+					{ kind: "gif", url: "https://cdn.example.com/1.gif" },
+					{ kind: "gif", url: "https://cdn.example.com/2.gif" },
+				],
+				{ headerCaption: "GIF Album" },
+			)
+			expect(sentUrlGifs).toBe(2)
+			expect(urlGifCalls[1]?.mimetype).toBe("video/mp4")
+			expect(urlGifCalls[1]?.gifPlayback).toBe(true)
+			expect(urlGifCalls[2]?.gifPlayback).toBe(true)
+		} finally {
+			globalThis.fetch = originalFetch
+		}
+	})
+
+	test("downloadFacebookMedia skips lookaside HTML traps when WhatsApp crawler returns scontent photo", async () => {
+		const tinyJpeg = await sharp({
+			create: {
+				width: 240,
+				height: 240,
+				channels: 3,
+				background: { r: 56, g: 189, b: 248 },
+			},
+		})
+			.jpeg()
+			.toBuffer()
+
+		const originalFetch = globalThis.fetch
+		globalThis.fetch = (async (
+			input: string | URL | Request,
+			init?: RequestInit,
+		) => {
+			const url = typeof input === "string" ? input : input.toString()
+			const ua = String(
+				(init?.headers as Record<string, string> | undefined)?.["User-Agent"] ||
+					"",
+			)
+			if (url.includes("facebook.com/share/p/")) {
+				if (ua.includes("facebookexternalhit")) {
+					return new Response(
+						`<meta property="og:image" content="https://lookaside.fbsbx.com/lookaside/crawler/media/?media_id=999" />`,
+						{ status: 200, headers: { "content-type": "text/html" } },
+					)
+				}
+				return new Response(
+					`<meta property="og:title" content="Real FB Photo" /><meta property="og:image" content="https://scontent.fcgk3-3.fna.fbcdn.net/v/t39.30808-6/real_photo.jpg" />`,
+					{ status: 200, headers: { "content-type": "text/html" } },
+				)
+			}
+			if (url.includes("lookaside.fbsbx.com")) {
+				return new Response("<html>Login</html>", {
+					status: 200,
+					headers: { "content-type": "text/html" },
+				})
+			}
+			return new Response(new Uint8Array(tinyJpeg), {
+				status: 200,
+				headers: { "content-type": "image/jpeg" },
+			})
+		}) as unknown as typeof fetch
+
+		try {
+			const res = await downloadFacebookMedia(
+				"https://www.facebook.com/share/p/1TestShare99/",
+			)
+			expect(res.type).toBe("image")
+			expect(res.title).toBe("Real FB Photo")
+			expect(res.buffer?.length).toBeGreaterThan(0)
+		} finally {
+			globalThis.fetch = originalFetch
+		}
+	})
+
+	test("extractInstagramOrThreadsMedia falls back to crawler OpenGraph HTML when extractors fail", async () => {
+		const originalFetch = globalThis.fetch
+		globalThis.fetch = (async (input: string | URL | Request) => {
+			const url = typeof input === "string" ? input : input.toString()
+			if (url.includes("instagram.com/p/")) {
+				return new Response(
+					`<html><head><meta property="og:title" content="IG Photo Post" /><meta property="og:image" content="https://scontent.cdninstagram.com/v/t51.82787-15/real_ig_photo.jpg?a=1&amp;b=2" /></head></html>`,
+					{ status: 200, headers: { "content-type": "text/html" } },
+				)
+			}
+			return new Response("{}", {
+				status: 500,
+				headers: { "content-type": "application/json" },
+			})
+		}) as unknown as typeof fetch
+
+		try {
+			const res = await extractInstagramOrThreadsMedia(
+				"https://www.instagram.com/p/TestBlockedPost123/",
+			)
+			expect(res.source).toBe("instagram")
+			expect(res.caption).toBe("IG Photo Post")
+			expect(res.items).toEqual([
+				{
+					kind: "image",
+					url: "https://scontent.cdninstagram.com/v/t51.82787-15/real_ig_photo.jpg?a=1&b=2",
+				},
+			])
+		} finally {
+			globalThis.fetch = originalFetch
+		}
+	}, 30_000)
 })

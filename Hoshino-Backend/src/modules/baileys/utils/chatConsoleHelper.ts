@@ -6,6 +6,7 @@ import { processImage } from "@utils/imageProcessor"
 import { convertToVoiceNote } from "@utils/media"
 import { assertSafeExternalUrl, fetchBoundedBuffer } from "@utils/networkGuard"
 import {
+	getWebpDimensions,
 	isAnimatedWebpBuffer,
 	makeAnimatedSticker,
 	makeSticker,
@@ -287,11 +288,12 @@ export async function buildOutgoingMessageContent(
 				? await makeAnimatedSticker(buffer, stickerOpts)
 				: await makeSticker(buffer, stickerOpts)
 			const isAnimatedOutput = animated && isAnimatedWebpBuffer(webp)
+			const { width, height } = getWebpDimensions(webp)
 			return {
 				sticker: webp,
 				...(isAnimatedOutput ? { isAnimated: true } : {}),
-				width: 512,
-				height: 512,
+				width,
+				height,
 			}
 		}
 

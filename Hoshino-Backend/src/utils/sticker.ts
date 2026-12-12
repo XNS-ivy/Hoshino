@@ -69,8 +69,8 @@ export const STICKER_ARG_MAP: Record<string, Partial<StickerOptions>> = {
 }
 
 export const MAX_STICKER_DURATION_SEC = 30
-export const MAX_STICKER_WEBP_KB = 5 * 1024
-export const MAX_SOUND_STICKER_WEBP_KB = 4 * 1024
+export const MAX_STICKER_WEBP_KB = 950
+export const MAX_SOUND_STICKER_WEBP_KB = 950
 export const MAX_SOUND_AUDIO_BYTES = 1024 * 1024
 
 interface MediaProbeResult {
@@ -159,6 +159,46 @@ export function parseStickerOptions(args: string[]): StickerOptions {
 	}
 
 	return opt
+}
+
+/**
+ * Parses canvas width and height from a RIFF/WEBP buffer (`VP8X`, `VP8 `, or `VP8L`), falling back to 512x512.
+ */
+export function getWebpDimensions(buffer: Buffer): {
+	width: number
+	height: number
+} {
+	if (
+		buffer.length < 30 ||
+		buffer.subarray(0, 4).toString("ascii") !== "RIFF" ||
+		buffer.subarray(8, 12).toString("ascii") !== "WEBP"
+	) {
+		return { width: 512, height: 512 }
+	}
+
+	const chunk = buffer.subarray(12, 16).toString("ascii")
+	if (chunk === "VP8X") {
+		const width = 1 + (buffer[24]! | (buffer[25]! << 8) | (buffer[26]! << 16))
+		const height = 1 + (buffer[27]! | (buffer[28]! << 8) | (buffer[29]! << 16))
+		if (width > 0 && height > 0) {
+			return { width, height }
+		}
+	} else if (chunk === "VP8 ") {
+		const width = buffer.readUInt16LE(26) & 0x3fff
+		const height = buffer.readUInt16LE(28) & 0x3fff
+		if (width > 0 && height > 0) {
+			return { width, height }
+		}
+	} else if (chunk === "VP8L") {
+		const bits = buffer.readUInt32LE(21)
+		const width = (bits & 0x3fff) + 1
+		const height = ((bits >> 14) & 0x3fff) + 1
+		if (width > 0 && height > 0) {
+			return { width, height }
+		}
+	}
+
+	return { width: 512, height: 512 }
 }
 
 /**
@@ -260,42 +300,54 @@ async function buildAnimatedWebpWithFallback(
 		probedDurationSec && probedDurationSec > 0
 			? Math.min(targetDuration, probedDurationSec)
 			: targetDuration
-	let fps = opt.fps ?? 15
-	let quality = opt.quality ?? 70
+	const defaultFps = duration > 20 ? 8 : duration > 10 ? 10 : 15
+	let fps = opt.fps ?? defaultFps
+	let quality = opt.quality ?? 65
 	const crop = opt.crop ?? false
 	let size = 512
+	let decimate = duration > 12
 
-	const buildVf = (f: number, isCrop: boolean, s: number) => {
+	const buildVf = (
+		f: number,
+		isCrop: boolean,
+		s: number,
+		useDecimate: boolean,
+	) => {
+		const decim = useDecimate ? ",mpdecimate" : ""
 		if (isCrop) {
-			return `crop=min(iw\\,ih):min(iw\\,ih),scale=${s}:${s},fps=${f}`
+			return `crop=min(iw\\,ih):min(iw\\,ih),scale=${s}:${s},fps=${f}${decim}`
 		}
-		return `scale=${s}:${s}:force_original_aspect_ratio=decrease,fps=${f},pad=${s}:${s}:(ow-iw)/2:(oh-ih)/2:color=black@0`
+		return `scale=${s}:${s}:force_original_aspect_ratio=decrease,fps=${f}${decim},pad=${s}:${s}:(ow-iw)/2:(oh-ih)/2:color=black@0`
 	}
 
-	const runFfmpeg = async (vf: string, q: number, d: number) => {
-		await runCommandWithTimeout(
-			[
-				"ffmpeg",
-				"-loglevel",
-				"quiet",
-				"-i",
-				input,
-				"-an",
-				"-vf",
-				vf,
-				"-loop",
-				"0",
-				"-q:v",
-				String(q),
-				"-t",
-				String(d),
-				"-pix_fmt",
-				"yuva420p",
-				"-y",
-				output,
-			],
-			60_000,
-		)
+	const runFfmpeg = async (
+		vf: string,
+		q: number,
+		d: number,
+		useDecimate: boolean,
+	) => {
+		const args = [
+			"ffmpeg",
+			"-loglevel",
+			"quiet",
+			"-i",
+			input,
+			"-an",
+			"-vf",
+			vf,
+			...(useDecimate ? ["-vsync", "vfr"] : []),
+			"-loop",
+			"0",
+			"-q:v",
+			String(q),
+			"-t",
+			String(d),
+			"-pix_fmt",
+			"yuva420p",
+			"-y",
+			output,
+		]
+		await runCommandWithTimeout(args, 60_000)
 	}
 
 	const tiers: Array<{
@@ -308,32 +360,36 @@ async function buildAnimatedWebpWithFallback(
 		},
 		{
 			apply: () => {
-				quality = 50
-				if (!opt.fps) fps = 12
+				quality = 45
+				decimate = true
+				if (!opt.fps) fps = Math.min(fps, 10)
 			},
 			condition: (kb) => kb > maxSizeKb && !opt.quality,
 		},
 		{
 			apply: () => {
 				size = 400
-				quality = 45
-				if (!opt.fps) fps = 12
+				quality = 40
+				decimate = true
+				if (!opt.fps) fps = Math.min(fps, 10)
 			},
 			condition: (kb) => kb > maxSizeKb,
 		},
 		{
 			apply: () => {
 				size = 320
-				quality = 35
-				if (!opt.fps) fps = 10
+				quality = 30
+				decimate = true
+				if (!opt.fps) fps = Math.min(fps, 8)
 			},
 			condition: (kb) => kb > maxSizeKb,
 		},
 		{
 			apply: () => {
 				size = 256
-				quality = 25
-				if (!opt.fps) fps = 8
+				quality = 22
+				decimate = true
+				if (!opt.fps) fps = Math.min(fps, 6)
 			},
 			condition: (kb) => kb > maxSizeKb,
 		},
@@ -343,16 +399,26 @@ async function buildAnimatedWebpWithFallback(
 	for (const tier of tiers) {
 		if (!tier.condition(stat.size / 1024)) continue
 		tier.apply()
-		await runFfmpeg(buildVf(fps, crop, size), quality, duration)
+		await runFfmpeg(
+			buildVf(fps, crop, size, decimate),
+			quality,
+			duration,
+			decimate,
+		)
 		stat = await fs.stat(output).catch(() => ({ size: 0 }))
 	}
 
 	// Tier 6 (Last Resort): Gently trim duration only if lowest compression tier still exceeds maxSizeKb
 	let trimAttempts = 0
-	while (stat.size / 1024 > maxSizeKb && duration > 2.0 && trimAttempts < 6) {
+	while (stat.size / 1024 > maxSizeKb && duration > 2.0 && trimAttempts < 8) {
 		trimAttempts++
-		duration = Math.max(2.0, Number((duration * 0.85).toFixed(2)))
-		await runFfmpeg(buildVf(fps, crop, size), quality, duration)
+		duration = Math.max(2.0, Number((duration * 0.8).toFixed(2)))
+		await runFfmpeg(
+			buildVf(fps, crop, size, decimate),
+			quality,
+			duration,
+			decimate,
+		)
 		stat = await fs.stat(output).catch(() => ({ size: 0 }))
 	}
 

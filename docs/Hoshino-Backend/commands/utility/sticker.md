@@ -20,5 +20,5 @@ updated: 2026-12-11
 ## ⚙️ Execution Logic
 1. Detects media on current message (`image`, `video`, `document`) or `ctx.getQuotedMessage()` (`rawQuoted`), setting `isAnimated = true` for `video/*` or `image/gif`.
 2. Downloads decrypted media via Baileys `downloadMediaMessage(..., { reuploadRequest: ctx.sock.updateMediaMessage })`.
-3. Parses sticker flags via `parseStickerOptions(args)` (supporting `1s..30s`), calls [[Hoshino-Backend/utils/sticker|makeAnimatedSticker()]] (`<= 5 MB`, max `30s`) or `makeSticker()`, verifies animated WebP output via `isAnimatedWebpBuffer()`, and sends `{ sticker: stickerBuffer, ...(isAnimatedOutput ? { isAnimated: true } : {}), width: 512, height: 512 }` as quoted reply.
+3. Parses sticker flags via `parseStickerOptions(args)` (supporting `1s..30s`), calls [[Hoshino-Backend/utils/sticker|makeAnimatedSticker()]] (`<= 950 KB`, max `30s`) or `makeSticker()`, verifies animated WebP output via `isAnimatedWebpBuffer()`, resolves actual dimensions via `getWebpDimensions()`, logs output KB/dimensions/`isAnimated`, and sends `{ sticker: stickerBuffer, ...(isAnimatedOutput ? { isAnimated: true } : {}), width, height }` as quoted reply.
 - **Dependencies**: [[Hoshino-Backend/utils/sticker|sticker.ts]], `baileys`

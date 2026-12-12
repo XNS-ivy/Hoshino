@@ -39,3 +39,10 @@ updated: 2026-12-11
 - `bun run typecheck` (`Hoshino-Backend/`): Passed (`0` errors).
 - `bunx biome lint .` (`Hoshino-Backend/`): Passed (`Checked 174 files`, `0` issues).
 - `bun test` (`Hoshino-Backend/`): **`94 pass`, `0 fail`, `691 expect() calls`** across `15` test files.
+
+---
+
+## 🔄 Runtime Fix (`2026-12-11` Post-Test Adjustment)
+- Live WhatsApp testing showed `5 MB` / `512x512@15fps` animated WebPs froze and displayed blank previews when tapped due to mobile WebP decoder limits (`~1 MB` practical ceiling).
+- Tightened `MAX_STICKER_WEBP_KB` and `MAX_SOUND_STICKER_WEBP_KB` to **`950 KB`** while preserving `MAX_STICKER_DURATION_SEC = 30`, added adaptive default FPS (`15`/`10`/`8`) + `mpdecimate`/`-vsync vfr` deduplication for long clips, added `getWebpDimensions()` metadata sync across `.sticker`, `.swm`, `sendSoundSticker()`, and `chatConsoleHelper.ts`, and logged output WebP KB/dimensions/`isAnimated` in `.sticker` & `.soundsticker`.
+- Re-verified: `bun run typecheck`, `bunx biome lint .` (`174` files), and `bun test` (**`94 pass`, `0 fail`, `698 expect() calls`** across `15` files).

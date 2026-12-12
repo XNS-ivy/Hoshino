@@ -183,9 +183,9 @@ describe("Sound Sticker Wire Codec & Media Pipeline", () => {
 			"stickerMessage",
 		)
 		expect(ephResolved?.mimetype).toBe("image/webp")
-		expect("url" in (ephResolved?.targetMsg.message?.stickerMessage ?? {})).toBe(
-			true,
-		)
+		expect(
+			"url" in (ephResolved?.targetMsg.message?.stickerMessage ?? {}),
+		).toBe(true)
 
 		// Non-media / empty payload returns null without throwing
 		expect(
@@ -213,7 +213,9 @@ describe("Sound Sticker Wire Codec & Media Pipeline", () => {
 
 		// Expected vs unexpected media download error classification
 		expect(
-			isExpectedUnavailableMediaError(new Error("Media re-upload failed (404)")),
+			isExpectedUnavailableMediaError(
+				new Error("Media re-upload failed (404)"),
+			),
 		).toBe(true)
 		expect(isExpectedUnavailableMediaError("No sock")).toBe(true)
 		expect(
@@ -301,5 +303,5 @@ describe("Sound Sticker Wire Codec & Media Pipeline", () => {
 			await fs.unlink(videoWithAudio).catch(() => {})
 			await fs.unlink(silentVideo).catch(() => {})
 		}
-	})
+	}, 15_000)
 })

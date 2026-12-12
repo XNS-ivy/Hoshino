@@ -2,7 +2,11 @@ import type { CommandContext, ICommand } from "@customTypes/command"
 import { sendSoundSticker } from "@modules/baileys/utils/soundSticker"
 import { resolveQuotedSticker } from "@modules/baileys/utils/stickerMediaHelper"
 import { logger } from "@utils/logger"
-import { parseStickerOptions, writeExif } from "@utils/sticker"
+import {
+	getWebpDimensions,
+	parseStickerOptions,
+	writeExif,
+} from "@utils/sticker"
 
 const command: ICommand = {
 	name: ["swm", "take", "wm", "steal", "renamepack"],
@@ -55,13 +59,14 @@ const command: ICommand = {
 			}
 
 			// Preserve non-sound static/animated sticker
+			const { width, height } = getWebpDimensions(taggedSticker)
 			await ctx.sock.sendMessage(
 				ctx.jid,
 				{
 					sticker: taggedSticker,
 					...(sticker.isAnimated ? { isAnimated: true } : {}),
-					width: 512,
-					height: 512,
+					width,
+					height,
 				},
 				{ quoted: ctx.rawMsg },
 			)

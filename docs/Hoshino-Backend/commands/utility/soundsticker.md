@@ -20,7 +20,7 @@ updated: 2026-12-11
 ## ⚙️ Execution Logic
 1. Resolves target video via `resolveVideoTarget(ctx)` from direct `video`, direct `video/*` `document`, or `ctx.getQuotedMessage()` (`videoMessage` / `video/*` `documentMessage`).
 2. Downloads media via Baileys `downloadMediaMessage(..., { reuploadRequest: ctx.sock.updateMediaMessage })`, tracking progress in place via [[Hoshino-Backend/modules/baileys/utils/progressMessage|createProgressReporter()]].
-3. Parses sticker flags via `parseStickerOptions(args)` and calls [[Hoshino-Backend/utils/sticker|makeSoundSticker()]].
+3. Parses sticker flags via `parseStickerOptions(args)`, calls [[Hoshino-Backend/utils/sticker|makeSoundSticker()]] (`<= 950 KB` WebP + `<= 1 MB` audio, max `30s`), and logs encoded WebP/audio KB, duration, and `isAnimated`.
 4. Handles `SoundStickerConversionError` (`NO_AUDIO_TRACK` prompts the user to use `.sticker` for silent stickers; `NO_VIDEO_TRACK` / `AUDIO_TOO_LARGE` / `AUDIO_EXTRACT_FAILED` return descriptive error replies).
 5. Relays the dual-uploaded Sound Sticker via [[Hoshino-Backend/modules/baileys/utils/soundSticker|sendSoundSticker()]] as a quoted reply.
 - **Dependencies**: [[Hoshino-Backend/modules/baileys/utils/progressMessage|progressMessage.ts]], [[Hoshino-Backend/utils/sticker|sticker.ts]], [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker.ts]], [[Hoshino-Backend/utils/logger|logger.ts]], `baileys`

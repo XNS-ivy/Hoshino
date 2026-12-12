@@ -4,6 +4,7 @@ import {
 	createHmac,
 	timingSafeEqual,
 } from "node:crypto"
+import { getWebpDimensions } from "@utils/sticker"
 import {
 	extractMessageContent,
 	generateWAMessageFromContent,
@@ -402,14 +403,15 @@ export async function sendSoundSticker(
 
 	const seconds = Math.max(1, Math.ceil(input.durationMs / 1000))
 	const isAnimated = input.isAnimated ?? true
+	const { width, height } = getWebpDimensions(input.sticker)
 
 	const [visual, audioMessage] = await Promise.all([
 		prepareWAMessageMedia(
 			{
 				sticker: input.sticker,
 				isAnimated,
-				width: 512,
-				height: 512,
+				width,
+				height,
 			},
 			{
 				upload: sock.waUploadToServer,

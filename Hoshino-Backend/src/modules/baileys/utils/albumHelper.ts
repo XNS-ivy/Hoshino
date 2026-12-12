@@ -1,3 +1,4 @@
+import { processImage } from "@utils/imageProcessor"
 import { logger } from "@utils/logger"
 import {
 	normalizeImageForWhatsapp,
@@ -12,10 +13,11 @@ export interface MediaAlbumItem {
 	buffer: Buffer
 	caption?: string
 	mimetype?: string
+	gifPlayback?: boolean
 }
 
 export interface AlbumSourceUrl {
-	kind: "image" | "video"
+	kind: "image" | "video" | "gif"
 	url: string
 	mimetype?: string
 	headers?: Record<string, string>
@@ -45,6 +47,7 @@ function toSingleMediaContent(
 					video: item.buffer,
 					caption,
 					mimetype: item.mimetype || "video/mp4",
+					...(item.gifPlayback ? { gifPlayback: true } : {}),
 				}
 			: {
 					image: item.buffer,
@@ -196,6 +199,7 @@ interface PreparedSlideRaw {
 	kind: "image" | "video"
 	buffer: Buffer
 	mimetype: string
+	gifPlayback?: boolean
 }
 
 /**
@@ -233,10 +237,20 @@ export async function sendMediaAlbumFromUrls(
 					return null
 				}
 
+				const isAnimatedGifBuffer =
+					sniffed.mimetype === "image/gif" &&
+					((await processImage(fetched.buffer, { animated: true })
+						.metadata()
+						.then((m) => (m.pages ?? 1) > 1)
+						.catch(() => false)) ||
+						src.kind === "gif")
+
 				const resolvedKind: "image" | "video" =
-					sniffed.kind === "video" || sniffed.kind === "image"
-						? sniffed.kind
-						: src.kind
+					src.kind === "gif" || isAnimatedGifBuffer
+						? "video"
+						: sniffed.kind === "video" || sniffed.kind === "image"
+							? sniffed.kind
+							: src.kind
 
 				if (resolvedKind === "image") {
 					const normalizedImg = await normalizeImageForWhatsapp(
@@ -258,6 +272,7 @@ export async function sendMediaAlbumFromUrls(
 					kind: "video",
 					buffer: fetched.buffer,
 					mimetype: "video/mp4",
+					gifPlayback: src.kind === "gif" || isAnimatedGifBuffer,
 				}
 			} catch (err) {
 				logger.warn(
@@ -293,7 +308,10 @@ export async function sendMediaAlbumFromUrls(
 
 		let videoBuffer = slide.buffer
 		try {
-			videoBuffer = await transcodeForWhatsapp(slide.buffer, false)
+			videoBuffer = await transcodeForWhatsapp(
+				slide.buffer,
+				Boolean(slide.gifPlayback),
+			)
 		} catch (transcodeErr) {
 			logger.warn(
 				"/modules/baileys/utils/albumHelper.ts",
@@ -304,6 +322,7 @@ export async function sendMediaAlbumFromUrls(
 			kind: "video",
 			buffer: videoBuffer,
 			mimetype: "video/mp4",
+			...(slide.gifPlayback ? { gifPlayback: true } : {}),
 		})
 	}
 
