@@ -17,9 +17,9 @@ on:
         default: "1"
         type: string
       build_apk:
-        description: "Also compile and attach Debug/Unsigned APK in this release"
+        description: "Compile and attach installable full-native APK in this release"
         required: false
-        default: false
+        default: true
         type: boolean
       prerelease:
         description: "Mark GitHub Release as pre-release"
@@ -57,11 +57,7 @@ jobs:
             BUNDLE_VER="${TAG_NAME#ota-v}"
             BUNDLE_VER="${BUNDLE_VER#android-v}"
             MIN_NATIVE="1"
-            if [[ "${TAG_NAME}" == android-v* ]]; then
-              BUILD_APK="true"
-            else
-              BUILD_APK="false"
-            fi
+            BUILD_APK="true"
           fi
           echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
           echo "bundle_version=${BUNDLE_VER}" >> "$GITHUB_OUTPUT"
@@ -161,33 +157,31 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Setup Android 35 SDK & NDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;34.0.0
-            build-tools;35.0.0
-            ndk;27.0.12077973
-            cmake;3.22.1
+      - name: Install Android 35 SDK, Build-Tools, NDK 27 & CMake
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKM="$(command -v sdkmanager || find "${SDK_ROOT}/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n1)"
+          yes | "${SDKM}" --sdk_root="${SDK_ROOT}" --licenses >/dev/null || true
+          "${SDKM}" --sdk_root="${SDK_ROOT}" "platform-tools" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
 
-      - name: Run Tests & Build APK
+      - name: Run Tests & Build Installable Full-Native APK
         run: |
           set -euo pipefail
-          gradle -p android testDebugUnitTest assembleDebug assembleRelease --no-daemon --stacktrace
+          gradle -p android testDebugUnitTest assembleDebug --no-daemon --stacktrace
+          cp android/app/build/outputs/apk/debug/app-debug.apk "android/app/build/outputs/apk/hoshino-android-v${{ needs.build-ota-bundle.outputs.bundle_version }}.apk"
 
-      - name: Upload APK Artifacts
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: hoshino-layer1-apk
-          path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            android/app/build/outputs/apk/release/app-release-unsigned.apk
+          path: android/app/build/outputs/apk/hoshino-android-v${{ needs.build-ota-bundle.outputs.bundle_version }}.apk
 
   publish-release:
     name: Publish GitHub Release
@@ -202,7 +196,7 @@ jobs:
           name: hoshino-layer2-ota
           path: release-assets
 
-      - name: Download Layer-1 APK Artifacts (When Built)
+      - name: Download Layer-1 APK Artifact (When Built)
         if: ${{ needs.build-ota-bundle.outputs.should_build_apk == 'true' }}
         uses: actions/download-artifact@v4
         with:
@@ -220,4 +214,4 @@ jobs:
           files: |
             release-assets/hoshino-ota-bundle.tar.gz
             release-assets/manifest.json
-            release-assets/apk/**/*.apk
+            release-assets/apk/*.apk

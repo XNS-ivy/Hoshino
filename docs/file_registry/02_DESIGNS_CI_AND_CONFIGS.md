@@ -21,7 +21,7 @@ updated: 2026-12-11
 - [deploy.yml](../../.github/workflows/deploy.yml) — Self-hosted VPS runner deploy workflow (pulls `main`, runs authenticated `bun install`, builds frontend, reloads PM2).
 - [sync-private.yml](../../.github/workflows/sync-private.yml) — Auto-merges `main` into `private`.
 - [android-ci.yml](../../.github/workflows/android-ci.yml) — Runs Frontend build + Backend `build:android` OTA bundle dry-run, fetches/caches `nodejs-mobile v18.20.4` (`libnode.so`) & `ggml-org/llama.cpp`, and runs `gradle -p android testDebugUnitTest assembleDebug`.
-- [release-android-ota.yml](../../.github/workflows/release-android-ota.yml) — Publishes `ota-v*` / `android-v*` GitHub Releases with SHA-256 verified `hoshino-ota-bundle.tar.gz`, `manifest.json`, and optional native APKs.
+- [release-android-ota.yml](../../.github/workflows/release-android-ota.yml) — Publishes `ota-v*` / `android-v*` GitHub Releases with SHA-256 verified `hoshino-ota-bundle.tar.gz`, `manifest.json`, and installable full-native `hoshino-android-v*.apk`.
 
 ---
 

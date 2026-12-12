@@ -107,16 +107,15 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Setup Android SDK & NDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;34.0.0
-            build-tools;35.0.0
-            ndk;27.0.12077973
-            cmake;3.22.1
+      - name: Install Android 35 SDK, Build-Tools, NDK 27 & CMake
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKM="$(command -v sdkmanager || find "${SDK_ROOT}/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n1)"
+          yes | "${SDKM}" --sdk_root="${SDK_ROOT}" --licenses >/dev/null || true
+          "${SDKM}" --sdk_root="${SDK_ROOT}" "platform-tools" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
 
       - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
