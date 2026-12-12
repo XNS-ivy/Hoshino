@@ -449,7 +449,8 @@ const command: ICommand = {
 			let text = `╔══════════════════════════╗\n`
 			text += `  📋 *DATA MAHASISWA & BOND*\n`
 			text += `╚══════════════════════════╝\n\n`
-			const ueStr = target.weaponStar > 0 ? ` 🔫 *[UE ${target.weaponStar}★]*` : ""
+			const ueStr =
+				target.weaponStar > 0 ? ` 🔫 *[UE ${target.weaponStar}★]*` : ""
 			text += `🌸 *Nama:* ${target.studentName} [${starStr}]${ueStr} — *Lv.${target.level}/90*\n`
 			if (schale?.School) {
 				text += `🏫 *Sekolah:* ${schale.School}  |  🏛️ *Klub:* ${schale.Club || "General"}\n`
@@ -541,4 +542,3 @@ const command: ICommand = {
 }
 
 export default command
-

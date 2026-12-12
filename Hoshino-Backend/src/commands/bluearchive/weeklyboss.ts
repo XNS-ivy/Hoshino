@@ -96,21 +96,13 @@ const command: ICommand = {
 			const pyroxenesEarned = 150
 			const drops = await generateSmartMaterialDrops(allDeployed, tierMult)
 
-			await gachaRepository.addCredits(
-				ctx.agentId,
-				canonicalJid,
-				creditsEarned,
-			)
+			await gachaRepository.addCredits(ctx.agentId, canonicalJid, creditsEarned)
 			await gachaRepository.addPyroxenes(
 				ctx.agentId,
 				canonicalJid,
 				pyroxenesEarned,
 			)
-			await gachaRepository.addInventoryItems(
-				ctx.agentId,
-				canonicalJid,
-				drops,
-			)
+			await gachaRepository.addInventoryItems(ctx.agentId, canonicalJid, drops)
 
 			let text = `👑 *WEEKLY BOSS BOUNTY CLEARED!*\n`
 			text += `───────────────────────────\n`
@@ -155,4 +147,3 @@ const command: ICommand = {
 }
 
 export default command
-

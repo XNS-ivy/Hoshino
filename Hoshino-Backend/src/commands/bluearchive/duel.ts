@@ -47,8 +47,7 @@ function findPendingChallengeForSensei(
 	if (chatHit) {
 		const idSet = new Set(senseiIdentities.map((x) => x.split("@")[0]))
 		const oppMatch = chatHit.opponentIdentities.some(
-			(oid) =>
-				senseiIdentities.includes(oid) || idSet.has(oid.split("@")[0]),
+			(oid) => senseiIdentities.includes(oid) || idSet.has(oid.split("@")[0]),
 		)
 		if (oppMatch) return chatHit
 	}
@@ -164,10 +163,8 @@ const command: ICommand = {
 		const sub = (args[0] || "").toLowerCase()
 
 		try {
-			const {
-				canonicalJid: senderCanonical,
-				allIdentities: senderIdentities,
-			} = await resolveCanonicalSensei(ctx)
+			const { canonicalJid: senderCanonical, allIdentities: senderIdentities } =
+				await resolveCanonicalSensei(ctx)
 
 			// =========================================================================
 			// 1. PVP LEADERBOARD (.duel rank / .duel leaderboard / .duel top)
@@ -548,7 +545,9 @@ const command: ICommand = {
 			let betAmount = 200
 
 			const targetDigitSet = new Set(
-				opponentIdentities.map((id) => id.split("@")[0]?.replace(/[^0-9]/g, "")),
+				opponentIdentities.map((id) =>
+					id.split("@")[0]?.replace(/[^0-9]/g, ""),
+				),
 			)
 
 			for (const arg of args) {
@@ -580,9 +579,13 @@ const command: ICommand = {
 				}
 			}
 
-			const baSettings = await gachaRepository.getBlueArchiveSettings(ctx.agentId)
+			const baSettings = await gachaRepository.getBlueArchiveSettings(
+				ctx.agentId,
+			)
 			if (!baSettings.duelEnabled) {
-				await ctx.reply("⚔️ PvP Tactical Duels are currently disabled by administrator.")
+				await ctx.reply(
+					"⚔️ PvP Tactical Duels are currently disabled by administrator.",
+				)
 				return
 			}
 

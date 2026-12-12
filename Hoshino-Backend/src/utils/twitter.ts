@@ -77,9 +77,7 @@ function deduplicateTwitterItems(
 	const out: TwitterMediaItem[] = []
 	for (const item of items) {
 		const normalizedUrl =
-			item.kind === "image"
-				? upscaleTwitterPhotoUrl(item.url)
-				: item.url.trim()
+			item.kind === "image" ? upscaleTwitterPhotoUrl(item.url) : item.url.trim()
 		if (!normalizedUrl) continue
 		try {
 			const safe = assertSafeExternalUrl(normalizedUrl)
@@ -170,7 +168,11 @@ export function parseFxTwitterResponse(
 		if (rawType === "video") {
 			const videoUrl = pickBestTwitterVideoVariant(entry)
 			if (videoUrl) items.push({ kind: "video", url: videoUrl })
-			if (!duration && typeof entry.duration === "number" && entry.duration > 0) {
+			if (
+				!duration &&
+				typeof entry.duration === "number" &&
+				entry.duration > 0
+			) {
 				duration = `${Math.round(entry.duration)}s`
 			}
 		}
@@ -261,10 +263,7 @@ async function fetchStructuredTweetMedia(
 ): Promise<ParsedTweetPayload | null> {
 	const endpoints: Array<{
 		url: string
-		parser: (
-			json: unknown,
-			fallbackUser: string,
-		) => ParsedTweetPayload | null
+		parser: (json: unknown, fallbackUser: string) => ParsedTweetPayload | null
 	}> = [
 		{
 			url: `https://api.fxtwitter.com/${encodeURIComponent(username)}/status/${tweetId}`,
@@ -485,12 +484,7 @@ export async function downloadTwitterMedia(
 		})
 		const rawInfo = await runYtdlpJson<
 			Record<string, unknown> & { entries?: YtdlpTweetEntry[] }
-		>(
-			canonicalUrl,
-			infoOpts,
-			15_000,
-			"Twitter metadata extraction timed out",
-		)
+		>(canonicalUrl, infoOpts, 15_000, "Twitter metadata extraction timed out")
 
 		const title =
 			(rawInfo.title as string) ||
@@ -596,9 +590,7 @@ export async function downloadTwitterMedia(
 			return {
 				type: "album",
 				items: dedupedAio,
-				images: dedupedAio
-					.filter((i) => i.kind === "image")
-					.map((i) => i.url),
+				images: dedupedAio.filter((i) => i.kind === "image").map((i) => i.url),
 				title: aioRes?.result?.title || `Tweet by @${username}`,
 				uploader: aioRes?.result?.author || `@${username}`,
 				url: clean,

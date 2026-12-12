@@ -31,8 +31,7 @@ const command: ICommand = {
 			groupSettings.cooldownEnabled !== undefined
 				? groupSettings.cooldownEnabled
 				: (agent?.cooldownEnabled ?? true)
-		const quota =
-			groupSettings.cooldownQuota || agent?.cooldownQuota || 3
+		const quota = groupSettings.cooldownQuota || agent?.cooldownQuota || 3
 		const windowMinutes =
 			groupSettings.cooldownWindowMinutes || agent?.cooldownWindowMinutes || 5
 		const warningThreshold = agent?.cooldownWarningThreshold ?? 5
@@ -185,4 +184,3 @@ const command: ICommand = {
 }
 
 export default command
-

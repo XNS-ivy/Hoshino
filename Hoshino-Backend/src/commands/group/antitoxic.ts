@@ -116,9 +116,7 @@ const command: ICommand = {
 			const botOffNote = current.botEnabled
 				? ""
 				: `\n⚠️ Note: Group bot listener is currently OFF — run *${ctx.prefix}bot on* to activate moderation.`
-			await ctx.reply(
-				`🛡️ *Anti-Toxic: ENABLED (ON)*\n${adminNote}${botOffNote}`,
-			)
+			await ctx.reply(`🛡️ *Anti-Toxic: ENABLED (ON)*\n${adminNote}${botOffNote}`)
 			return
 		}
 

@@ -5,6 +5,8 @@
 #include <mutex>
 #include <string>
 #include <sys/stat.h>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 #if defined(HOSHINO_HAS_LLAMA_CPP) && HOSHINO_HAS_LLAMA_CPP == 1
@@ -57,6 +59,31 @@ bool endsWith(const std::string &str, const std::string &suffix) {
         return false;
     }
     return str.compare(str.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
+
+template <typename Params, typename = void>
+struct has_load_mode : std::false_type {};
+
+template <typename Params>
+struct has_load_mode<Params, std::void_t<decltype(std::declval<Params &>().load_mode)>>
+    : std::true_type {};
+
+template <typename Params, typename = void>
+struct has_use_mmap : std::false_type {};
+
+template <typename Params>
+struct has_use_mmap<Params, std::void_t<decltype(std::declval<Params &>().use_mmap)>>
+    : std::true_type {};
+
+template <typename Params>
+void configureModelLoadMode(Params &mparams) {
+    if constexpr (has_load_mode<Params>::value) {
+        // llama.cpp v1.1.1+: LLAMA_LOAD_MODE_MMAP = 1
+        mparams.load_mode = static_cast<decltype(mparams.load_mode)>(1);
+    } else if constexpr (has_use_mmap<Params>::value) {
+        mparams.use_mmap = true;
+        mparams.use_mlock = false;
+    }
 }
 #endif
 
@@ -122,8 +149,7 @@ Java_com_xnsivy_hoshino_llm_LlamaJniBridge_nativeLoadModel(
     unloadModelLocked();
 
     llama_model_params mparams = llama_model_default_params();
-    mparams.use_mmap = true;
-    mparams.use_mlock = false;
+    configureModelLoadMode(mparams);
 
     llama_model *loaded = llama_model_load_from_file(modelPath.c_str(), mparams);
     if (!loaded) {

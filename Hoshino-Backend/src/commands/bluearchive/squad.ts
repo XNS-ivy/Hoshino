@@ -50,9 +50,7 @@ const command: ICommand = {
 					sub !== "status")
 
 			if (isSetMode) {
-				const rawList = (sub === "set" ? args.slice(1) : args)
-					.join(" ")
-					.trim()
+				const rawList = (sub === "set" ? args.slice(1) : args).join(" ").trim()
 				if (!rawList) {
 					await ctx.reply(
 						`⚠️ Please provide student names!\nExample:\n• *${ctx.prefix}squad set Hoshino, Shiroko, Aru, Mika, Himari, Fuuka*\n• *${ctx.prefix}squad set Suzumi Toki Serina Ayane*`,
@@ -170,10 +168,7 @@ const command: ICommand = {
 					finalStrikers,
 					finalSpecials,
 				)
-				const updatedSquad = await resolveSenseiSquad(
-					ctx.agentId,
-					canonicalJid,
-				)
+				const updatedSquad = await resolveSenseiSquad(ctx.agentId, canonicalJid)
 
 				let reply = `✅ *TACTICAL SQUAD UPDATED!*\n`
 				reply += `───────────────────────────\n`
@@ -247,4 +242,3 @@ const command: ICommand = {
 }
 
 export default command
-

@@ -205,7 +205,9 @@ export async function resolveSenseiSquad(
 
 	for (const candidate of allStrikers) {
 		if (strikers.length >= 4) break
-		if (!strikers.some((s) => s.owned.studentId === candidate.owned.studentId)) {
+		if (
+			!strikers.some((s) => s.owned.studentId === candidate.owned.studentId)
+		) {
 			strikers.push(candidate)
 		}
 	}
@@ -216,7 +218,9 @@ export async function resolveSenseiSquad(
 
 	for (const candidate of allSpecials) {
 		if (specials.length >= 2) break
-		if (!specials.some((s) => s.owned.studentId === candidate.owned.studentId)) {
+		if (
+			!specials.some((s) => s.owned.studentId === candidate.owned.studentId)
+		) {
 			specials.push(candidate)
 		}
 	}
@@ -271,7 +275,17 @@ const command: ICommand = {
 			}
 
 			// Parse action keyword at the end or beginning
-			const actionKeywords = ["level", "lv", "ex", "skill", "gear", "equip", "star", "mystic", "ue"]
+			const actionKeywords = [
+				"level",
+				"lv",
+				"ex",
+				"skill",
+				"gear",
+				"equip",
+				"star",
+				"mystic",
+				"ue",
+			]
 			let action = ""
 			let actionParam = ""
 			let studentQueryParts = [...args]
@@ -283,7 +297,8 @@ const command: ICommand = {
 
 			// Check if last or second-to-last token is an action keyword
 			const lastArg = args[args.length - 1]?.toLowerCase() || ""
-			const secondLastArg = args.length >= 2 ? args[args.length - 2]?.toLowerCase() || "" : ""
+			const secondLastArg =
+				args.length >= 2 ? args[args.length - 2]?.toLowerCase() || "" : ""
 
 			if (actionKeywords.includes(lastArg) && args.length >= 2) {
 				action = lastArg
@@ -340,7 +355,10 @@ const command: ICommand = {
 
 				const levelsToGain = Math.max(
 					1,
-					Math.min(90 - owned.level, Number.parseInt(actionParam || "1", 10) || 1),
+					Math.min(
+						90 - owned.level,
+						Number.parseInt(actionParam || "1", 10) || 1,
+					),
 				)
 				const targetLevel = owned.level + levelsToGain
 
@@ -369,7 +387,11 @@ const command: ICommand = {
 
 				// Consume reports greedily from #10 -> #11 -> #12 -> #13
 				let rem = reportsNeeded
-				const toConsume: Array<{ itemId: number; itemName: string; requiredCount: number }> = []
+				const toConsume: Array<{
+					itemId: number
+					itemName: string
+					requiredCount: number
+				}> = []
 				const reportTiers = [
 					{ id: 10, name: "Novice Activity Report", val: 1, owned: r10 },
 					{ id: 11, name: "Normal Activity Report", val: 2, owned: r11 },
@@ -538,9 +560,11 @@ const command: ICommand = {
 			// ACTION C: EQUIPMENT UPGRADE (.upgrade <student> gear [1|2|3])
 			// -------------------------------------------------------------------------
 			if (action === "gear" || action === "equip") {
-				const slotNum = (Number.parseInt(actionParam || "1", 10) || 1) as 1 | 2 | 3
-				const validSlot: 1 | 2 | 3 =
-					slotNum === 2 ? 2 : slotNum === 3 ? 3 : 1
+				const slotNum = (Number.parseInt(actionParam || "1", 10) || 1) as
+					| 1
+					| 2
+					| 3
+				const validSlot: 1 | 2 | 3 = slotNum === 2 ? 2 : slotNum === 3 ? 3 : 1
 
 				const currentTier =
 					validSlot === 1
@@ -649,7 +673,13 @@ const command: ICommand = {
 				if (owned.starGrade < 5) {
 					const targetStar = owned.starGrade + 1
 					const dupesRequired =
-						targetStar === 2 ? 1 : targetStar === 3 ? 2 : targetStar === 4 ? 3 : 4
+						targetStar === 2
+							? 1
+							: targetStar === 3
+								? 2
+								: targetStar === 4
+									? 3
+									: 4
 					const creditCost = targetStar * 150000
 
 					if (availableDupes < dupesRequired || profile.credits < creditCost) {
@@ -680,7 +710,10 @@ const command: ICommand = {
 						{
 							starGrade: targetStar,
 							count: owned.count - dupesRequired,
-							weaponStar: targetStar === 5 ? Math.max(1, owned.weaponStar) : owned.weaponStar,
+							weaponStar:
+								targetStar === 5
+									? Math.max(1, owned.weaponStar)
+									: owned.weaponStar,
 						},
 					)
 					if (updated) owned = updated

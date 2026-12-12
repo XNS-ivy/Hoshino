@@ -202,7 +202,8 @@ export async function handleConnectionClose(
 	const boomErr = lastDisconnect?.error as Boom | undefined
 	const statusCode = boomErr?.output?.statusCode
 	const errorReason = boomErr?.message || "unknown"
-	const isConnectionReplaced = statusCode === DisconnectReason.connectionReplaced
+	const isConnectionReplaced =
+		statusCode === DisconnectReason.connectionReplaced
 	const shouldReconnect =
 		statusCode !== DisconnectReason.loggedOut && !isConnectionReplaced
 

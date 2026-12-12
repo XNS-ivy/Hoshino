@@ -118,7 +118,8 @@ async function fetchWaWebVersionFromHtml(): Promise<WAVersionTuple | null> {
  */
 export async function resolveWaWebVersion(): Promise<WAVersionTuple> {
 	const isFresh =
-		cachedVersion !== null && Date.now() - cachedVersionAt < VERSION_CACHE_TTL_MS
+		cachedVersion !== null &&
+		Date.now() - cachedVersionAt < VERSION_CACHE_TTL_MS
 	if (isFresh && cachedVersion) {
 		return cachedVersion
 	}
