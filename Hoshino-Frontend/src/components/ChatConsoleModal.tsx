@@ -11,6 +11,7 @@ import {
 	MailOpen,
 	Pin,
 	PinOff,
+	Sparkles,
 	User,
 	Volume2,
 	X,
@@ -21,19 +22,23 @@ import {
 	fetchChatMessages,
 	modifyAgentChat,
 	performMessageAction,
+	resolveBackendWsUrl,
 	sendAgentMessage,
+	summarizeAgentChat,
 } from "../services/api"
 import type {
 	Agent,
 	ChatMessage,
 	ChatModifyPayload,
 	ChatSummary,
+	ChatUnreadSummaryResult,
 	SendMessagePayload,
 	WSEvent,
 } from "../types"
 import { ChatInputFooter } from "./chat/ChatInputFooter"
 import { ChatMessageList } from "./chat/ChatMessageList"
 import { ChatSidebar } from "./chat/ChatSidebar"
+import { ChatUnreadSummaryCard } from "./chat/ChatUnreadSummaryCard"
 import { getContentText } from "./chat/chatHelpers"
 import type { EditingTarget, QuotedTarget } from "./chat/QuotedPreviewBar"
 import { ModalShell } from "./ui/ModalShell"
@@ -74,6 +79,10 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 	const [quotedTarget, setQuotedTarget] = useState<QuotedTarget | null>(null)
 	const [editingTarget, setEditingTarget] = useState<EditingTarget | null>(null)
 	const [consoleError, setConsoleError] = useState<string | null>(null)
+	const [unreadSummary, setUnreadSummary] =
+		useState<ChatUnreadSummaryResult | null>(null)
+	const [isSummarizing, setIsSummarizing] = useState(false)
+	const [summaryError, setSummaryError] = useState<string | null>(null)
 	const [nowMs, setNowMs] = useState(() => Date.now())
 
 	const refreshChats = useCallback(async () => {
@@ -126,9 +135,7 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 	}, [activeJid, agent.agentId])
 
 	useEffect(() => {
-		const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:"
-		const wsHost = window.location.hostname || "localhost"
-		const wsUrl = `${wsProtocol}//${wsHost}:3040/api/agents/${agent.agentId}/ws`
+		const wsUrl = resolveBackendWsUrl(`/api/agents/${agent.agentId}/ws`)
 		const ws = new WebSocket(wsUrl)
 
 		ws.onmessage = (event) => {
@@ -175,8 +182,24 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 		setQuotedTarget(null)
 		setEditingTarget(null)
 		setConsoleError(null)
+		setUnreadSummary(null)
+		setSummaryError(null)
 		setIsLoadingMessages(true)
 		setActiveJid(jid)
+	}
+
+	const handleSummarizeChat = async () => {
+		if (!activeJid || isSummarizing) return
+		setIsSummarizing(true)
+		setSummaryError(null)
+		try {
+			const digest = await summarizeAgentChat(agent.agentId, activeJid)
+			setUnreadSummary(digest)
+		} catch (err) {
+			setSummaryError(err instanceof Error ? err.message : String(err))
+		} finally {
+			setIsSummarizing(false)
+		}
 	}
 
 	const handleReplyToMessage = (msg: ChatMessage) => {
@@ -437,6 +460,21 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 									<SharpButton
 										variant="surface"
 										size="sm"
+										disabled={isSummarizing}
+										onClick={() => void handleSummarizeChat()}
+										style={{
+											borderColor: "var(--color-primary-pink)",
+											color: "var(--color-primary-pink)",
+										}}
+										title="Summarize unread & recent messages locally via on-device LLM"
+									>
+										<Sparkles size={13} />
+										{isSummarizing ? "Summarizing..." : "Summarize"}
+									</SharpButton>
+
+									<SharpButton
+										variant="surface"
+										size="sm"
 										disabled={isMutatingChat}
 										onClick={() =>
 											handleChatModify({ pin: !activeChat?.isPinned })
@@ -556,6 +594,17 @@ export const ChatConsoleModal: React.FC<ChatConsoleModalProps> = ({
 									</SharpButton>
 								</div>
 							</div>
+
+							<ChatUnreadSummaryCard
+								loading={isSummarizing}
+								error={summaryError}
+								summary={unreadSummary}
+								onDismiss={() => {
+									setUnreadSummary(null)
+									setSummaryError(null)
+								}}
+								onRetry={() => void handleSummarizeChat()}
+							/>
 
 							<ChatMessageList
 								messages={messages}

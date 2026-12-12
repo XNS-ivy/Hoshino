@@ -1,4 +1,5 @@
-import { SQL } from "bun"
+import { createConfiguredSqlClient } from "@utils/dbAdapter"
+import type { SQL as BunSqlType } from "bun"
 
 const host = process.env.POSTGRES_HOST || "localhost"
 const port = process.env.POSTGRES_PORT || "5432"
@@ -6,9 +7,18 @@ const db = process.env.POSTGRES_DB || "hoshino"
 const user = process.env.POSTGRES_SQL_USERNAME || "hoshino"
 const password = process.env.POSTGRES_SQL_PASSWORD || "12345678"
 
-export const sql = new SQL({
-	url: `postgres://${user}:${password}@${host}:${port}/${db}`,
-})
+const configuredClient = createConfiguredSqlClient(
+	`postgres://${user}:${password}@${host}:${port}/${db}`,
+)
+
+export const sql: BunSqlType = configuredClient as unknown as BunSqlType
+
+/**
+ * Gracefully flushes and closes the active SQL engine (critical for PGlite WAL durability on Android stop/OTA swap).
+ */
+export async function closeDatabase(): Promise<void> {
+	await configuredClient.close()
+}
 
 /**
  * Initializes the `auth` schema and required tables for Baileys multi-instance authentication and command management.

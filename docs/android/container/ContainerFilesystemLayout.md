@@ -1,26 +1,24 @@
 ---
-tags: [android, container, filesystem, sandbox]
+tags: [android, container, storage, pglite, ota]
 aliases: [ContainerFilesystemLayout]
-updated: 2026-12-02
+updated: 2026-12-11
 ---
 
-# 🗂️ `ContainerFilesystemLayout.kt` — Internal Container Filesystem Sandbox
+# 📂 `ContainerFilesystemLayout.kt` — Persistent Storage & Slot A/B Layout
 
 > **Source**: [ContainerFilesystemLayout.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/container/ContainerFilesystemLayout.kt)
+> **Directory MOC**: [[android/container/README|Container Runtime MOC]]
 
----
+## Role & Scope
+Manages Hoshino's internal app-private filesystem under `context.filesDir/hoshino-container`, strictly separating **persistent volumes** from **atomic Layer-2 OTA bundle slots** so OTA rollouts or rollbacks never overwrite WhatsApp auth sessions or PostgreSQL/PGlite state.
 
-## 🎯 Architectural Role
-Provisions an app-private sandbox under `context.filesDir/hoshino-container/` (`CONTAINER_FOLDER = "hoshino-container"`) so embedded ARM64 runtimes, backend bundles, Vite static assets, and database storage operate without requiring external storage permissions.
-
----
-
-## 🔧 Functions
-
-| Function | Signature | Behavior |
-| :--- | :--- | :--- |
-| Directory Accessors | `rootDir`, `rootfsDir`, `runtimeDir`, `backendDir`, `frontendDir`, `pgDataDir`, `tmpDir`, `logsDir(context: Context): File` | Resolves subdirectories under `filesDir/hoshino-container/` |
-| `ensureInitialized` | `ensureInitialized(context: Context): ContainerDirectoriesSnapshot` | Calls `mkdirs()` on all 8 directories, detects runtime executable, backend entrypoint, and `frontend/index.html`, returning a [[android/container/ContainerState\|ContainerDirectoriesSnapshot]] |
-| `resolveRuntimeExecutable` | `resolveRuntimeExecutable(runtimeDir: File): File?` | Checks candidates `bun`, `node`, `libnode_runtime.so` inside `runtime/` (`isFile`) |
-| `resolveBackendEntrypoint` | `resolveBackendEntrypoint(backendDir: File): File?` | Checks `dist/index.js`, `index.js`, `src/index.ts` inside `backend/` (`isFile`) |
-| `buildContainerEnv` | `buildContainerEnv(context: Context, config: ContainerConfig): Map<String, String>` | Builds isolated env map (`HOME`, `TMPDIR`, `PORT`, `HOSHINO_CONTAINER="1"`, `HOSHINO_ROOTFS`, `HOSHINO_DATA_DIR`, `HOSHINO_PGDATA`, `HOSHINO_FRONTEND_DIR`, `PATH`) |
+## Directory Layout & Key Helpers
+- **Persistent Volumes**: `dataDir()` (`data/`), `pgDataDir()` (`pgdata/`), `modelsDir()` (`models/`), `tmpDir()` (`tmp/`), `logsDir()` (`logs/`).
+- **Atomic Layer-2 OTA Slots**: `slotsDir()` (`slots/`), `slotDir(context, slot)` (`slots/slot_a/`, `slots/slot_b/`), `stagingDir()` (`ota_staging/`), `otaStateFile()` (`ota_state.json`).
+- **Slot Payload Resolution**: `backendDirForSlot()` and `frontendDirForSlot()` resolve active backend/SPA assets cleanly (with legacy `legacyBackendDir()` / `legacyFrontendDir()` fallback).
+- **OTA Persistence**: `loadOtaPersistedState()` & `saveOtaPersistedState()` manage active/previous `OtaSlot` JSON metadata.
+- **Native Runtime & Entrypoint**:
+  - `resolveNativeNodeLibrary()` locates Layer-1 APK `libnode.so` inside `applicationInfo.nativeLibraryDir` (SELinux W^X compliant on Android 10–15).
+  - `resolveBackendEntrypoint()` selects `backend/backend.mjs` inside the active OTA slot.
+  - `listGgufModels()` discovers local `.gguf` models inside `models/`.
+  - `buildContainerEnv()` constructs isolated env vars (`PORT`, `HOSHINO_CONTAINER`, `HOSHINO_PGDATA`, `HOSHINO_DATA_DIR`, `HOSHINO_FRONTEND_DIR`, `LOCAL_LLM_URL`, `HOSHINO_CONTROL_TOKEN`) injected into `libnode.so`.

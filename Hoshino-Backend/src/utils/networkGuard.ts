@@ -1,3 +1,6 @@
+import { spawn } from "node:child_process"
+import { resolveNativeBinary } from "@utils/androidShim"
+
 const DEFAULT_FETCH_TIMEOUT_MS = 20_000
 const DEFAULT_MAX_BYTES = 50 * 1024 * 1024 // 50 MB
 
@@ -126,7 +129,11 @@ export async function fetchBoundedBuffer(
 		headers?: Record<string, string>
 		validateExternalHost?: boolean
 	} = {},
-): Promise<{ buffer: Buffer; contentType?: string; contentDisposition?: string }> {
+): Promise<{
+	buffer: Buffer
+	contentType?: string
+	contentDisposition?: string
+}> {
 	const targetUrl =
 		options.validateExternalHost === false
 			? rawUrl.trim()
@@ -196,44 +203,102 @@ export async function runCommandWithTimeout(
 	cmd: string[],
 	timeoutMs = 35_000,
 ): Promise<{ ok: boolean; exitCode: number; stdout: string; stderr: string }> {
-	const proc = Bun.spawn({
-		cmd,
-		stdout: "pipe",
-		stderr: "pipe",
-	})
+	const [rawBin, ...args] = cmd
+	const bin = resolveNativeBinary(rawBin || "")
+	const bunGlobal = (
+		globalThis as {
+			Bun?: {
+				spawn?: (opts: { cmd: string[]; stdout: "pipe"; stderr: "pipe" }) => {
+					stdout: ReadableStream<Uint8Array>
+					stderr: ReadableStream<Uint8Array>
+					exited: Promise<number>
+					kill: () => void
+				}
+			}
+		}
+	).Bun
 
-	let timedOut = false
-	const timer = setTimeout(() => {
-		timedOut = true
+	if (bunGlobal?.spawn) {
+		const proc = bunGlobal.spawn({
+			cmd: [bin, ...args],
+			stdout: "pipe",
+			stderr: "pipe",
+		})
+
+		let timedOut = false
+		const timer = setTimeout(() => {
+			timedOut = true
+			try {
+				proc.kill()
+			} catch {
+				// Process already exited
+			}
+		}, timeoutMs)
+
 		try {
-			proc.kill()
-		} catch {
-			// Process already exited
-		}
-	}, timeoutMs)
+			const [stdout, stderr, exitCode] = await Promise.all([
+				new Response(proc.stdout).text(),
+				new Response(proc.stderr).text(),
+				proc.exited,
+			])
 
-	try {
-		const [stdout, stderr, exitCode] = await Promise.all([
-			new Response(proc.stdout).text(),
-			new Response(proc.stderr).text(),
-			proc.exited,
-		])
+			if (timedOut) {
+				const err = new Error(
+					`Media subprocess "${cmd[0] || "command"}" timed out after ${Math.round(timeoutMs / 1000)}s`,
+				)
+				err.name = "MediaConversionError"
+				throw err
+			}
 
-		if (timedOut) {
-			const err = new Error(
-				`Media subprocess "${cmd[0] || "command"}" timed out after ${Math.round(timeoutMs / 1000)}s`,
-			)
-			err.name = "MediaConversionError"
-			throw err
+			return {
+				ok: exitCode === 0,
+				exitCode,
+				stdout,
+				stderr: stderr.trim(),
+			}
+		} finally {
+			clearTimeout(timer)
 		}
-
-		return {
-			ok: exitCode === 0,
-			exitCode,
-			stdout,
-			stderr: stderr.trim(),
-		}
-	} finally {
-		clearTimeout(timer)
 	}
+
+	return await new Promise((resolve, reject) => {
+		const child = spawn(bin, args, { stdio: ["ignore", "pipe", "pipe"] })
+		const outChunks: Buffer[] = []
+		const errChunks: Buffer[] = []
+		let timedOut = false
+
+		const timer = setTimeout(() => {
+			timedOut = true
+			try {
+				child.kill("SIGKILL")
+			} catch {
+				// Process already exited
+			}
+		}, timeoutMs)
+
+		child.stdout.on("data", (chunk: Buffer) => outChunks.push(chunk))
+		child.stderr.on("data", (chunk: Buffer) => errChunks.push(chunk))
+		child.on("error", (err) => {
+			clearTimeout(timer)
+			reject(err)
+		})
+		child.on("close", (code) => {
+			clearTimeout(timer)
+			if (timedOut) {
+				const err = new Error(
+					`Media subprocess "${cmd[0] || "command"}" timed out after ${Math.round(timeoutMs / 1000)}s`,
+				)
+				err.name = "MediaConversionError"
+				reject(err)
+				return
+			}
+			const exitCode = code ?? 1
+			resolve({
+				ok: exitCode === 0,
+				exitCode,
+				stdout: Buffer.concat(outChunks).toString("utf8"),
+				stderr: Buffer.concat(errChunks).toString("utf8").trim(),
+			})
+		})
+	})
 }

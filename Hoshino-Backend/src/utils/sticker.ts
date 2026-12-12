@@ -3,7 +3,7 @@ import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 import * as webpmux from "node-webpmux"
-import sharp from "sharp"
+import { processImage } from "./imageProcessor"
 import { runCommandWithTimeout } from "./networkGuard"
 
 export interface StickerOptions {
@@ -215,7 +215,7 @@ export async function makeSticker(
 	const packname = opt.packname ?? "Hoshino Bot"
 	const publisher = opt.publisher ?? "XNS-ivy"
 
-	let pipeline = sharp(buffer)
+	let pipeline = processImage(buffer)
 
 	if (opt.crop) {
 		const meta = await pipeline.metadata()
@@ -349,11 +349,7 @@ async function buildAnimatedWebpWithFallback(
 
 	// Tier 6 (Last Resort): Gently trim duration only if lowest compression tier still exceeds maxSizeKb
 	let trimAttempts = 0
-	while (
-		stat.size / 1024 > maxSizeKb &&
-		duration > 2.0 &&
-		trimAttempts < 6
-	) {
+	while (stat.size / 1024 > maxSizeKb && duration > 2.0 && trimAttempts < 6) {
 		trimAttempts++
 		duration = Math.max(2.0, Number((duration * 0.85).toFixed(2)))
 		await runFfmpeg(buildVf(fps, crop, size), quality, duration)

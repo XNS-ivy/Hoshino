@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto"
 import os from "node:os"
 import { agentRepository } from "@repositories/agent.repository"
+import { getRuntimeVersionLabel } from "@utils/androidShim"
 import { sql } from "@utils/db"
 import {
 	cleanLoggerStackFrames,
@@ -171,15 +173,13 @@ class CrashlyticsService {
 			this.extractTopFrame(stack),
 		].join("|")
 
-		const hasher = new Bun.CryptoHasher("sha256")
-		hasher.update(key)
-		return hasher.digest("hex")
+		return createHash("sha256").update(key).digest("hex")
 	}
 
 	private getRuntimeTelemetry(): Record<string, unknown> {
 		const mem = process.memoryUsage()
 		return {
-			runtime: `Bun ${Bun.version}`,
+			runtime: getRuntimeVersionLabel(),
 			os: `${os.platform()} ${os.release()} (${os.arch()})`,
 			memoryRssMB: Number((mem.rss / (1024 * 1024)).toFixed(1)),
 			heapUsedMB: Number((mem.heapUsed / (1024 * 1024)).toFixed(1)),

@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, utils, postgres, database, schema]
 aliases: [db.ts, initAuthDatabase, PostgreSQL Schema]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # 🗄️ PostgreSQL Connection & Schema Initializer (`db.ts`)
@@ -14,15 +14,15 @@ updated: 2026-12-09
 ---
 
 ## 🔗 Dependencies
-- **Internal**: [[Hoshino-Backend/utils/logger|logger]]
-- **External**: `bun` (`SQL`)
+- **Internal**: [[Hoshino-Backend/utils/dbAdapter|dbAdapter]], [[Hoshino-Backend/utils/logger|logger]]
+- **External**: `bun` (`SQL` lazy) / `@electric-sql/pglite` (`NodeFS` WASM)
 
 ---
 
 ## 📦 Exports
 
-### `sql`
-Configured `new SQL({ url: \`postgres://${user}:${password}@${host}:${port}/${db}\` })` client shared across all repositories and services.
+### `sql` & `closeDatabase()`
+Configured via `createConfiguredSqlClient(...)` in [[Hoshino-Backend/utils/dbAdapter|dbAdapter]] (using native `Bun.SQL` on desktop/VPS servers and persistent `@electric-sql/pglite` `NodeFS` when `HOSHINO_CONTAINER=1`, `HOSHINO_DB_MODE=pglite`, or running inside Node.js). `closeDatabase()` flushes WAL state on process shutdown and Android OTA slot switches.
 
 ### `initAuthDatabase(): Promise<void>`
 Executed idempotently by [[Hoshino-Backend/modules/baileys/socket|socketManager.initDatabase()]]. Logs success via `logger.system("/utils/db.ts", ...)`; logs and rethrows on SQL/connectivity error.

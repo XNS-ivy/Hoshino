@@ -1,41 +1,23 @@
 ---
-tags: [android, container, state]
-aliases: [ContainerState, ContainerStatus, ContainerDirectoriesSnapshot]
-updated: 2026-12-02
+tags: [android, container, state, ota, llm]
+aliases: [ContainerState, OtaState, ThemeMode, OtaSlot]
+updated: 2026-12-11
 ---
 
-# 📊 `ContainerState.kt` — State Machine, Logs & Directory Snapshot Models
+# 🧬 `ContainerState.kt` — Unified Runtime, OTA & LLM Snapshot
 
 > **Source**: [ContainerState.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/container/ContainerState.kt)
+> **Directory MOC**: [[android/container/README|Container Runtime MOC]]
 
----
+## Role & Scope
+Defines the immutable state machine models shared across [[android/container/HoshinoContainerManager|HoshinoContainerManager]], [[android/bridge/HoshinoWebBridge|HoshinoWebBridge]], and Jetpack Compose screens under [[android/ui/README|ui/README]].
 
-## 📋 Exports & Data Contracts
-
-### `enum class ContainerStatus`
-- `STOPPED` | `INITIALIZING` | `RUNNING` | `ERROR`
-
-### `enum class ContainerLogLevel`
-- `INFO` | `WARN` | `ERROR` | `STDOUT`
-
-### `data class ContainerLogEntry`
-- `id: Long`, `timestamp: String`, `level: ContainerLogLevel`, `source: String`, `message: String`
-
-### `data class ContainerDirectoriesSnapshot`
-Holds absolute paths for all 8 sandbox paths (`containerRootPath`, `rootfsPath`, `runtimePath`, `backendPath`, `frontendPath`, `pgDataPath`, `tmpPath`, `logsPath`) plus payload inspection flags populated by [[android/container/ContainerFilesystemLayout|ContainerFilesystemLayout]]:
-- `runtimeBinaryDetected: Boolean`
-- `backendEntryDetected: Boolean`
-- `frontendDistDetected: Boolean`
-- `runtimeBinaryName: String?`
-
-### `data class ContainerState`
-Emitted by [[android/container/HoshinoContainerManager|HoshinoContainerManager]] via `StateFlow<ContainerState>`:
-- `status: ContainerStatus = ContainerStatus.STOPPED`
-- `statusMessage: String = "Container stopped"`
-- `activePid: Long? = null`
-- `startedAtEpochMs: Long? = null`
-- `backendReachable: Boolean = false`
-- `attachedToExternalDaemon: Boolean = false`
-- `config: ContainerConfig = ContainerConfig()`
-- `directories: ContainerDirectoriesSnapshot = ContainerDirectoriesSnapshot()`
-- `logs: List<ContainerLogEntry> = emptyList()`
+## Key Models & Enums
+- `enum class ThemeMode` (`DARK`, `LIGHT`): Synchronized Dark/Light palette token mode mirroring WebUI `hoshino.theme`.
+- `enum class OtaSlot` (`SLOT_A`, `SLOT_B`): Dual A/B slot identifier with `other()` and `folderName()` (`"slot_a"` / `"slot_b"`).
+- `enum class OtaPhase`: Lifecycle stages for GitHub Releases Layer-2 OTA check, download, SHA-256 verification, slot swap, and 30s health rollback.
+- `enum class ContainerStatus` & `ContainerLogLevel` / `data class ContainerLogEntry`: Container supervisor phase and structured bounded log model.
+- `data class OtaState`: Live OTA status, release metadata, active/pending slots, SHA-256 verification state, and rollback banner state.
+- `data class LocalLlmUiState`: Loopback `127.0.0.1:8081` local AI status, active GGUF model metadata, idle unload toggle, and prompt triage flags.
+- `data class ContainerDirectoriesSnapshot`: Readiness flags for persistent folders (`pgdata/`, `data/`, `models/`, `logs/`) and slotted Layer-2 payloads.
+- `data class ContainerState`: Unified top-level snapshot emitted via `StateFlow`.

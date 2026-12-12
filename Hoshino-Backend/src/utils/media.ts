@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
-import sharp from "sharp"
+import { processImage } from "./imageProcessor"
 import { logger } from "./logger"
 import { runCommandWithTimeout } from "./networkGuard"
 import { probeMediaStreams } from "./sticker"
@@ -177,7 +177,7 @@ export async function normalizeImageForWhatsapp(
 		throw new Error("Downloaded payload is not a valid image.")
 	}
 
-	const meta = await sharp(inputBuffer)
+	const meta = await processImage(inputBuffer)
 		.metadata()
 		.catch(() => null)
 
@@ -191,7 +191,7 @@ export async function normalizeImageForWhatsapp(
 	}
 
 	try {
-		const jpegBuffer = await sharp(inputBuffer)
+		const jpegBuffer = await processImage(inputBuffer)
 			.jpeg({ quality: 92 })
 			.toBuffer()
 		if (jpegBuffer.length > 0) {
@@ -534,12 +534,12 @@ export async function convertStickerWebpToMp4(
 	webpBuffer: Buffer,
 	audioBuffer?: Buffer | null,
 ): Promise<{ buffer: Buffer; isAnimated: boolean; hasAudio: boolean }> {
-	const meta = await sharp(webpBuffer, { animated: true }).metadata()
+	const meta = await processImage(webpBuffer, { animated: true }).metadata()
 	const isAnimated = (meta.pages ?? 1) > 1
 	const hasAudio = Boolean(audioBuffer && audioBuffer.length > 0)
 
 	if (!isAnimated && !hasAudio) {
-		const pngBuf = await sharp(webpBuffer).png().toBuffer()
+		const pngBuf = await processImage(webpBuffer).png().toBuffer()
 		return { buffer: pngBuf, isAnimated: false, hasAudio: false }
 	}
 
@@ -554,7 +554,7 @@ export async function convertStickerWebpToMp4(
 
 	try {
 		if (!isAnimated && audioBuffer) {
-			const stillPng = await sharp(webpBuffer).png().toBuffer()
+			const stillPng = await processImage(webpBuffer).png().toBuffer()
 			await fs.writeFile(visualPath, stillPng)
 			await fs.writeFile(audioPath, audioBuffer)
 
@@ -594,7 +594,7 @@ export async function convertStickerWebpToMp4(
 			return { buffer: mp4Buf, isAnimated: false, hasAudio: true }
 		}
 
-		const gifBuffer = await sharp(webpBuffer, { animated: true })
+		const gifBuffer = await processImage(webpBuffer, { animated: true })
 			.gif()
 			.toBuffer()
 

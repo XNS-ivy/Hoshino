@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, routes, messaging, websocket, rest]
 aliases: [MessageRoutes, messages.ts, Messaging API]
-updated: 2026-12-02
+updated: 2026-12-11
 ---
 
 # 💬 Messaging & Real-Time Endpoints (`src/routes/messages.ts`)
@@ -35,6 +35,7 @@ Delegates payload construction and quoted context lookup to [[Hoshino-Backend/mo
 - `GET /api/agents/:id/chats`: Returns chat threads sorted with pinned conversations first.
 - `GET /api/agents/:id/chats/:jid/messages`: Returns paginated chat history and marks chat read locally.
 - `POST /api/agents/:id/chats/:jid/read`: Local unread count reset.
+- `POST /api/agents/:id/chats/:jid/summarize`: Generates a privacy-first on-device digest (`summary`, `keyTopics`, `actionItems`) via [[Hoshino-Backend/utils/localLlm|localLlm]] & [[Hoshino-Backend/utils/privacyTriage|privacyTriage]] without marking the chat as read (`503 LOCAL_LLM_UNAVAILABLE` when offline).
 
 ### 5. Decrypted Media & Avatar Streaming
 - `GET /api/agents/:id/messages/:msgId/media?jid=...`: Calls `socketManager.downloadMessageMedia(id, msgId, jid)`.

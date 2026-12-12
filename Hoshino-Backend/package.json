@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "bun run --watch ./src/index.ts",
     "build": "bun build ./src/index.ts --compile --minify --outfile ./dist/hoshino",
+    "build:android": "bun run scripts/build-android-bundle.ts",
     "typecheck": "bun tsc --noEmit",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
@@ -29,8 +30,11 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@elysiajs/cors": "^1.4.2",
+    "@elysiajs/node": "^1.4.5",
     "@hapi/boom": "^10.0.1",
+    "@resvg/resvg-wasm": "^2.6.2",
     "audio-decode": "^3.12.0",
     "baileys": "7.2.0",
     "btch-downloader": "^6.3.6",

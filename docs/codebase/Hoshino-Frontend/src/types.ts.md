@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, frontend-source]
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # `Hoshino-Frontend/src/types.ts`
@@ -8,8 +8,8 @@ updated: 2026-12-11
 **Source**: [types.ts](../../../../Hoshino-Frontend/src/types.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 742
-- **Symbols**: 59
+- **Lines**: 799
+- **Symbols**: 64
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
@@ -72,3 +72,8 @@ updated: 2026-12-11
 | `AnalyticsAppRecord` | `interface` | [L715-L725](../../../../Hoshino-Frontend/src/types.ts#L715-L725) | `export interface AnalyticsAppRecord {` |
 | `CookieSummary` | `interface` | [L727-L734](../../../../Hoshino-Frontend/src/types.ts#L727-L734) | `export interface CookieSummary {` |
 | `CookieDetail` | `interface` | [L736-L738](../../../../Hoshino-Frontend/src/types.ts#L736-L738) | `export interface CookieDetail extends CookieSummary {` |
+| `LocalLlmHealth` | `interface` | [L740-L746](../../../../Hoshino-Frontend/src/types.ts#L740-L746) | `export interface LocalLlmHealth {` |
+| `SystemVersionSnapshot` | `interface` | [L748-L759](../../../../Hoshino-Frontend/src/types.ts#L748-L759) | `export interface SystemVersionSnapshot {` |
+| `ChatUnreadSummaryResult` | `interface` | [L761-L770](../../../../Hoshino-Frontend/src/types.ts#L761-L770) | `export interface ChatUnreadSummaryResult {` |
+| `CrashTriageResult` | `interface` | [L772-L781](../../../../Hoshino-Frontend/src/types.ts#L772-L781) | `export interface CrashTriageResult {` |
+| `HoshinoAndroidBridge` | `interface` | [L783-L789](../../../../Hoshino-Frontend/src/types.ts#L783-L789) | `export interface HoshinoAndroidBridge {` |

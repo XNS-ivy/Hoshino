@@ -31,7 +31,8 @@
         <service
             android:name=".container.HoshinoContainerService"
             android:exported="false"
-            android:foregroundServiceType="dataSync" />
+            android:foregroundServiceType="dataSync"
+            android:process=":container" />
 
     </application>
 

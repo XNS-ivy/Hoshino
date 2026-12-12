@@ -1,7 +1,16 @@
 package com.xnsivy.hoshino.container
 
+import android.content.ComponentName
 import android.content.Context
-import android.os.Build
+import android.content.Intent
+import android.content.ServiceConnection
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.Message
+import android.os.Messenger
+import com.xnsivy.hoshino.llm.LlamaJniBridge
+import com.xnsivy.hoshino.llm.LocalLlmHttpServer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -15,25 +24,18 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import java.io.BufferedReader
-import java.io.File
-import java.io.InputStreamReader
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Central lifecycle supervisor for the self-hosted Hoshino Android container.
- *
- * Responsibilities:
- * 1. Provision isolated sandbox directories via [ContainerFilesystemLayout].
- * 2. Launch bundled ARM64 runtime binaries + backend entrypoint inside [ProcessBuilder] when staged.
- * 3. Detect already-running companion local daemons or configured remote endpoints via HTTP health probes.
- * 4. Stream stdout/stderr and lifecycle diagnostics into a bounded [StateFlow] ring buffer.
+ * UI-process supervisor binding cleanly to the isolated `:container` service via `Messenger` IPC,
+ * tracking live `/api/system/version` health telemetry, OTA state, and bounded runtime logs.
  */
 object HoshinoContainerManager {
     private const val MAX_LOG_ENTRIES = 250
@@ -41,188 +43,307 @@ object HoshinoContainerManager {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lifecycleMutex = Mutex()
-    private val logSequence = AtomicLong(0L)
-    private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
+    private val logIdSeq = AtomicLong(0L)
+    private val timeFormatter = SimpleDateFormat("HH:mm:ss", Locale.US)
 
     private val _state = MutableStateFlow(ContainerState())
     val state: StateFlow<ContainerState> = _state.asStateFlow()
 
-    @Volatile
-    private var managedProcess: Process? = null
-
     private var healthMonitorJob: Job? = null
-    private var outputReaderJob: Job? = null
-    private var errorReaderJob: Job? = null
+
+    @Volatile
+    private var serviceMessenger: Messenger? = null
+
+    @Volatile
+    private var serviceBound = false
+
+    @Volatile
+    private var activeControlToken: String = UUID.randomUUID().toString()
+
+    private val uiIncomingHandler = object : Handler(Looper.getMainLooper()) {
+        override fun handleMessage(msg: Message) {
+            val data = msg.data
+            when (msg.what) {
+                ContainerIpcContract.MSG_CONTAINER_STATUS -> {
+                    val parsedStatus = runCatching {
+                        ContainerStatus.valueOf(
+                            data.getString(ContainerIpcContract.KEY_STATUS, ContainerStatus.STOPPED.name),
+                        )
+                    }.getOrDefault(ContainerStatus.STOPPED)
+                    val message = data.getString(ContainerIpcContract.KEY_MESSAGE).orEmpty()
+                    val pid = data.getLong(ContainerIpcContract.KEY_PID, -1L).takeIf { it > 0 }
+                    val nodeActive = data.getBoolean(ContainerIpcContract.KEY_NODE_ACTIVE, false)
+
+                    _state.update { current ->
+                        current.copy(
+                            status = if (parsedStatus == ContainerStatus.INITIALIZING && current.backendReachable) {
+                                ContainerStatus.RUNNING
+                            } else {
+                                parsedStatus
+                            },
+                            statusMessage = if (message.isNotBlank()) message else current.statusMessage,
+                            activePid = pid ?: current.activePid,
+                            isolatedProcessActive = nodeActive,
+                            startedAtEpochMs = if (parsedStatus == ContainerStatus.RUNNING && current.startedAtEpochMs == null) {
+                                System.currentTimeMillis()
+                            } else if (parsedStatus == ContainerStatus.STOPPED) {
+                                null
+                            } else {
+                                current.startedAtEpochMs
+                            },
+                        )
+                    }
+                }
+
+                ContainerIpcContract.MSG_CONTAINER_LOG -> {
+                    val level = runCatching {
+                        ContainerLogLevel.valueOf(
+                            data.getString(ContainerIpcContract.KEY_LOG_LEVEL, ContainerLogLevel.INFO.name),
+                        )
+                    }.getOrDefault(ContainerLogLevel.INFO)
+                    val source = data.getString(ContainerIpcContract.KEY_LOG_SOURCE, "Container")
+                    val logMessage = data.getString(ContainerIpcContract.KEY_LOG_MESSAGE).orEmpty()
+                    if (logMessage.isNotBlank()) {
+                        appendLog(level, source, logMessage)
+                    }
+                }
+
+                else -> super.handleMessage(msg)
+            }
+        }
+    }
+
+    private val uiMessenger = Messenger(uiIncomingHandler)
+
+    private val serviceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            val remote = Messenger(service)
+            serviceMessenger = remote
+            runCatching {
+                val registerMsg = Message.obtain(null, ContainerIpcContract.MSG_REGISTER_CLIENT).apply {
+                    replyTo = uiMessenger
+                }
+                remote.send(registerMsg)
+            }
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            serviceMessenger = null
+            _state.update {
+                it.copy(
+                    isolatedProcessActive = false,
+                )
+            }
+        }
+    }
 
     /**
-     * Initializes the container sandbox directories without starting any runtime process.
+     * Initializes sandbox folders, persisted OTA slot pointer, and model discovery without booting Node.
      */
     fun initializeLayout(context: Context) {
-        val snapshot = ContainerFilesystemLayout.ensureInitialized(context.applicationContext)
+        val appContext = context.applicationContext
+        val snapshot = ContainerFilesystemLayout.ensureInitialized(appContext)
+        val otaPersisted = ContainerFilesystemLayout.loadOtaPersistedState(appContext)
+        val effectiveSlot = otaPersisted.pendingSlot ?: otaPersisted.activeSlot
+        val ggufModels = ContainerFilesystemLayout.listGgufModels(
+            ContainerFilesystemLayout.modelsDir(appContext),
+        )
+
         _state.update { current ->
-            current.copy(directories = snapshot)
+            current.copy(
+                directories = snapshot,
+                ota = current.ota.copy(
+                    activeSlot = otaPersisted.activeSlot,
+                    pendingSlot = otaPersisted.pendingSlot,
+                    previousSlot = otaPersisted.previousSlot,
+                    installedVersion = otaPersisted.installedVersion,
+                    installedSha256 = otaPersisted.installedSha256,
+                ),
+                localLlm = current.localLlm.copy(
+                    available = LocalLlmHttpServer.isRunning(),
+                    endpoint = current.config.resolveLocalLlmBaseUrl(),
+                    detectedModels = ggufModels,
+                    activeModelName = ggufModels.firstOrNull() ?: current.localLlm.activeModelName,
+                    ramUsageMb = LlamaJniBridge.getEstimatedRamMb(),
+                ),
+            )
+        }
+        if (ggufModels.isNotEmpty() && !LocalLlmHttpServer.isRunning()) {
+            LocalLlmHttpServer.start(appContext, _state.value.config.localLlmPort)
         }
         appendLog(
             ContainerLogLevel.INFO,
-            "ContainerLayout",
-            "Sandbox verified at ${snapshot.containerRootPath}"
+            "Sandbox",
+            "Initialized container root=${snapshot.containerRootPath} slot=${effectiveSlot.folderName()} v${otaPersisted.installedVersion}",
         )
     }
 
-    /**
-     * Updates runtime configuration (mode, ports, remote host URL, or wake-lock setting).
-     */
     fun updateConfig(transform: (ContainerConfig) -> ContainerConfig) {
         _state.update { current ->
             val updated = transform(current.config)
-            current.copy(config = updated)
+            current.copy(
+                config = updated,
+                localLlm = current.localLlm.copy(endpoint = updated.resolveLocalLlmBaseUrl()),
+            )
+        }
+    }
+
+    fun toggleThemeMode() {
+        updateConfig { cfg ->
+            cfg.copy(
+                themeMode = if (cfg.themeMode == ThemeMode.DARK) ThemeMode.LIGHT else ThemeMode.DARK,
+            )
+        }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        updateConfig { it.copy(themeMode = mode) }
+    }
+
+    fun updateOtaState(transform: (OtaState) -> OtaState) {
+        _state.update { current ->
+            current.copy(ota = transform(current.ota))
+        }
+    }
+
+    fun updateLocalLlmPrefs(transform: (LocalLlmUiState) -> LocalLlmUiState) {
+        _state.update { current ->
+            current.copy(localLlm = transform(current.localLlm))
         }
     }
 
     /**
-     * Starts the container runtime or verifies connectivity to an existing local/remote endpoint.
+     * Launches the isolated `:container` service and starts HTTP health monitoring.
      */
-    fun startContainer(context: Context) {
+    fun startContainer(
+        context: Context,
+        slotOverride: OtaSlot? = null,
+        versionOverride: String? = null,
+    ) {
         val appContext = context.applicationContext
         scope.launch {
             lifecycleMutex.withLock {
-                val currentStatus = _state.value.status
-                if (currentStatus == ContainerStatus.INITIALIZING) {
+                if (_state.value.status == ContainerStatus.INITIALIZING && slotOverride == null) {
                     return@withLock
                 }
 
-                val config = _state.value.config
                 val snapshot = ContainerFilesystemLayout.ensureInitialized(appContext)
+                val persisted = ContainerFilesystemLayout.loadOtaPersistedState(appContext)
+                val targetSlot = slotOverride ?: persisted.pendingSlot ?: persisted.activeSlot
+                val targetVersion = versionOverride ?: persisted.pendingVersion ?: persisted.installedVersion
+                val config = _state.value.config
+                activeControlToken = UUID.randomUUID().toString()
+
                 _state.update {
                     it.copy(
                         status = ContainerStatus.INITIALIZING,
-                        statusMessage = "Initializing sandbox environment...",
-                        directories = snapshot
+                        statusMessage = "Booting ${config.runtimeMode.name} (${targetSlot.folderName()})...",
+                        directories = snapshot,
                     )
                 }
 
-                appendLog(
-                    ContainerLogLevel.INFO,
-                    "Supervisor",
-                    "Booting Hoshino Container (${config.runtimeMode.name})..."
+                bindServiceIfNeeded(appContext)
+                HoshinoContainerService.start(
+                    context = appContext,
+                    config = config,
+                    activeSlot = targetSlot,
+                    bundleVersion = targetVersion,
+                    controlToken = activeControlToken,
                 )
 
-                if (config.runtimeMode == ContainerRuntimeMode.REMOTE_HOST) {
-                    val baseUrl = config.resolveBackendBaseUrl()
-                    val healthy = probeHttpHealth(baseUrl)
-                    _state.update {
-                        it.copy(
-                            status = if (healthy) ContainerStatus.RUNNING else ContainerStatus.ERROR,
-                            statusMessage = if (healthy) {
-                                "Connected to remote Hoshino host ($baseUrl)"
-                            } else {
-                                "Remote host unreachable at $baseUrl"
-                            },
-                            startedAtEpochMs = if (healthy) System.currentTimeMillis() else null,
-                            backendReachable = healthy,
-                            attachedToExternalDaemon = healthy
-                        )
+                val probeUrl = config.resolveBackendBaseUrl()
+                // Brief warmup window waiting for loopback/isolated server bind
+                var healthy = false
+                for (attempt in 1..10) {
+                    delay(if (attempt == 1) 450L else 600L)
+                    if (pollAndApplySystemVersion(appContext, probeUrl)) {
+                        healthy = true
+                        break
                     }
-                    appendLog(
-                        if (healthy) ContainerLogLevel.INFO else ContainerLogLevel.WARN,
-                        "HealthProbe",
-                        _state.value.statusMessage
-                    )
-                    if (healthy) startHealthMonitorLoop(appContext)
-                    return@withLock
                 }
 
-                // Local Container Mode: check for staged ARM64 runtime + backend bundle first.
-                val runtimeFile = ContainerFilesystemLayout.resolveRuntimeExecutable(
-                    File(snapshot.runtimePath)
-                )
-                val backendFile = ContainerFilesystemLayout.resolveBackendEntrypoint(
-                    File(snapshot.backendPath)
-                )
-
-                if (runtimeFile != null && backendFile != null) {
-                    launchBundledProcess(appContext, runtimeFile, backendFile, config)
-                    startHealthMonitorLoop(appContext)
-                    return@withLock
-                }
-
-                // Companion fallback: detect whether a local daemon (e.g., local Termux/dev forward) is already active.
-                val localUrl = "http://127.0.0.1:${config.backendPort}"
-                val companionAlive = probeHttpHealth(localUrl)
-                if (companionAlive) {
-                    _state.update {
-                        it.copy(
+                if (healthy) {
+                    _state.update { current ->
+                        current.copy(
                             status = ContainerStatus.RUNNING,
-                            statusMessage = "Attached to local backend on 127.0.0.1:${config.backendPort}",
-                            startedAtEpochMs = System.currentTimeMillis(),
+                            statusMessage = if (config.runtimeMode == ContainerRuntimeMode.REMOTE_HOST) {
+                                "Connected to remote Hoshino host ($probeUrl)"
+                            } else {
+                                "Running (${targetSlot.folderName()} v$targetVersion on :${config.backendPort})"
+                            },
+                            startedAtEpochMs = current.startedAtEpochMs ?: System.currentTimeMillis(),
                             backendReachable = true,
-                            attachedToExternalDaemon = true
                         )
                     }
-                    appendLog(
-                        ContainerLogLevel.INFO,
-                        "HealthProbe",
-                        "Local Hoshino daemon detected on port ${config.backendPort}."
-                    )
-                    startHealthMonitorLoop(appContext)
                 } else {
-                    val missingSummary = buildString {
-                        append("Sandbox ready, runtime payload not bundled yet. ")
-                        if (runtimeFile == null) append("Missing binary in runtime/ (bun or node). ")
-                        if (backendFile == null) append("Missing entrypoint in backend/ (dist/index.js).")
+                    val missingDetail = buildString {
+                        append("Waiting for backend on $probeUrl. ")
+                        if (config.runtimeMode == ContainerRuntimeMode.LOCAL_CONTAINER) {
+                            if (!snapshot.runtimeBinaryDetected) append("Missing libnode.so in APK jniLibs. ")
+                            if (!snapshot.backendEntryDetected) append("Missing ${targetSlot.folderName()}/backend/backend.mjs.")
+                        }
                     }.trim()
-
                     _state.update {
                         it.copy(
-                            status = ContainerStatus.ERROR,
-                            statusMessage = missingSummary,
-                            activePid = null,
-                            startedAtEpochMs = null,
+                            status = if (snapshot.runtimeBinaryDetected && snapshot.backendEntryDetected) {
+                                ContainerStatus.INITIALIZING
+                            } else {
+                                ContainerStatus.ERROR
+                            },
+                            statusMessage = missingDetail,
                             backendReachable = false,
-                            attachedToExternalDaemon = false
                         )
                     }
-                    appendLog(ContainerLogLevel.WARN, "Supervisor", missingSummary)
                 }
+
+                startHealthMonitorLoop(appContext)
             }
         }
     }
 
     /**
-     * Stops the managed child process, health monitor, and updates state to [ContainerStatus.STOPPED].
+     * Stops the `:container` service gracefully (flushing PGlite WAL) and tears down health probes.
      */
-    fun stopContainer() {
+    fun stopContainer(context: Context? = null) {
         scope.launch {
             lifecycleMutex.withLock {
-                stopInternal()
+                stopInternal(context?.applicationContext)
             }
         }
     }
 
     /**
-     * Restarts the container cleanly by stopping active processes before re-initializing.
+     * Cleanly terminates the isolated `:container` OS process before starting a fresh V8 isolate.
      */
-    fun restartContainer(context: Context) {
+    fun restartContainer(
+        context: Context,
+        slotOverride: OtaSlot? = null,
+        versionOverride: String? = null,
+    ) {
         val appContext = context.applicationContext
         scope.launch {
             lifecycleMutex.withLock {
-                stopInternal()
+                stopInternal(appContext)
+                delay(450L)
             }
-            startContainer(appContext)
+            startContainer(appContext, slotOverride, versionOverride)
         }
     }
 
     fun appendLog(level: ContainerLogLevel, source: String, message: String) {
+        val stamp = synchronized(timeFormatter) {
+            timeFormatter.format(Date())
+        }
         val entry = ContainerLogEntry(
-            id = logSequence.incrementAndGet(),
-            timestamp = timeFormat.format(Date()),
+            id = logIdSeq.incrementAndGet(),
+            timestamp = stamp,
             level = level,
             source = source,
-            message = message
+            message = message.trimEnd(),
         )
         _state.update { current ->
-            val updated = (current.logs + entry).takeLast(MAX_LOG_ENTRIES)
-            current.copy(logs = updated)
+            val next = (current.logs + entry).takeLast(MAX_LOG_ENTRIES)
+            current.copy(logs = next)
         }
     }
 
@@ -230,122 +351,116 @@ object HoshinoContainerManager {
         _state.update { it.copy(logs = emptyList()) }
     }
 
-    private fun launchBundledProcess(
-        context: Context,
-        runtimeFile: File,
-        backendFile: File,
-        config: ContainerConfig
-    ) {
-        try {
-            stopChildProcessLocked()
-
-            if (!runtimeFile.canExecute()) {
-                runtimeFile.setExecutable(true, true)
+    /**
+     * Probes `GET <baseUrl>/api/system/version` for live bundle metadata, DB readiness, and local LLM status.
+     */
+    fun probeSystemVersionSync(baseUrl: String): SystemProbeResult? {
+        return runCatching {
+            val url = URL("${baseUrl.trimEnd('/')}/api/system/version")
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 1500
+                readTimeout = 1500
             }
-
-            val envMap = ContainerFilesystemLayout.buildContainerEnv(context, config)
-            val pb = ProcessBuilder(
-                runtimeFile.absolutePath,
-                backendFile.absolutePath
-            ).apply {
-                directory(ContainerFilesystemLayout.backendDir(context))
-                environment().putAll(envMap)
+            try {
+                val code = conn.responseCode
+                if (code !in 200..299) {
+                    return@runCatching null
+                }
+                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                val root = JSONObject(body)
+                if (!root.optBoolean("success", false)) return@runCatching null
+                val data = root.optJSONObject("data") ?: return@runCatching null
+                val llm = data.optJSONObject("localLlm")
+                SystemProbeResult(
+                    bundleVersion = data.optString("bundleVersion", "0.2.0"),
+                    activeSlot = data.optString("activeSlot", "slot_a"),
+                    dbConnected = data.optBoolean("dbConnected", false),
+                    frontendBundled = data.optBoolean("frontendBundled", false),
+                    localLlmAvailable = llm?.optBoolean("available", false) ?: false,
+                    localLlmModel = llm?.optString("model", "").orEmpty(),
+                )
+            } finally {
+                conn.disconnect()
             }
+        }.getOrNull()
+    }
 
-            appendLog(
-                ContainerLogLevel.INFO,
-                "ProcessRunner",
-                "Spawning ${runtimeFile.name} ${backendFile.name} on PORT=${config.backendPort}"
-            )
+    data class SystemProbeResult(
+        val bundleVersion: String,
+        val activeSlot: String,
+        val dbConnected: Boolean,
+        val frontendBundled: Boolean,
+        val localLlmAvailable: Boolean,
+        val localLlmModel: String,
+    )
 
-            val process = pb.start()
-            managedProcess = process
-
-            val pid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                runCatching { process.pid() }.getOrNull()
-            } else {
-                null
-            }
-
-            _state.update {
-                it.copy(
-                    status = ContainerStatus.RUNNING,
-                    statusMessage = "Container runtime running (${runtimeFile.name})",
-                    activePid = pid,
-                    startedAtEpochMs = System.currentTimeMillis(),
-                    attachedToExternalDaemon = false
+    private fun pollAndApplySystemVersion(context: Context, baseUrl: String): Boolean {
+        val sys = probeSystemVersionSync(baseUrl)
+        if (sys != null) {
+            val snapshot = ContainerFilesystemLayout.ensureInitialized(context)
+            _state.update { current ->
+                current.copy(
+                    backendReachable = true,
+                    dbConnected = sys.dbConnected,
+                    attachedToExternalDaemon = !current.isolatedProcessActive,
+                    directories = snapshot,
+                    localLlm = current.localLlm.copy(
+                        available = LocalLlmHttpServer.isRunning() || sys.localLlmAvailable,
+                        activeModelName = if (sys.localLlmModel.isNotBlank()) {
+                            sys.localLlmModel
+                        } else {
+                            current.localLlm.activeModelName
+                        },
+                        ramUsageMb = LlamaJniBridge.getEstimatedRamMb(),
+                    ),
                 )
             }
+            return true
+        }
 
-            outputReaderJob = scope.launch {
-                streamProcessOutput(process.inputStream, ContainerLogLevel.STDOUT, runtimeFile.name)
-            }
-            errorReaderJob = scope.launch {
-                streamProcessOutput(process.errorStream, ContainerLogLevel.ERROR, "${runtimeFile.name}:err")
-            }
-
-            scope.launch {
-                val exitCode = process.waitFor()
-                if (managedProcess === process) {
-                    appendLog(
-                        if (exitCode == 0) ContainerLogLevel.INFO else ContainerLogLevel.ERROR,
-                        "ProcessRunner",
-                        "Container process exited with code $exitCode"
-                    )
-                    managedProcess = null
-                    _state.update {
-                        it.copy(
-                            status = if (exitCode == 0) ContainerStatus.STOPPED else ContainerStatus.ERROR,
-                            statusMessage = "Container exited with code $exitCode",
-                            activePid = null,
-                            backendReachable = false
-                        )
-                    }
-                }
-            }
-        } catch (t: Throwable) {
-            appendLog(
-                ContainerLogLevel.ERROR,
-                "ProcessRunner",
-                "Failed to spawn runtime binary: ${t.message ?: t::class.java.simpleName}"
-            )
-            _state.update {
-                it.copy(
-                    status = ContainerStatus.ERROR,
-                    statusMessage = "Failed to start runtime: ${t.message ?: "Unknown error"}",
-                    activePid = null,
-                    backendReachable = false
+        val fallbackOk = probeHttpHealth(baseUrl)
+        if (fallbackOk) {
+            _state.update { current ->
+                current.copy(
+                    backendReachable = true,
+                    attachedToExternalDaemon = !current.isolatedProcessActive,
                 )
             }
         }
+        return fallbackOk
     }
 
-    private fun startHealthMonitorLoop(context: Context) {
-        healthMonitorJob?.cancel()
-        healthMonitorJob = scope.launch {
-            while (isActive && _state.value.status == ContainerStatus.RUNNING) {
-                val config = _state.value.config
-                val probeUrl = when (config.runtimeMode) {
-                    ContainerRuntimeMode.LOCAL_CONTAINER -> "http://127.0.0.1:${config.backendPort}/"
-                    ContainerRuntimeMode.REMOTE_HOST -> config.resolveBackendBaseUrl()
-                }
-                val ok = probeHttpHealth(probeUrl)
-                val snapshot = ContainerFilesystemLayout.ensureInitialized(context)
-                _state.update { current ->
-                    current.copy(
-                        backendReachable = ok,
-                        directories = snapshot
-                    )
-                }
-                delay(HEALTH_POLL_INTERVAL_MS)
-            }
+    private fun bindServiceIfNeeded(context: Context) {
+        if (serviceBound) return
+        runCatching {
+            val intent = Intent(context, HoshinoContainerService::class.java)
+            serviceBound = context.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
         }
     }
 
-    private fun stopInternal() {
+    private fun unbindServiceSafely(context: Context?) {
+        if (!serviceBound || context == null) return
+        runCatching {
+            serviceMessenger?.let { remote ->
+                val msg = Message.obtain(null, ContainerIpcContract.MSG_UNREGISTER_CLIENT).apply {
+                    replyTo = uiMessenger
+                }
+                remote.send(msg)
+            }
+            context.unbindService(serviceConnection)
+        }
+        serviceBound = false
+        serviceMessenger = null
+    }
+
+    private fun stopInternal(context: Context?) {
         healthMonitorJob?.cancel()
         healthMonitorJob = null
-        stopChildProcessLocked()
+        if (context != null) {
+            HoshinoContainerService.stop(context)
+            unbindServiceSafely(context)
+        }
         _state.update {
             it.copy(
                 status = ContainerStatus.STOPPED,
@@ -353,60 +468,54 @@ object HoshinoContainerManager {
                 activePid = null,
                 startedAtEpochMs = null,
                 backendReachable = false,
-                attachedToExternalDaemon = false
+                dbConnected = false,
+                attachedToExternalDaemon = false,
+                isolatedProcessActive = false,
             )
         }
-        appendLog(ContainerLogLevel.INFO, "Supervisor", "Container stopped.")
+        appendLog(ContainerLogLevel.INFO, "Supervisor", "Stopped isolated Hoshino container.")
     }
 
-    private fun stopChildProcessLocked() {
-        outputReaderJob?.cancel()
-        errorReaderJob?.cancel()
-        outputReaderJob = null
-        errorReaderJob = null
+    private fun startHealthMonitorLoop(context: Context) {
+        healthMonitorJob?.cancel()
+        healthMonitorJob = scope.launch {
+            while (isActive) {
+                delay(HEALTH_POLL_INTERVAL_MS)
+                val current = _state.value
+                if (current.status == ContainerStatus.STOPPED) break
 
-        val proc = managedProcess ?: return
-        managedProcess = null
-        runCatching {
-            proc.destroy()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && proc.isAlive) {
-                proc.destroyForcibly()
-            }
-        }
-    }
-
-    private suspend fun streamProcessOutput(
-        stream: java.io.InputStream,
-        level: ContainerLogLevel,
-        source: String
-    ) {
-        withContext(Dispatchers.IO) {
-            runCatching {
-                BufferedReader(InputStreamReader(stream)).use { reader ->
-                    var line = reader.readLine()
-                    while (line != null) {
-                        appendLog(level, source, line)
-                        line = reader.readLine()
-                    }
+                val baseUrl = current.config.resolveBackendBaseUrl()
+                val reachable = pollAndApplySystemVersion(context, baseUrl)
+                _state.update { stateNow ->
+                    stateNow.copy(
+                        status = if (reachable) ContainerStatus.RUNNING else stateNow.status,
+                        backendReachable = reachable,
+                        startedAtEpochMs = if (reachable) {
+                            stateNow.startedAtEpochMs ?: System.currentTimeMillis()
+                        } else {
+                            stateNow.startedAtEpochMs
+                        },
+                    )
                 }
             }
         }
     }
 
-    private suspend fun probeHttpHealth(rawUrl: String): Boolean {
-        return withContext(Dispatchers.IO) {
-            runCatching {
-                val url = URL(rawUrl)
-                val conn = (url.openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 1500
-                    readTimeout = 1500
-                    instanceFollowRedirects = true
-                }
-                val code = conn.responseCode
-                conn.disconnect()
+    private fun probeHttpHealth(rawUrl: String): Boolean {
+        return runCatching {
+            val url = URL(rawUrl)
+            val connection = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 1200
+                readTimeout = 1200
+                instanceFollowRedirects = true
+            }
+            try {
+                val code = connection.responseCode
                 code in 200..499
-            }.getOrDefault(false)
-        }
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrDefault(false)
     }
 }

@@ -1,0 +1,142 @@
+name: Android CI — Native JNI, Unit Tests & Debug APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "android/**"
+      - "Hoshino-Backend/src/**"
+      - "Hoshino-Backend/scripts/build-android-bundle.ts"
+      - "Hoshino-Backend/package.json"
+      - "Hoshino-Frontend/src/**"
+      - "Hoshino-Frontend/package.json"
+      - ".github/workflows/android-ci.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "android/**"
+      - "Hoshino-Backend/src/**"
+      - "Hoshino-Backend/scripts/build-android-bundle.ts"
+      - "Hoshino-Frontend/src/**"
+      - ".github/workflows/android-ci.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-build-and-test:
+    name: Build Layer-2 Bundle, NDK JNI & Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Build Frontend SPA & Layer-2 Android OTA Bundle Dry-Run
+        env:
+          YOUTUBE_DL_SKIP_DOWNLOAD: "true"
+        run: |
+          set -euo pipefail
+          cd Hoshino-Frontend
+          bun install
+          bun run build
+
+          cd ../Hoshino-Backend
+          bun install
+          bun run build:android -- --version "dev-${{ github.run_number }}" --min-native 1
+
+      - name: Cache & Fetch Prebuilt nodejs-mobile (libnode.so)
+        id: cache-libnode
+        uses: actions/cache@v4
+        with:
+          path: android/app/src/main/jniLibs
+          key: nodejs-mobile-v18.20.4-android-v1
+
+      - name: Download nodejs-mobile v18.20.4 if Cache Miss
+        if: steps.cache-libnode.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          TMP_DIR="$(mktemp -d)"
+          curl -fsSL -o "${TMP_DIR}/nodejs-mobile.zip" \
+            "https://github.com/nodejs-mobile/nodejs-mobile/releases/download/v18.20.4/nodejs-mobile-v18.20.4-android.zip"
+          unzip -q "${TMP_DIR}/nodejs-mobile.zip" -d "${TMP_DIR}/unzipped"
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a android/app/src/main/jniLibs/x86_64
+          ARM64_SO="$(find "${TMP_DIR}/unzipped" -path '*/arm64-v8a/libnode.so' | head -n1 || true)"
+          X64_SO="$(find "${TMP_DIR}/unzipped" -path '*/x86_64/libnode.so' | head -n1 || true)"
+          if [ -n "${ARM64_SO}" ]; then cp "${ARM64_SO}" android/app/src/main/jniLibs/arm64-v8a/libnode.so; fi
+          if [ -n "${X64_SO}" ]; then cp "${X64_SO}" android/app/src/main/jniLibs/x86_64/libnode.so; fi
+          rm -rf "${TMP_DIR}"
+
+      - name: Cache & Fetch llama.cpp Source Tree
+        id: cache-llama
+        uses: actions/cache@v4
+        with:
+          path: android/app/src/main/cpp/third_party/llama.cpp
+          key: llama-cpp-android-${{ github.event.repository.updated_at || 'v1' }}
+          restore-keys: |
+            llama-cpp-android-
+
+      - name: Clone llama.cpp if Cache Miss
+        if: steps.cache-llama.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rm -rf android/app/src/main/cpp/third_party/llama.cpp
+          mkdir -p android/app/src/main/cpp/third_party
+          LATEST_TAG="$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" https://api.github.com/repos/ggml-org/llama.cpp/releases/latest | grep -oE '"tag_name":[[:space:]]*"[^"]+"' | head -n1 | cut -d'"' -f4 || true)"
+          echo "Cloning ggml-org/llama.cpp (${LATEST_TAG:-master})"
+          if [ -n "${LATEST_TAG}" ]; then
+            git clone --depth 1 --branch "${LATEST_TAG}" https://github.com/ggml-org/llama.cpp.git android/app/src/main/cpp/third_party/llama.cpp
+          else
+            git clone --depth 1 https://github.com/ggml-org/llama.cpp.git android/app/src/main/cpp/third_party/llama.cpp
+          fi
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 35 Platform, Build-Tools & NDK 27
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Run JUnit Unit Tests & Assemble Debug APK
+        run: |
+          set -euo pipefail
+          gradle -p android testDebugUnitTest assembleDebug --no-daemon --stacktrace
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoshino-android-debug-apk
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            Hoshino-Backend/dist/android/manifest.json
+
+      - name: Upload Unit Test Report on Completion
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoshino-android-unit-test-reports
+          path: android/app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore

@@ -14,6 +14,7 @@ import type {
 	ChatMessage,
 	ChatModifyPayload,
 	ChatSummary,
+	ChatUnreadSummaryResult,
 	CookieDetail,
 	CookieSummary,
 	CrashIssue,
@@ -21,6 +22,7 @@ import type {
 	CrashPlatform,
 	CrashSeverity,
 	CrashStatus,
+	CrashTriageResult,
 	CrashlyticsSummary,
 	DatabaseCleanResult,
 	DatabaseSettings,
@@ -33,12 +35,42 @@ import type {
 	MigrateAgentResult,
 	MigrationPreview,
 	SendMessagePayload,
+	SystemVersionSnapshot,
 } from "../types"
 
-export const API_BASE_URL =
-	typeof window !== "undefined"
-		? `${window.location.protocol}//${window.location.hostname}:3040`
-		: "http://localhost:3040"
+function resolveBackendHttpOrigin(): string {
+	if (typeof window === "undefined") {
+		return "http://localhost:3040"
+	}
+
+	const { protocol, hostname, port, origin } = window.location
+	if (port === "3041") {
+		return `${protocol}//${hostname}:3040`
+	}
+
+	if ((protocol === "http:" || protocol === "https:") && port !== "") {
+		return origin
+	}
+
+	const bridgeUrl = window.HoshinoAndroid?.getBackendBaseUrl?.()?.trim()
+	if (
+		bridgeUrl &&
+		(bridgeUrl.startsWith("http://") || bridgeUrl.startsWith("https://"))
+	) {
+		return bridgeUrl.replace(/\/+$/, "")
+	}
+
+	return `${protocol === "https:" ? "https:" : "http:"}//${hostname || "localhost"}:3040`
+}
+
+export const API_BASE_URL = resolveBackendHttpOrigin()
+
+export function resolveBackendWsUrl(path: string): string {
+	const normalizedPath = path.startsWith("/") ? path : `/${path}`
+	const base = resolveBackendHttpOrigin()
+	const wsBase = base.replace(/^https:/i, "wss:").replace(/^http:/i, "ws:")
+	return `${wsBase}${normalizedPath}`
+}
 
 export async function fetchAgents(): Promise<Agent[]> {
 	const res = await fetch(`${API_BASE_URL}/api/agents`)
@@ -667,6 +699,57 @@ export async function deleteCookieFile(
 		await res.json()
 	if (!res.ok || !json.success || !json.data) {
 		throw new Error(json.message || "Failed to delete cookie file")
+	}
+	return json.data
+}
+
+// ── On-Device Local AI & Android Container System APIs ──
+
+export async function fetchSystemVersion(): Promise<SystemVersionSnapshot> {
+	const res = await fetch(`${API_BASE_URL}/api/system/version`)
+	const json: ApiResponse<SystemVersionSnapshot> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to fetch system version")
+	}
+	return json.data
+}
+
+export async function summarizeAgentChat(
+	agentId: string,
+	jid: string,
+	limit?: number,
+): Promise<ChatUnreadSummaryResult> {
+	const res = await fetch(
+		`${API_BASE_URL}/api/agents/${agentId}/chats/${encodeURIComponent(jid)}/summarize`,
+		{
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(limit ? { limit } : {}),
+		},
+	)
+	const json: ApiResponse<ChatUnreadSummaryResult> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(
+			json.message || "Failed to summarize chat with local AI engine",
+		)
+	}
+	return json.data
+}
+
+export async function triageCrashIssue(
+	issueId: number,
+): Promise<CrashTriageResult> {
+	const res = await fetch(
+		`${API_BASE_URL}/api/crashlytics/issues/${issueId}/triage`,
+		{
+			method: "POST",
+		},
+	)
+	const json: ApiResponse<CrashTriageResult> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(
+			json.message || "Failed to analyze crash issue with local AI engine",
+		)
 	}
 	return json.data
 }

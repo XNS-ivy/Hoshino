@@ -10,10 +10,16 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.xnsivy.hoshino.container.ContainerLogLevel
 import com.xnsivy.hoshino.container.HoshinoContainerManager
-import com.xnsivy.hoshino.container.HoshinoContainerService
+import com.xnsivy.hoshino.container.OtaManager
+import com.xnsivy.hoshino.container.ThemeMode
+import com.xnsivy.hoshino.llm.LlamaEngine
+import com.xnsivy.hoshino.llm.LocalLlmHttpServer
 import com.xnsivy.hoshino.ui.HoshinoAppShell
 import com.xnsivy.hoshino.ui.theme.HoshinoTheme
 
@@ -31,7 +37,7 @@ class MainActivity : ComponentActivity() {
             }
             if (pendingServiceStart) {
                 pendingServiceStart = false
-                HoshinoContainerService.start(this)
+                HoshinoContainerManager.startContainer(applicationContext)
             }
         }
 
@@ -46,13 +52,30 @@ class MainActivity : ComponentActivity() {
         HoshinoContainerManager.initializeLayout(applicationContext)
 
         setContent {
-            HoshinoTheme {
+            val state by HoshinoContainerManager.state.collectAsStateWithLifecycle()
+            val isDark = state.config.themeMode == ThemeMode.DARK
+
+            LaunchedEffect(isDark) {
+                val style = if (isDark) {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(
+                    statusBarStyle = style,
+                    navigationBarStyle = style,
+                )
+            }
+
+            HoshinoTheme(darkTheme = isDark) {
                 HoshinoAppShell(
                     onStartContainer = ::startContainerWithPermissionCheck,
-                    onStopContainer = { HoshinoContainerService.stop(this) },
-                    onRestartContainer = {
-                        HoshinoContainerManager.restartContainer(applicationContext)
-                    },
+                    onStopContainer = { HoshinoContainerManager.stopContainer(applicationContext) },
+                    onRestartContainer = { HoshinoContainerManager.restartContainer(applicationContext) },
+                    onToggleTheme = { HoshinoContainerManager.toggleThemeMode() },
+                    onCheckOta = { OtaManager.checkLatestRelease(applicationContext) },
+                    onStageOta = { OtaManager.stageAndRolloutLatest(applicationContext) },
+                    onRollbackOta = { OtaManager.rollbackToPreviousSlot(applicationContext) },
                 )
             }
         }
@@ -71,6 +94,14 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        HoshinoContainerService.start(this)
+        HoshinoContainerManager.startContainer(applicationContext)
+    }
+
+    override fun onDestroy() {
+        if (!isChangingConfigurations) {
+            LlamaEngine.unloadModelAsync("MainActivity destroyed")
+            LocalLlmHttpServer.stop()
+        }
+        super.onDestroy()
     }
 }

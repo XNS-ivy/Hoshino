@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, android-source]
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # `android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt`
@@ -8,22 +8,31 @@ updated: 2026-12-11
 **Source**: [HoshinoContainerManager.kt](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Android Source
-- **Lines**: 413
-- **Symbols**: 14
+- **Lines**: 522
+- **Symbols**: 23
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `HoshinoContainerManager` | `object` | [L38-L412](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L38-L412) | Central lifecycle supervisor for the self-hosted Hoshino Android container. Responsibilities: 1. Provision isolated sandbox directories via [ContainerFilesystemLayout]. 2. Launch bundled ARM64 runtime binaries + backend entrypoint inside [ProcessBuilder] when |
-| `initializeLayout` | `fun` | [L60-L70](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L60-L70) | Initializes the container sandbox directories without starting any runtime process. |
-| `updateConfig` | `fun` | [L75-L80](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L75-L80) | Updates runtime configuration (mode, ports, remote host URL, or wake-lock setting). |
-| `startContainer` | `fun` | [L85-L189](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L85-L189) | Starts the container runtime or verifies connectivity to an existing local/remote endpoint. |
-| `stopContainer` | `fun` | [L194-L200](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L194-L200) | Stops the managed child process, health monitor, and updates state to [ContainerStatus.STOPPED]. |
-| `restartContainer` | `fun` | [L205-L213](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L205-L213) | Restarts the container cleanly by stopping active processes before re-initializing. |
-| `appendLog` | `fun` | [L215-L227](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L215-L227) | `fun appendLog(level: ContainerLogLevel, source: String, message: String) {` |
-| `clearLogs` | `fun` | [L229-L231](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L229-L231) | `fun clearLogs() {` |
-| `launchBundledProcess` | `fun` | [L233-L321](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L233-L321) | `private fun launchBundledProcess(` |
-| `startHealthMonitorLoop` | `fun` | [L323-L343](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L323-L343) | `private fun startHealthMonitorLoop(context: Context) {` |
-| `stopInternal` | `fun` | [L345-L360](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L345-L360) | `private fun stopInternal() {` |
-| `stopChildProcessLocked` | `fun` | [L362-L376](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L362-L376) | `private fun stopChildProcessLocked() {` |
-| `streamProcessOutput` | `fun` | [L378-L394](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L378-L394) | `private suspend fun streamProcessOutput(` |
-| `probeHttpHealth` | `fun` | [L396-L411](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L396-L411) | `private suspend fun probeHttpHealth(rawUrl: String): Boolean {` |
+| `HoshinoContainerManager` | `object` | [L40-L521](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L40-L521) | UI-process supervisor binding cleanly to the isolated ':container' service via 'Messenger' IPC, tracking live '/api/system/version' health telemetry, OTA state, and bounded runtime logs. |
+| `handleMessage` | `fun` | [L64-L113](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L64-L113) | `override fun handleMessage(msg: Message) {` |
+| `onServiceConnected` | `fun` | [L119-L128](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L119-L128) | `override fun onServiceConnected(name: ComponentName?, service: IBinder?) {` |
+| `onServiceDisconnected` | `fun` | [L130-L137](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L130-L137) | `override fun onServiceDisconnected(name: ComponentName?) {` |
+| `initializeLayout` | `fun` | [L143-L179](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L143-L179) | Initializes sandbox folders, persisted OTA slot pointer, and model discovery without booting Node. |
+| `updateConfig` | `fun` | [L181-L189](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L181-L189) | `fun updateConfig(transform: (ContainerConfig) -> ContainerConfig) {` |
+| `toggleThemeMode` | `fun` | [L191-L197](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L191-L197) | `fun toggleThemeMode() {` |
+| `setThemeMode` | `fun` | [L199-L201](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L199-L201) | `fun setThemeMode(mode: ThemeMode) {` |
+| `updateOtaState` | `fun` | [L203-L207](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L203-L207) | `fun updateOtaState(transform: (OtaState) -> OtaState) {` |
+| `updateLocalLlmPrefs` | `fun` | [L209-L213](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L209-L213) | `fun updateLocalLlmPrefs(transform: (LocalLlmUiState) -> LocalLlmUiState) {` |
+| `startContainer` | `fun` | [L218-L302](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L218-L302) | Launches the isolated ':container' service and starts HTTP health monitoring. |
+| `stopContainer` | `fun` | [L307-L313](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L307-L313) | Stops the ':container' service gracefully (flushing PGlite WAL) and tears down health probes. |
+| `restartContainer` | `fun` | [L318-L331](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L318-L331) | Cleanly terminates the isolated ':container' OS process before starting a fresh V8 isolate. |
+| `appendLog` | `fun` | [L333-L348](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L333-L348) | `fun appendLog(level: ContainerLogLevel, source: String, message: String) {` |
+| `clearLogs` | `fun` | [L350-L352](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L350-L352) | `fun clearLogs() {` |
+| `probeSystemVersionSync` | `fun` | [L357-L387](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L357-L387) | Probes 'GET <baseUrl>/api/system/version' for live bundle metadata, DB readiness, and local LLM status. |
+| `SystemProbeResult` | `class` | [L389-L396](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L389-L396) | `data class SystemProbeResult(` |
+| `pollAndApplySystemVersion` | `fun` | [L398-L432](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L398-L432) | `private fun pollAndApplySystemVersion(context: Context, baseUrl: String): Boolean {` |
+| `bindServiceIfNeeded` | `fun` | [L434-L440](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L434-L440) | `private fun bindServiceIfNeeded(context: Context) {` |
+| `unbindServiceSafely` | `fun` | [L442-L455](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L442-L455) | `private fun unbindServiceSafely(context: Context?) {` |
+| `stopInternal` | `fun` | [L457-L477](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L457-L477) | `private fun stopInternal(context: Context?) {` |
+| `startHealthMonitorLoop` | `fun` | [L479-L502](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L479-L502) | `private fun startHealthMonitorLoop(context: Context) {` |
+| `probeHttpHealth` | `fun` | [L504-L520](../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt#L504-L520) | `private fun probeHttpHealth(rawUrl: String): Boolean {` |

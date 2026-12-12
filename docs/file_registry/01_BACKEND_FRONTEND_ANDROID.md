@@ -1,7 +1,7 @@
 ---
 tags: [registry, backend, frontend, android, tests, hoshino]
 aliases: [Backend Frontend Android File Registry]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # Registry 01 — Backend, Frontend & Android Infrastructure
@@ -11,15 +11,16 @@ updated: 2026-12-09
 ---
 
 ## 1. Hoshino-Backend (`Hoshino-Backend/`)
-- **1:1 Source Mirror (`156` files)**: [[Hoshino-Backend/README|Hoshino Backend MOC]] · [[codebase/INDEX|Codebase Symbol Index]]
+- **1:1 Source Mirror (`160` files)**: [[Hoshino-Backend/README|Hoshino Backend MOC]] · [[codebase/INDEX|Codebase Symbol Index]]
 - **Runtime & Tooling Configs**:
-  - [package.json](../../Hoshino-Backend/package.json) — Bun scripts (`dev`, `build`, `typecheck`, `lint`, `pm2:*`), `baileys 7.2.0`, `elysia ^1.4.30`, `typescript ^7.0.2`.
-  - [tsconfig.json](../../Hoshino-Backend/tsconfig.json) — Strict ESNext TypeScript across `src/**/*` and `tests/**/*` with path aliases (`@services/*`, `@repositories/*`, `@modules/*`, `@routes/*`, `@utils/*`, `@customTypes/*`).
+  - [package.json](../../Hoshino-Backend/package.json) — Bun scripts (`dev`, `build`, `build:android`, `typecheck`, `lint`, `pm2:*`), `baileys 7.2.0`, `elysia ^1.4.30`, `@elysiajs/node ^1.4.5`, `@electric-sql/pglite ^0.6.3`, `@resvg/resvg-wasm ^2.6.2`, `typescript ^7.0.2`.
+  - [build-android-bundle.ts](../../Hoshino-Backend/scripts/build-android-bundle.ts) — Android Layer-2 OTA `.tar.gz` bundle packager & SHA-256 `manifest.json` generator.
+  - [tsconfig.json](../../Hoshino-Backend/tsconfig.json) — Strict ESNext TypeScript across `src/**/*`, `tests/**/*`, and `scripts/**/*` with path aliases (`@services/*`, `@repositories/*`, `@modules/*`, `@routes/*`, `@utils/*`, `@customTypes/*`).
   - [biome.json](../../Hoshino-Backend/biome.json) — Tabs, double quotes, `semicolons: "asNeeded"`, organized imports.
   - [bunfig.toml](../../Hoshino-Backend/bunfig.toml) — Bun runtime configuration.
   - [ecosystem.config.cjs](../../Hoshino-Backend/ecosystem.config.cjs) — Primary PM2 process definition (`hoshino-backend` + `hoshino-frontend`).
   - [.env.example](../../Hoshino-Backend/.env.example) — Required environment variables template.
-- **Automated Test Suite (`Hoshino-Backend/tests/`, `15` files)**:
+- **Automated Test Suite (`Hoshino-Backend/tests/`, `17` files)**:
   - [baileysRestartDurability.test.ts](../../Hoshino-Backend/tests/baileysRestartDurability.test.ts)
   - [commandMenuPanel.test.ts](../../Hoshino-Backend/tests/commandMenuPanel.test.ts)
   - [cookies.test.ts](../../Hoshino-Backend/tests/cookies.test.ts)
@@ -27,6 +28,8 @@ updated: 2026-12-09
   - [expressions.test.ts](../../Hoshino-Backend/tests/expressions.test.ts)
   - [groupModeration.test.ts](../../Hoshino-Backend/tests/groupModeration.test.ts)
   - [interactiveMessages.test.ts](../../Hoshino-Backend/tests/interactiveMessages.test.ts)
+  - [localLlmAndSystem.test.ts](../../Hoshino-Backend/tests/localLlmAndSystem.test.ts)
+  - [pgliteAdapter.test.ts](../../Hoshino-Backend/tests/pgliteAdapter.test.ts)
   - [productivityBroadcast.test.ts](../../Hoshino-Backend/tests/productivityBroadcast.test.ts)
   - [securityTelemetry.test.ts](../../Hoshino-Backend/tests/securityTelemetry.test.ts)
   - [socketAutomations.test.ts](../../Hoshino-Backend/tests/socketAutomations.test.ts)
@@ -57,4 +60,5 @@ updated: 2026-12-09
 - **Gradle & Manifest**:
   - [settings.gradle.kts](../../android/settings.gradle.kts), [build.gradle.kts](../../android/build.gradle.kts), [gradle.properties](../../android/gradle.properties)
   - [app/build.gradle.kts](../../android/app/build.gradle.kts), [gradle/libs.versions.toml](../../android/gradle/libs.versions.toml), [AndroidManifest.xml](../../android/app/src/main/AndroidManifest.xml)
-  - [ContainerConfigTest.kt](../../android/app/src/test/java/com/xnsivy/hoshino/container/ContainerConfigTest.kt)
+  - [cpp/CMakeLists.txt](../../android/app/src/main/cpp/CMakeLists.txt), [cpp/node_bridge.cpp](../../android/app/src/main/cpp/node_bridge.cpp), [cpp/llama_jni.cpp](../../android/app/src/main/cpp/llama_jni.cpp)
+  - [ContainerConfigTest.kt](../../android/app/src/test/java/com/xnsivy/hoshino/container/ContainerConfigTest.kt), [OtaManagerTest.kt](../../android/app/src/test/java/com/xnsivy/hoshino/container/OtaManagerTest.kt), [OfflineLogTriageAndLlmTest.kt](../../android/app/src/test/java/com/xnsivy/hoshino/llm/OfflineLogTriageAndLlmTest.kt)

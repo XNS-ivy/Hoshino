@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, routes, api, crashlytics]
 aliases: [Crashlytics API, /api/crashlytics]
-updated: 2026-12-01
+updated: 2026-12-11
 ---
 
 # 🚦 Crashlytics Routes (`src/routes/crashlytics.ts`)
@@ -30,6 +30,7 @@ updated: 2026-12-01
 | `DELETE` | `/api/crashlytics/issues/:id` | Deletes a single issue and its cascaded events via `crashlytics.deleteIssue()`. |
 | `POST` | `/api/crashlytics/clear` | Body `{ scope?: "resolved" \| "all" }` (default `"resolved"`). Calls `crashlytics.clearIssues()`. |
 | `POST` | `/api/crashlytics/test` | Emits a safe simulated `CrashlyticsTestError` (`severity: "warning"`) to verify the end-to-end Crashlytics pipeline. |
+| `POST` | `/api/crashlytics/issues/:id/triage` | Builds a redacted stack + breadcrumb prompt and delegates to [[Hoshino-Backend/utils/localLlm\|localLlm]] (`503 LOCAL_LLM_UNAVAILABLE` when offline) returning `{ rootCause, impactedModule, severityAssessment, suggestedFix, confidence }`. |
 
 ---
 

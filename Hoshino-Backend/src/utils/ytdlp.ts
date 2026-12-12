@@ -1,7 +1,19 @@
 import fs from "node:fs/promises"
 import path from "node:path"
+import { isAndroidContainerMode, resolveNativeBinary } from "@utils/androidShim"
 import type { Flags } from "youtube-dl-exec"
 import youtubedl from "youtube-dl-exec"
+
+function getYtdlpClient() {
+	if (isAndroidContainerMode()) {
+		const bin =
+			process.env.YTDLP_BINARY_PATH?.trim() || resolveNativeBinary("yt-dlp")
+		if (bin && bin !== "yt-dlp") {
+			return youtubedl.create(bin)
+		}
+	}
+	return youtubedl
+}
 
 export interface ResolvedTempMediaFile {
 	filePath: string
@@ -42,7 +54,7 @@ export async function execYtdlpWithTimeout(
 	timeoutMs: number,
 	timeoutMessage: string,
 ): Promise<{ stdout: string; stderr: string }> {
-	const subprocess = youtubedl.exec(target, flags)
+	const subprocess = getYtdlpClient().exec(target, flags)
 	let timedOut = false
 	let timer: ReturnType<typeof setTimeout> | undefined
 

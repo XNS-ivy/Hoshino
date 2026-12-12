@@ -1,6 +1,6 @@
 import fs from "node:fs/promises"
 import path from "node:path"
-import { pathToFileURL } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import type { CommandContext, ICommand } from "@customTypes/command"
 import { handlePassiveAfk } from "@modules/baileys/utils/afkHelper"
 import {
@@ -29,7 +29,10 @@ import {
 export class CommandLoader {
 	private static instance: CommandLoader
 	private commands = new Map<string, ICommand>()
-	private commandsDir = path.resolve(__dirname, "../commands")
+	private commandsDir = path.resolve(
+		import.meta.dirname ?? path.dirname(fileURLToPath(import.meta.url)),
+		"../commands",
+	)
 	private loaded = false
 
 	// Security Shield 1: Message Deduplication Cache (TTL: 60s)
@@ -90,10 +93,38 @@ export class CommandLoader {
 	}
 
 	/**
+	 * Registers pre-bundled commands statically (used by single-file Android container builds) and skips directory scanning.
+	 */
+	public registerStaticCommands(
+		entries: Array<{ command: ICommand; category: string }>,
+	): void {
+		for (const entry of entries) {
+			const cmd = entry.command
+			if (!cmd?.name || typeof cmd.execute !== "function") continue
+			cmd.category = entry.category || cmd.category || "general"
+			const names = Array.isArray(cmd.name) ? cmd.name : [cmd.name]
+			for (const name of names) {
+				this.commands.set(name.toLowerCase(), cmd)
+			}
+		}
+		if (this.commands.size > 0) {
+			this.loaded = true
+		}
+	}
+
+	/**
 	 * Dynamically loads all commands from src/commands directory.
 	 */
 	public async init(): Promise<void> {
-		if (this.loaded) return
+		if (this.loaded) {
+			if (this.commands.size > 0) {
+				logger.system(
+					"/services/commandLoader.ts",
+					`Successfully loaded ${this.commands.size} command trigger(s)`,
+				)
+			}
+			return
+		}
 		try {
 			await this.loadCommandsFromDir(this.commandsDir)
 			this.loaded = true

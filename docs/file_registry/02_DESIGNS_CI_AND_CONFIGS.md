@@ -1,7 +1,7 @@
 ---
 tags: [registry, designs, ci-cd, config, hoshino]
 aliases: [Designs CI and Configs File Registry]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # Registry 02 — Designs, CI/CD Workflows & Root Configs
@@ -12,7 +12,7 @@ updated: 2026-12-09
 
 ## 1. FigCraft UI Design Files (`designs/`)
 - [designs/webui.figcraft](../../designs/webui.figcraft) — Web console mockup canvas (`Hoshino Tokens` `Dark`/`Light` modes + `Page 1` Sharp Landing Desktop & Mobile Dark/Light with Hoshino portrait & Blueprint VFX + `Page 2 — Core Pages`: 12 Desktop & Mobile Dark/Light screens covering `AgentListPage`, `AgentDetailPage`, and `NotFoundPage` aligned to Page 1 Sharp Parallelogram System & Blueprint VFX + `Page 3 — Analytics Page`: 20 Desktop (`1440x1024`) & Mobile (`390x1060`) Dark/Light screens covering all 5 tabs (`Overview`, `Realtime (30m)`, `Events & API`, `Users & BA`, `SDK & Keys`) aligned to Page 1 Sharp Parallelogram System & Blueprint VFX + `Page 4 — Modals & Console`: 24 Desktop (`1440x1024`) & Mobile (`390x1060`) Dark/Light screens covering `ChatConsoleModal`, `AgentSettingsModal` (8 tabs + sharp tactical switches), `CrashlyticsModal`, `DatabaseModal`, `CookiesModal`, and Agent Lifecycle modals `AuthModal`, `CreateAgentModal`, `MigrateAgentModal`, and `DeleteAgentModal` aligned to Page 1 Sharp Parallelogram System & Blueprint VFX + `▶ Prototype — Desktop` (opening page, `1440x1024`, 30 frames, `281` interactions) and `▶ Prototype — Mobile` (`iPhone 14` `390x844` vertical scroll, 30 frames, `282` interactions) with 24 Flow Starting Points across all 6 pages).
-- [designs/android.figcraft](../../designs/android.figcraft) — Android container Compose UI FigCraft mockup canvas.
+- [designs/android.figcraft](../../designs/android.figcraft) — Android container, Repo OTA A/B updater & On-Device Small LLM FigCraft mockup canvas (`Hoshino Tokens` `Dark`/`Light` modes copied from WebUI Sharp Parallelogram System + Blueprint VFX, `Page 1 — Android Screens` `2×8` 16-screen matrix covering `Container Runtime`, `Web Console Shell`, `Chat Unread Summarizer`, `Container Logs & Triage`, `Local Log Triage Sheet`, `Crashlytics Local Triage`, `OTA Repo & Local LLM Hub`, and `OTA Atomic Rollout & APK Gate` + `▶ Prototype — Android` opening page with 4 Flow Starting Points and `Shift+T` Dark/Light switching).
 
 ---
 
@@ -20,6 +20,8 @@ updated: 2026-12-09
 - [ci.yml](../../.github/workflows/ci.yml) — Runs Backend (`typecheck` + `biome lint` with `YOUTUBE_DL_SKIP_DOWNLOAD="true"`) and Frontend (`typecheck` + `oxlint` + `vite build`) on `main`.
 - [deploy.yml](../../.github/workflows/deploy.yml) — Self-hosted VPS runner deploy workflow (pulls `main`, runs authenticated `bun install`, builds frontend, reloads PM2).
 - [sync-private.yml](../../.github/workflows/sync-private.yml) — Auto-merges `main` into `private`.
+- [android-ci.yml](../../.github/workflows/android-ci.yml) — Runs Frontend build + Backend `build:android` OTA bundle dry-run, fetches/caches `nodejs-mobile v18.20.4` (`libnode.so`) & `ggml-org/llama.cpp`, and runs `gradle -p android testDebugUnitTest assembleDebug`.
+- [release-android-ota.yml](../../.github/workflows/release-android-ota.yml) — Publishes `ota-v*` / `android-v*` GitHub Releases with SHA-256 verified `hoshino-ota-bundle.tar.gz`, `manifest.json`, and optional native APKs.
 
 ---
 

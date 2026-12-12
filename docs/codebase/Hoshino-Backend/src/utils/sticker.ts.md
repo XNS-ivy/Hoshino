@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # `Hoshino-Backend/src/utils/sticker.ts`
@@ -8,7 +8,7 @@ updated: 2026-12-11
 **Source**: [sticker.ts](../../../../../Hoshino-Backend/src/utils/sticker.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 551
+- **Lines**: 547
 - **Symbols**: 16
 
 | Symbol | Kind | Lines | Summary / Signature |
@@ -26,6 +26,6 @@ updated: 2026-12-11
 | `writeExif` | `function` | [L183-L204](../../../../../Hoshino-Backend/src/utils/sticker.ts#L183-L204) | Writes WhatsApp Sticker EXIF Metadata (Pack Name & Publisher) using node-webpmux. |
 | `makeSticker` | `function` | [L209-L211](../../../../../Hoshino-Backend/src/utils/sticker.ts#L209-L211) | Converts static image buffer into a 512x512 WebP WhatsApp sticker with options (crop, fit, quality, EXIF). |
 | `buildAnimatedWebpWithFallback` | `function` | [L244-L252](../../../../../Hoshino-Backend/src/utils/sticker.ts#L244-L252) | `async function buildAnimatedWebpWithFallback(` |
-| `extractOpusAudioFile` | `function` | [L373-L451](../../../../../Hoshino-Backend/src/utils/sticker.ts#L373-L451) | `async function extractOpusAudioFile(` |
-| `makeAnimatedSticker` | `function` | [L456-L458](../../../../../Hoshino-Backend/src/utils/sticker.ts#L456-L458) | Converts video/GIF buffer into an animated 512x512 WebP WhatsApp sticker with options (crop, fps, duration, EXIF). |
-| `makeSoundSticker` | `function` | [L488-L490](../../../../../Hoshino-Backend/src/utils/sticker.ts#L488-L490) | Converts a video with audio into a WhatsApp Sound Sticker bundle (animated 512x512 WebP + mono 48kHz Ogg/Opus audio). |
+| `extractOpusAudioFile` | `function` | [L369-L447](../../../../../Hoshino-Backend/src/utils/sticker.ts#L369-L447) | `async function extractOpusAudioFile(` |
+| `makeAnimatedSticker` | `function` | [L452-L454](../../../../../Hoshino-Backend/src/utils/sticker.ts#L452-L454) | Converts video/GIF buffer into an animated 512x512 WebP WhatsApp sticker with options (crop, fps, duration, EXIF). |
+| `makeSoundSticker` | `function` | [L484-L486](../../../../../Hoshino-Backend/src/utils/sticker.ts#L484-L486) | Converts a video with audio into a WhatsApp Sound Sticker bundle (animated 512x512 WebP + mono 48kHz Ogg/Opus audio). |

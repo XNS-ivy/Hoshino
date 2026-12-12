@@ -1,8 +1,9 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
 import { sendCommandMenu } from "@modules/baileys/utils/commandMenuPanel"
+import { sleepMs } from "@utils/androidShim"
+import { processImage } from "@utils/imageProcessor"
 import { logger } from "@utils/logger"
 import type { AnyMessageContent, InteractiveResponse } from "baileys"
-import sharp from "sharp"
 
 export type ButtonTestVariant =
 	| "quick"
@@ -101,7 +102,7 @@ async function buildCarouselBannerBuffer(
 	g: number,
 	b: number,
 ): Promise<Buffer> {
-	return await sharp({
+	return await processImage({
 		create: {
 			width: 640,
 			height: 320,
@@ -498,7 +499,7 @@ const command: ICommand = {
 				]
 				for (const item of suite) {
 					await sendVariant(item, ctx, false)
-					await Bun.sleep(350)
+					await sleepMs(350)
 				}
 				return
 			}

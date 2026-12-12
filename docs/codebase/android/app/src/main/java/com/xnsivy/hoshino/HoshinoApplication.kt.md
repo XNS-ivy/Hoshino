@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, android-source]
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # `android/app/src/main/java/com/xnsivy/hoshino/HoshinoApplication.kt`
@@ -8,11 +8,12 @@ updated: 2026-12-11
 **Source**: [HoshinoApplication.kt](../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/HoshinoApplication.kt) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Android Source
-- **Lines**: 37
-- **Symbols**: 3
+- **Lines**: 47
+- **Symbols**: 4
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `HoshinoApplication` | `class` | [L11-L36](../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/HoshinoApplication.kt#L11-L36) | Initializes persistent notification channels used by the Hoshino Container ForegroundService. |
-| `onCreate` | `fun` | [L12-L15](../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/HoshinoApplication.kt#L12-L15) | `override fun onCreate() {` |
-| `createContainerNotificationChannel` | `fun` | [L17-L35](../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/HoshinoApplication.kt#L17-L35) | `private fun createContainerNotificationChannel() {` |
+| `HoshinoApplication` | `class` | [L14-L46](../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/HoshinoApplication.kt#L14-L46) | Initializes persistent notification channels used by the Hoshino Container ForegroundService and releases resident local LLM GGUF weights gracefully under Android memory pressure. |
+| `onCreate` | `fun` | [L15-L18](../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/HoshinoApplication.kt#L15-L18) | `override fun onCreate() {` |
+| `onTrimMemory` | `fun` | [L20-L25](../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/HoshinoApplication.kt#L20-L25) | `override fun onTrimMemory(level: Int) {` |
+| `createContainerNotificationChannel` | `fun` | [L27-L45](../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/HoshinoApplication.kt#L27-L45) | `private fun createContainerNotificationChannel() {` |

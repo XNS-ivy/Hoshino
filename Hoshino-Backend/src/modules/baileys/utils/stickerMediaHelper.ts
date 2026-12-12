@@ -7,6 +7,7 @@ import {
 } from "@modules/baileys/utils/soundSticker"
 import { commandRepository } from "@repositories/command.repository"
 import type { AIMediaAttachment } from "@utils/ai"
+import { processImage } from "@utils/imageProcessor"
 import { logger } from "@utils/logger"
 import { withTimeout } from "@utils/networkGuard"
 import {
@@ -17,7 +18,6 @@ import {
 	proto,
 	type WAMessage,
 } from "baileys"
-import sharp from "sharp"
 
 export interface ResolvedStickerTarget {
 	buffer: Buffer
@@ -169,7 +169,7 @@ export async function resolveQuotedSticker(
 
 	let isAnimated = Boolean(stickerObj.isAnimated)
 	if (!isAnimated) {
-		const meta = await sharp(buffer, { animated: true })
+		const meta = await processImage(buffer, { animated: true })
 			.metadata()
 			.catch(() => null)
 		if ((meta?.pages ?? 1) > 1) {
@@ -575,7 +575,7 @@ export async function resolveAiMediaAttachments(ctx: CommandContext): Promise<{
 
 	if (resolved.kind === "sticker" || cleanMime === "image/webp") {
 		try {
-			const pngBuffer = await sharp(resolved.buffer).png().toBuffer()
+			const pngBuffer = await processImage(resolved.buffer).png().toBuffer()
 			return {
 				attachments: [
 					{

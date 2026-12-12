@@ -1,7 +1,14 @@
 import fs from "node:fs/promises"
 import path from "node:path"
+import { fileURLToPath } from "node:url"
+import { resolveDataSubdir } from "@utils/androidShim"
 
-export const COOKIES_DIR = path.resolve(import.meta.dir, "../../cookies")
+const MODULE_DIR =
+	import.meta.dirname ?? path.dirname(fileURLToPath(import.meta.url))
+
+export const COOKIES_DIR = process.env.HOSHINO_DATA_DIR?.trim()
+	? resolveDataSubdir("cookies")
+	: path.resolve(MODULE_DIR, "../../cookies")
 export const COOKIE_FILE_SUFFIX = "-cookie.txt"
 const MAX_COOKIE_BYTES = 2 * 1024 * 1024 // 2 MB
 const PLATFORM_SLUG_REGEX = /^[a-z0-9][a-z0-9_-]{0,47}$/
@@ -153,9 +160,7 @@ function convertJsonCookiesToNetscape(raw: string): string | null {
 					? c.expiry
 					: 0
 		const expiry =
-			Number.isFinite(rawExpiry) && rawExpiry > 0
-				? Math.floor(rawExpiry)
-				: 0
+			Number.isFinite(rawExpiry) && rawExpiry > 0 ? Math.floor(rawExpiry) : 0
 
 		rows.push(
 			[
@@ -284,9 +289,10 @@ export function parseAndNormalizeCookieContent(rawContent: string): {
 	}
 }
 
-function summarizeCookieText(
-	content: string,
-): { cookieCount: number; domains: string[] } {
+function summarizeCookieText(content: string): {
+	cookieCount: number
+	domains: string[]
+} {
 	try {
 		const parsed = parseAndNormalizeCookieContent(content)
 		return {

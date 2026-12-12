@@ -6,11 +6,12 @@ import {
 	writeFileSync,
 } from "node:fs"
 import { join } from "node:path"
+import { resolveDataSubdir } from "@utils/androidShim"
+import { processImage } from "@utils/imageProcessor"
 import { logger } from "@utils/logger"
 import { fetchBoundedBuffer } from "@utils/networkGuard"
 import type { SchaleStudent } from "@utils/schaledb"
 import { makeSticker } from "@utils/sticker"
-import sharp from "sharp"
 
 export type StudentMood =
 	| "default"
@@ -83,7 +84,7 @@ interface CuratedSpriteSpec {
 	artist: string
 }
 
-const EXPRESSIONS_DIR = join(process.cwd(), "data", "schaledb", "expressions")
+const EXPRESSIONS_DIR = resolveDataSubdir("data", "schaledb", "expressions")
 const CATALOG_CACHE_FILE = join(EXPRESSIONS_DIR, "catalog.json")
 const SPRITE_CACHE_DIR = join(EXPRESSIONS_DIR, "sprites")
 const STICKER_CACHE_DIR = join(EXPRESSIONS_DIR, "stickers")
@@ -783,7 +784,7 @@ export async function getHoshinoReactionSticker(
 			`<svg width="${tileSize}" height="${tileSize}" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="${tileSize - 6}" height="${tileSize - 6}" rx="${radius - 3}" ry="${radius - 3}" fill="none" stroke="#FF85A1" stroke-width="6"/></svg>`,
 		)
 
-		const framedPng = await sharp(resolved.buffer)
+		const framedPng = await processImage(resolved.buffer)
 			.resize(tileSize, tileSize, { fit: "cover", position: "center" })
 			.composite([
 				{ input: frameMask, blend: "dest-in" },
@@ -934,7 +935,7 @@ export async function getStudentExpressionFaceDataUri(
 						`<svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${size}" height="${size}" rx="${Math.round(size * 0.16)}" ry="${Math.round(size * 0.16)}" fill="#ffffff"/></svg>`,
 					)
 
-		const pngBuf = await sharp(spriteBuf)
+		const pngBuf = await processImage(spriteBuf)
 			.resize(size, size, { fit: "cover", position: "center" })
 			.composite([{ input: maskSvg, blend: "dest-in" }])
 			.png()

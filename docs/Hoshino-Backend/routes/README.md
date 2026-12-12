@@ -17,6 +17,7 @@ updated: 2026-12-04
 - [[Hoshino-Backend/routes/cookies|Downloader Cookie Routes (`cookies.ts`)]] — `/api/cookies` (CRUD for `cookies/*-cookie.txt` files used dynamically by `yt-dlp`)
 - [[Hoshino-Backend/routes/crashlytics|Crashlytics Routes (`crashlytics.ts`)]] — `/api/crashlytics` (summary, issues filter/detail, crash report ingestion, status updates, cleanup, safe test trigger)
 - [[Hoshino-Backend/routes/analytics|Analytics Routes (`analytics.ts`)]] — `/api/analytics` (Measurement Protocol ingestion `/collect`, `/user-properties`, `/overview`, `/realtime`, `/events`, `/commands`, `/bluearchive`, `/users`, `/http`, `/export`, `/apps`, `/clear`)
+- [[Hoshino-Backend/routes/system|System Version Routes (`system.ts`)]] — `/api/system` (`/version` reporting OTA bundle metadata, DB health, static frontend availability, and local LLM probe)
 
 ## 🧭 Navigation
 - **Parent MOC**: [[Hoshino-Backend/README|Hoshino Backend MOC]]

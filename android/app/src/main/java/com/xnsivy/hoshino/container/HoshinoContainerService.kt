@@ -7,45 +7,296 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.Message
+import android.os.Messenger
 import android.os.PowerManager
+import android.os.Process
 import androidx.core.app.NotificationCompat
 import com.xnsivy.hoshino.MainActivity
 import com.xnsivy.hoshino.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.CopyOnWriteArraySet
+import kotlin.concurrent.thread
 
 /**
- * Android ForegroundService (`dataSync`) keeping the self-hosted Hoshino container runtime
- * and local WebSocket/HTTP connections alive when the screen turns off or the app is backgrounded.
+ * Isolated Android `:container` ForegroundService (`dataSync`) supervising `libnode.so` execution,
+ * keeping PGlite + Baileys WebSockets alive in the background without sharing V8 process state with UI.
  */
 class HoshinoContainerService : Service() {
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val clients = CopyOnWriteArraySet<Messenger>()
     private var wakeLock: PowerManager.WakeLock? = null
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    @Volatile
+    private var lastBackendPort: Int = ContainerConfig.DEFAULT_BACKEND_PORT
+
+    @Volatile
+    private var lastControlToken: String = ""
+
+    @Volatile
+    private var runtimeModeName: String = ContainerRuntimeMode.LOCAL_CONTAINER.name
+
+    @Volatile
+    private var remoteUrl: String = ContainerConfig.DEFAULT_REMOTE_URL
+
+    private val incomingHandler = object : Handler(Looper.getMainLooper()) {
+        override fun handleMessage(msg: Message) {
+            when (msg.what) {
+                ContainerIpcContract.MSG_REGISTER_CLIENT -> {
+                    msg.replyTo?.let { reply ->
+                        clients.add(reply)
+                        notifyStatus(
+                            status = if (NodeContainerJni.hasNodeStartedInProcess()) {
+                                ContainerStatus.RUNNING
+                            } else {
+                                ContainerStatus.STOPPED
+                            },
+                            message = if (NodeContainerJni.hasNodeStartedInProcess()) {
+                                "Isolated :container Node runtime active"
+                            } else {
+                                "Isolated :container service ready"
+                            },
+                            nodeActive = NodeContainerJni.hasNodeStartedInProcess(),
+                        )
+                    }
+                }
+
+                ContainerIpcContract.MSG_UNREGISTER_CLIENT -> {
+                    msg.replyTo?.let { clients.remove(it) }
+                }
+
+                else -> super.handleMessage(msg)
+            }
+        }
+    }
+
+    private val serviceMessenger = Messenger(incomingHandler)
+
+    override fun onBind(intent: Intent?): IBinder = serviceMessenger.binder
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
-                HoshinoContainerManager.stopContainer()
-                releaseWakeLock()
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
+                serviceScope.launch {
+                    requestGracefulNodeShutdown(lastBackendPort, lastControlToken)
+                    releaseWakeLock()
+                    notifyStatus(
+                        status = ContainerStatus.STOPPED,
+                        message = "Container stopped gracefully",
+                        nodeActive = false,
+                    )
+                    val shouldKillProcess = NodeContainerJni.hasNodeStartedInProcess()
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                    if (shouldKillProcess) {
+                        kotlinx.coroutines.delay(100)
+                        Process.killProcess(Process.myPid())
+                    }
+                }
                 return START_NOT_STICKY
             }
 
             ACTION_START, null -> {
+                val extras = intent?.extras
+                lastBackendPort = extras?.getInt(
+                    ContainerIpcContract.EXTRA_BACKEND_PORT,
+                    ContainerConfig.DEFAULT_BACKEND_PORT,
+                ) ?: ContainerConfig.DEFAULT_BACKEND_PORT
+                val localLlmPort = extras?.getInt(
+                    ContainerIpcContract.EXTRA_LOCAL_LLM_PORT,
+                    ContainerConfig.DEFAULT_LOCAL_LLM_PORT,
+                ) ?: ContainerConfig.DEFAULT_LOCAL_LLM_PORT
+                runtimeModeName = extras?.getString(
+                    ContainerIpcContract.EXTRA_RUNTIME_MODE,
+                    ContainerRuntimeMode.LOCAL_CONTAINER.name,
+                ) ?: ContainerRuntimeMode.LOCAL_CONTAINER.name
+                remoteUrl = extras?.getString(
+                    ContainerIpcContract.EXTRA_REMOTE_URL,
+                    ContainerConfig.DEFAULT_REMOTE_URL,
+                ) ?: ContainerConfig.DEFAULT_REMOTE_URL
+                val shouldWakeLock = extras?.getBoolean(ContainerIpcContract.EXTRA_WAKE_LOCK, true) ?: true
+                val activeSlot = runCatching {
+                    OtaSlot.valueOf(
+                        extras?.getString(ContainerIpcContract.EXTRA_ACTIVE_SLOT, OtaSlot.SLOT_A.name)
+                            ?: OtaSlot.SLOT_A.name,
+                    )
+                }.getOrDefault(OtaSlot.SLOT_A)
+                val bundleVersion = extras?.getString(
+                    ContainerIpcContract.EXTRA_BUNDLE_VERSION,
+                    "0.2.0",
+                ) ?: "0.2.0"
+                lastControlToken = extras?.getString(ContainerIpcContract.EXTRA_CONTROL_TOKEN).orEmpty()
+
                 promoteToForeground()
-                if (HoshinoContainerManager.state.value.config.acquireWakeLock) {
-                    acquireWakeLock()
-                }
-                HoshinoContainerManager.startContainer(applicationContext)
+                if (shouldWakeLock) acquireWakeLock() else releaseWakeLock()
+
+                startIsolatedRuntime(
+                    backendPort = lastBackendPort,
+                    localLlmPort = localLlmPort,
+                    runtimeModeName = runtimeModeName,
+                    activeSlot = activeSlot,
+                    bundleVersion = bundleVersion,
+                    controlToken = lastControlToken,
+                )
                 return START_STICKY
             }
         }
         return START_NOT_STICKY
     }
 
+    private fun startIsolatedRuntime(
+        backendPort: Int,
+        localLlmPort: Int,
+        runtimeModeName: String,
+        activeSlot: OtaSlot,
+        bundleVersion: String,
+        controlToken: String,
+    ) {
+        if (runtimeModeName == ContainerRuntimeMode.REMOTE_HOST.name) {
+            notifyStatus(
+                status = ContainerStatus.RUNNING,
+                message = "Remote host foreground monitor active ($remoteUrl)",
+                nodeActive = false,
+            )
+            pushLog(ContainerLogLevel.INFO, "ContainerIPC", "Remote host supervisor running for $remoteUrl")
+            return
+        }
+
+        if (NodeContainerJni.hasNodeStartedInProcess()) {
+            notifyStatus(
+                status = ContainerStatus.RUNNING,
+                message = "Embedded libnode.so active (${activeSlot.folderName()} v$bundleVersion)",
+                nodeActive = true,
+            )
+            return
+        }
+
+        ContainerFilesystemLayout.ensureInitialized(applicationContext)
+        val libNodeFile = ContainerFilesystemLayout.resolveNativeNodeLibrary(applicationContext)
+        val entryFile = ContainerFilesystemLayout.resolveBackendEntrypoint(
+            ContainerFilesystemLayout.backendDirForSlot(applicationContext, activeSlot),
+        )
+
+        if (libNodeFile == null || entryFile == null || !NodeContainerJni.isBridgeLoaded()) {
+            val detail = buildString {
+                append("Loopback monitor mode on 127.0.0.1:$backendPort (")
+                if (libNodeFile == null) append("no libnode.so in nativeLibraryDir; ")
+                if (!NodeContainerJni.isBridgeLoaded()) append("JNI bridge unavailable; ")
+                if (entryFile == null) append("missing ${activeSlot.folderName()}/backend/backend.mjs; ")
+                append("ready for companion daemon or OTA staging)")
+            }
+            pushLog(ContainerLogLevel.WARN, "ContainerIPC", detail)
+            notifyStatus(
+                status = ContainerStatus.INITIALIZING,
+                message = detail,
+                nodeActive = false,
+            )
+            return
+        }
+
+        val config = ContainerConfig(
+            runtimeMode = ContainerRuntimeMode.LOCAL_CONTAINER,
+            backendPort = backendPort,
+            localLlmPort = localLlmPort,
+        )
+        val envMap = ContainerFilesystemLayout.buildContainerEnv(
+            context = applicationContext,
+            config = config,
+            activeSlot = activeSlot,
+            bundleVersion = bundleVersion,
+            controlToken = controlToken,
+        )
+
+        notifyStatus(
+            status = ContainerStatus.INITIALIZING,
+            message = "Booting libnode.so in ${activeSlot.folderName()} (v$bundleVersion)...",
+            nodeActive = true,
+        )
+        pushLog(
+            ContainerLogLevel.INFO,
+            "NodeJNI",
+            "Starting ${entryFile.absolutePath} via ${libNodeFile.name} on port $backendPort (${activeSlot.folderName()})",
+        )
+
+        thread(name = "hoshino-node-v8", isDaemon = false) {
+            val code = runCatching {
+                NodeContainerJni.startNodeBlocking(libNodeFile, entryFile, envMap)
+            }.getOrElse { err ->
+                pushLog(ContainerLogLevel.ERROR, "NodeJNI", "libnode.so fault: ${err.message}")
+                -99
+            }
+            pushLog(
+                if (code == 0) ContainerLogLevel.INFO else ContainerLogLevel.ERROR,
+                "NodeJNI",
+                "Node runtime exited with code $code",
+            )
+            notifyStatus(
+                status = if (code == 0) ContainerStatus.STOPPED else ContainerStatus.ERROR,
+                message = if (code == 0) "Node container exited cleanly" else "Node runtime crashed (exit $code)",
+                nodeActive = false,
+            )
+        }
+    }
+
+    private fun requestGracefulNodeShutdown(port: Int, controlToken: String) {
+        if (!NodeContainerJni.hasNodeStartedInProcess() || controlToken.isBlank()) return
+        runCatching {
+            val conn = (URL("http://127.0.0.1:$port/api/system/shutdown").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 1000
+                readTimeout = 3000
+                setRequestProperty("x-hoshino-control-token", controlToken)
+            }
+            conn.responseCode
+            conn.disconnect()
+        }
+    }
+
+    private fun notifyStatus(status: ContainerStatus, message: String, nodeActive: Boolean) {
+        val bundle = Bundle().apply {
+            putString(ContainerIpcContract.KEY_STATUS, status.name)
+            putString(ContainerIpcContract.KEY_MESSAGE, message)
+            putLong(ContainerIpcContract.KEY_PID, Process.myPid().toLong())
+            putBoolean(ContainerIpcContract.KEY_NODE_ACTIVE, nodeActive)
+        }
+        broadcastIpc(ContainerIpcContract.MSG_CONTAINER_STATUS, bundle)
+    }
+
+    private fun pushLog(level: ContainerLogLevel, source: String, message: String) {
+        val bundle = Bundle().apply {
+            putString(ContainerIpcContract.KEY_LOG_LEVEL, level.name)
+            putString(ContainerIpcContract.KEY_LOG_SOURCE, source)
+            putString(ContainerIpcContract.KEY_LOG_MESSAGE, message)
+        }
+        broadcastIpc(ContainerIpcContract.MSG_CONTAINER_LOG, bundle)
+    }
+
+    private fun broadcastIpc(what: Int, payload: Bundle) {
+        clients.forEach { client ->
+            runCatching {
+                val msg = Message.obtain(null, what).apply {
+                    data = payload
+                }
+                client.send(msg)
+            }.onFailure {
+                clients.remove(client)
+            }
+        }
+    }
+
     override fun onDestroy() {
         releaseWakeLock()
+        serviceScope.cancel()
         super.onDestroy()
     }
 
@@ -55,7 +306,7 @@ class HoshinoContainerService : Service() {
             startForeground(
                 NOTIFICATION_ID,
                 notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
             )
         } else {
             startForeground(NOTIFICATION_ID, notification)
@@ -70,7 +321,7 @@ class HoshinoContainerService : Service() {
             this,
             0,
             openAppIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
         val stopIntent = Intent(this, HoshinoContainerService::class.java).apply {
@@ -80,21 +331,18 @@ class HoshinoContainerService : Service() {
             this,
             1,
             stopIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        val config = HoshinoContainerManager.state.value.config
-        val contentText = when (config.runtimeMode) {
-            ContainerRuntimeMode.LOCAL_CONTAINER ->
-                "Local container active on 127.0.0.1:${config.backendPort}"
-
-            ContainerRuntimeMode.REMOTE_HOST ->
-                "Bridged to ${config.resolveBackendBaseUrl()}"
+        val contentText = if (runtimeModeName == ContainerRuntimeMode.LOCAL_CONTAINER.name) {
+            "Isolated runtime active on 127.0.0.1:$lastBackendPort"
+        } else {
+            "Bridged to $remoteUrl"
         }
 
         return NotificationCompat.Builder(
             this,
-            getString(R.string.container_notification_channel_id)
+            getString(R.string.container_notification_channel_id),
         )
             .setContentTitle("Hoshino Container Active")
             .setContentText(contentText)
@@ -111,7 +359,7 @@ class HoshinoContainerService : Service() {
         val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
         wakeLock = pm.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
-            "Hoshino:ContainerWakeLock"
+            "Hoshino:ContainerWakeLock",
         ).apply {
             setReferenceCounted(false)
             acquire(WAKELOCK_TIMEOUT_MS)
@@ -133,9 +381,23 @@ class HoshinoContainerService : Service() {
         private const val NOTIFICATION_ID = 3040
         private const val WAKELOCK_TIMEOUT_MS = 12 * 60 * 60 * 1000L
 
-        fun start(context: Context) {
+        fun start(
+            context: Context,
+            config: ContainerConfig = ContainerConfig(),
+            activeSlot: OtaSlot = OtaSlot.SLOT_A,
+            bundleVersion: String = "0.2.0",
+            controlToken: String = "",
+        ) {
             val intent = Intent(context, HoshinoContainerService::class.java).apply {
                 action = ACTION_START
+                putExtra(ContainerIpcContract.EXTRA_BACKEND_PORT, config.backendPort)
+                putExtra(ContainerIpcContract.EXTRA_LOCAL_LLM_PORT, config.localLlmPort)
+                putExtra(ContainerIpcContract.EXTRA_RUNTIME_MODE, config.runtimeMode.name)
+                putExtra(ContainerIpcContract.EXTRA_REMOTE_URL, config.remoteFrontendUrl)
+                putExtra(ContainerIpcContract.EXTRA_WAKE_LOCK, config.acquireWakeLock)
+                putExtra(ContainerIpcContract.EXTRA_ACTIVE_SLOT, activeSlot.name)
+                putExtra(ContainerIpcContract.EXTRA_BUNDLE_VERSION, bundleVersion)
+                putExtra(ContainerIpcContract.EXTRA_CONTROL_TOKEN, controlToken)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)

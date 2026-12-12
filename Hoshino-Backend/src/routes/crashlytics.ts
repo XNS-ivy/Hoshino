@@ -4,6 +4,11 @@ import {
 	type CrashStatus,
 	crashlytics,
 } from "@services/crashlytics"
+import { completeLocalChat, LocalLlmUnavailableError } from "@utils/localLlm"
+import {
+	formatCrashTriageMessages,
+	parseCrashTriageResponse,
+} from "@utils/privacyTriage"
 import { Elysia, t } from "elysia"
 
 export const crashlyticsRoutes = new Elysia({ prefix: "/api/crashlytics" })
@@ -81,6 +86,55 @@ export const crashlyticsRoutes = new Elysia({ prefix: "/api/crashlytics" })
 			return {
 				success: false,
 				message: `Failed to fetch crash issue detail: ${error}`,
+			}
+		}
+	})
+
+	// POST /api/crashlytics/issues/:id/triage - On-device local LLM root-cause crash triage
+	.post("/issues/:id/triage", async ({ params: { id }, set }) => {
+		try {
+			const issueId = Number.parseInt(id, 10)
+			if (!Number.isFinite(issueId) || issueId <= 0) {
+				set.status = 400
+				return { success: false, message: "Invalid crash issue ID" }
+			}
+			const detail = await crashlytics.getIssueDetail(issueId, 1)
+			if (!detail) {
+				set.status = 404
+				return { success: false, message: `Crash issue #${issueId} not found` }
+			}
+
+			const promptMessages = formatCrashTriageMessages(
+				detail.issue,
+				detail.events[0] ?? null,
+			)
+			const completion = await completeLocalChat(promptMessages, {
+				maxTokens: 420,
+				temperature: 0.15,
+			})
+			const triage = parseCrashTriageResponse(
+				completion.text,
+				completion.model,
+				completion.durationMs,
+				detail.issue.source,
+			)
+			return {
+				success: true,
+				data: triage,
+			}
+		} catch (error) {
+			if (error instanceof LocalLlmUnavailableError) {
+				set.status = 503
+				return {
+					success: false,
+					code: "LOCAL_LLM_UNAVAILABLE",
+					message: error.message,
+				}
+			}
+			set.status = 500
+			return {
+				success: false,
+				message: `Failed to triage crash issue: ${error instanceof Error ? error.message : String(error)}`,
 			}
 		}
 	})
@@ -172,7 +226,10 @@ export const crashlyticsRoutes = new Elysia({ prefix: "/api/crashlytics" })
 				)
 				if (!updated) {
 					set.status = 404
-					return { success: false, message: `Crash issue #${issueId} not found` }
+					return {
+						success: false,
+						message: `Crash issue #${issueId} not found`,
+					}
 				}
 				return {
 					success: true,

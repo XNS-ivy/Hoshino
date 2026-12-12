@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, utils, security, ssrf, timeout]
 aliases: [networkGuard, assertSafeExternalUrl, fetchBoundedBuffer, runCommandWithTimeout]
-updated: 2026-12-04
+updated: 2026-12-11
 ---
 
 # 🛡️ SSRF & Subprocess Timeout Guard (`networkGuard.ts`)
@@ -18,4 +18,4 @@ updated: 2026-12-04
 - **`assertSafeExternalUrl(rawUrl: string): string`**: Enforces strictly `http:` / `https:` URLs and rejects private/reserved destinations.
 - **`withTimeout<T>(promise, timeoutMs, timeoutMessage, errorName?): Promise<T>`**: Races async operations against a strict deadline and clears timers cleanly.
 - **`fetchBoundedBuffer(rawUrl, options?)`**: Performs SSRF-checked external fetch with `AbortSignal.timeout` and streaming chunk accumulation bounded by `maxBytes` (default `50 MB`), returning `{ buffer, contentType?, contentDisposition? }`.
-- **`runCommandWithTimeout(cmd: string[], timeoutMs = 35_000)`**: Spawns child processes (`ffmpeg`, `ffprobe`) with automatic `proc.kill()` on timeout and `MediaConversionError` naming.
+- **`runCommandWithTimeout(cmd: string[], timeoutMs = 35_000)`**: Spawns child processes (`ffmpeg`, `ffprobe`, resolved via [[Hoshino-Backend/utils/androidShim\|androidShim.resolveNativeBinary()]]) cleanly across `Bun.spawn` and Node.js `child_process.spawn` with automatic kill-on-timeout and `MediaConversionError` naming.

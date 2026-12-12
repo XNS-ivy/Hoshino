@@ -2,6 +2,7 @@ import {
 	type MessageRecord,
 	messageRepository,
 } from "@repositories/message.repository"
+import { processImage } from "@utils/imageProcessor"
 import { convertToVoiceNote } from "@utils/media"
 import { assertSafeExternalUrl, fetchBoundedBuffer } from "@utils/networkGuard"
 import {
@@ -18,7 +19,6 @@ import {
 	type WAMessage,
 	type WAMessageKey,
 } from "baileys"
-import sharp from "sharp"
 import { findStoredMessage } from "../socket"
 
 export const MAX_WEB_MEDIA_BYTES = 25 * 1024 * 1024 // 25 MB safety limit
@@ -272,7 +272,7 @@ export async function buildOutgoingMessageContent(
 				input.fileName,
 			)
 			if (!animated) {
-				const meta = await sharp(buffer, { animated: true })
+				const meta = await processImage(buffer, { animated: true })
 					.metadata()
 					.catch(() => null)
 				if ((meta?.pages ?? 1) > 1) {

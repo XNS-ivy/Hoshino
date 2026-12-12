@@ -1,7 +1,7 @@
 ---
 tags: [memory, frontend, components, chat, moc]
 aliases: [Frontend Chat Components MOC]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # 💬 Frontend Chat Console Components (`src/components/chat/`)
@@ -19,3 +19,4 @@ updated: 2026-12-09
 | `ChatInputFooter.tsx` | Full 9-mode composer & inline Edit bar hosting attachment/poll/location/contact inputs | [[Hoshino-Frontend/components/chat/ChatInputFooter\|ChatInputFooter]] | [ChatInputFooter.tsx](../../../../Hoshino-Frontend/src/components/chat/ChatInputFooter.tsx) |
 | `ChatAttachmentPanel.tsx` | Media upload/URL switcher, mic voice-note recorder & sticker/document inputs | [[Hoshino-Frontend/components/chat/ChatAttachmentPanel\|ChatAttachmentPanel]] | [ChatAttachmentPanel.tsx](../../../../Hoshino-Frontend/src/components/chat/ChatAttachmentPanel.tsx) |
 | `chatHelpers.ts` | Shared pure message content parsers, reaction grouping & duration formatters | [[Hoshino-Frontend/components/chat/chatHelpers\|chatHelpers]] | [chatHelpers.ts](../../../../Hoshino-Frontend/src/components/chat/chatHelpers.ts) |
+| `ChatUnreadSummaryCard.tsx` | Inline on-device local LLM digest card (`keyTopics`, `actionItems`, latency) | [[Hoshino-Frontend/components/chat/ChatUnreadSummaryCard\|ChatUnreadSummaryCard]] | [ChatUnreadSummaryCard.tsx](../../../../Hoshino-Frontend/src/components/chat/ChatUnreadSummaryCard.tsx) |
