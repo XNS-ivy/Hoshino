@@ -18,7 +18,9 @@ const command: ICommand = {
 	execute: async (_args: string[], ctx: CommandContext) => {
 		try {
 			const { canonicalJid: senseiJid } = await resolveCanonicalSensei(ctx)
-			const baSettings = await gachaRepository.getBlueArchiveSettings(ctx.agentId)
+			const baSettings = await gachaRepository.getBlueArchiveSettings(
+				ctx.agentId,
+			)
 			const sparkThreshold = baSettings.sparkCost ?? 200
 			const profile = await gachaRepository.getOrCreateProfile(
 				ctx.agentId,
@@ -77,4 +79,3 @@ const command: ICommand = {
 }
 
 export default command
-

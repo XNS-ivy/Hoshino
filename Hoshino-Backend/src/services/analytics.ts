@@ -195,7 +195,11 @@ export interface AnalyticsBlueArchiveStats {
 		raids: number
 		duels: number
 	}>
-	eventBreakdown: Array<{ eventName: string; count: number; totalValue: number }>
+	eventBreakdown: Array<{
+		eventName: string
+		count: number
+		totalValue: number
+	}>
 }
 
 export interface AnalyticsHttpStats {
@@ -425,7 +429,8 @@ class AnalyticsService {
 			sessionId: input.sessionId ? input.sessionId.slice(0, 120) : null,
 			chatJid: input.chatJid ? input.chatJid.slice(0, 255) : null,
 			durationMs:
-				typeof input.durationMs === "number" && Number.isFinite(input.durationMs)
+				typeof input.durationMs === "number" &&
+				Number.isFinite(input.durationMs)
 					? Number(input.durationMs.toFixed(2))
 					: null,
 			value:
@@ -857,9 +862,15 @@ class AnalyticsService {
 		const agentId = normalizeFilterValue(filters.agentId)
 		const platform = normalizeFilterValue(filters.platform)
 
-		const [summaryRows, minuteRows, platformRows, agentRows, topRows, feedRows] =
-			await Promise.all([
-				sql`
+		const [
+			summaryRows,
+			minuteRows,
+			platformRows,
+			agentRows,
+			topRows,
+			feedRows,
+		] = await Promise.all([
+			sql`
 					SELECT
 						COUNT(DISTINCT user_id) FILTER (WHERE user_id IS NOT NULL)::int AS active_users,
 						COUNT(*)::int AS events_30m
@@ -869,7 +880,7 @@ class AnalyticsService {
 					  AND (${agentId}::text IS NULL OR agent_id = ${agentId})
 					  AND (${platform}::text IS NULL OR platform = ${platform})
 				`,
-				sql`
+			sql`
 					SELECT
 						TO_CHAR(gs.bucket AT TIME ZONE 'UTC', 'HH24:MI') AS minute,
 						COALESCE(COUNT(e.id), 0)::int AS events,
@@ -887,7 +898,7 @@ class AnalyticsService {
 					GROUP BY gs.bucket
 					ORDER BY gs.bucket ASC
 				`,
-				sql`
+			sql`
 					SELECT platform, COUNT(*)::int AS count
 					FROM public.analytics_events
 					WHERE occurred_at >= NOW() - INTERVAL '30 minutes'
@@ -897,7 +908,7 @@ class AnalyticsService {
 					GROUP BY platform
 					ORDER BY count DESC
 				`,
-				sql`
+			sql`
 					SELECT COALESCE(agent_id, 'global') AS agent_id, COUNT(*)::int AS count
 					FROM public.analytics_events
 					WHERE occurred_at >= NOW() - INTERVAL '30 minutes'
@@ -908,7 +919,7 @@ class AnalyticsService {
 					ORDER BY count DESC
 					LIMIT 10
 				`,
-				sql`
+			sql`
 					SELECT
 						event_name AS "eventName",
 						category,
@@ -923,7 +934,7 @@ class AnalyticsService {
 					ORDER BY count DESC
 					LIMIT 15
 				`,
-				sql`
+			sql`
 					SELECT
 						id::int AS id,
 						app_id AS "appId",
@@ -946,7 +957,7 @@ class AnalyticsService {
 					ORDER BY occurred_at DESC, id DESC
 					LIMIT 50
 				`,
-			])
+		])
 
 		const events30m = Number(summaryRows[0]?.events_30m || 0)
 
@@ -1626,8 +1637,7 @@ class AnalyticsService {
 			dau,
 			wau,
 			mau,
-			stickinessPercent:
-				mau > 0 ? Number(((dau / mau) * 100).toFixed(1)) : 0,
+			stickinessPercent: mau > 0 ? Number(((dau / mau) * 100).toFixed(1)) : 0,
 			newUsersInRange,
 			returningUsersInRange,
 			totalKnownUsers: Number(knownUsersRows[0]?.total_known || 0),

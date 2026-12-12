@@ -69,7 +69,9 @@ describe("TASK-014 Downloader, Gemini Multimodal & Creative Stickers", () => {
 	})
 
 	test("inferMediaKindFromUrl and sniffMediaBuffer detect RapidCDN MP4 streams and reject HTML", async () => {
-		const header = Buffer.from(JSON.stringify({ typ: "JWT", alg: "HS256" })).toString("base64url")
+		const header = Buffer.from(
+			JSON.stringify({ typ: "JWT", alg: "HS256" }),
+		).toString("base64url")
 		const videoPayload = Buffer.from(
 			JSON.stringify({
 				url: "https://scontent.cdninstagram.com/o1/v/t2/f2/reel.mp4?dl=1",
@@ -84,10 +86,14 @@ describe("TASK-014 Downloader, Gemini Multimodal & Creative Stickers", () => {
 		).toString("base64url")
 
 		expect(
-			inferMediaKindFromUrl(`https://d.rapidcdn.app/v2?token=${header}.${videoPayload}.sig&dl=1`),
+			inferMediaKindFromUrl(
+				`https://d.rapidcdn.app/v2?token=${header}.${videoPayload}.sig&dl=1`,
+			),
 		).toBe("video")
 		expect(
-			inferMediaKindFromUrl(`https://d.rapidcdn.app/v2?token=${header}.${imagePayload}.sig&dl=1`),
+			inferMediaKindFromUrl(
+				`https://d.rapidcdn.app/v2?token=${header}.${imagePayload}.sig&dl=1`,
+			),
 		).toBe("image")
 
 		// MP4 served under application/octet-stream must sniff as video/mp4

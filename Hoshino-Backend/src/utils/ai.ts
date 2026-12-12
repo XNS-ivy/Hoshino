@@ -482,9 +482,7 @@ const modelCooldownUntil = new Map<string, number>()
 
 function markModelCooldown(modelName: string, status?: number): void {
 	const duration =
-		status === 404
-			? MODEL_UNAVAILABLE_COOLDOWN_MS
-			: MODEL_TRANSIENT_COOLDOWN_MS
+		status === 404 ? MODEL_UNAVAILABLE_COOLDOWN_MS : MODEL_TRANSIENT_COOLDOWN_MS
 	modelCooldownUntil.set(modelName, Date.now() + duration)
 }
 

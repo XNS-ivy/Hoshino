@@ -29,7 +29,10 @@ export interface AgentBlueArchiveSettings {
 	updatedAt?: string
 }
 
-export const DEFAULT_BLUEARCHIVE_SETTINGS: Omit<AgentBlueArchiveSettings, "agentId"> = {
+export const DEFAULT_BLUEARCHIVE_SETTINGS: Omit<
+	AgentBlueArchiveSettings,
+	"agentId"
+> = {
 	gacha3StarRate: 3.0,
 	gacha2StarRate: 18.5,
 	gacha1StarRate: 78.5,
@@ -714,7 +717,10 @@ export class GachaRepository {
 				.filter((n) => !Number.isNaN(n))
 		}
 		if (typeof val === "string") {
-			const trimmed = val.trim().replace(/^\{|\}$/g, "").trim()
+			const trimmed = val
+				.trim()
+				.replace(/^\{|\}$/g, "")
+				.trim()
 			if (!trimmed) return []
 			return trimmed
 				.split(",")
@@ -1275,11 +1281,20 @@ export class GachaRepository {
 	public async consumeMaterialsAndCredits(
 		agentId: string,
 		userJid: string,
-		requirements: Array<{ itemId: number; itemName: string; requiredCount: number }>,
+		requirements: Array<{
+			itemId: number
+			itemName: string
+			requiredCount: number
+		}>,
 		creditCost: number,
 	): Promise<{
 		success: boolean
-		missingItems?: Array<{ itemId: number; itemName: string; owned: number; required: number }>
+		missingItems?: Array<{
+			itemId: number
+			itemName: string
+			owned: number
+			required: number
+		}>
 		missingCredits?: number
 	}> {
 		const profile = await this.getOrCreateProfile(agentId, userJid)
@@ -1368,7 +1383,8 @@ export class GachaRepository {
 		const count = updates.count ?? current.count
 		const level = updates.level ?? current.level
 		const exSkillLevel = updates.exSkillLevel ?? current.exSkillLevel
-		const normalSkillLevel = updates.normalSkillLevel ?? current.normalSkillLevel
+		const normalSkillLevel =
+			updates.normalSkillLevel ?? current.normalSkillLevel
 		const passiveSkillLevel =
 			updates.passiveSkillLevel ?? current.passiveSkillLevel
 		const subSkillLevel = updates.subSkillLevel ?? current.subSkillLevel

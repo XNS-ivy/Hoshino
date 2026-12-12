@@ -105,4 +105,3 @@ const command: ICommand = {
 }
 
 export default command
-

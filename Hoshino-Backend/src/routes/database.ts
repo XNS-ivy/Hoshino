@@ -57,7 +57,8 @@ export const databaseRoutes = new Elysia({ prefix: "/api/database" })
 				return {
 					success: true,
 					data: updated,
-					message: "Database, log, and analytics retention settings updated successfully",
+					message:
+						"Database, log, and analytics retention settings updated successfully",
 				}
 			} catch (error) {
 				set.status = 500

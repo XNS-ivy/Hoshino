@@ -221,6 +221,8 @@ describe("Android Shims & Portable ImageProcessor Fallback", () => {
 		)
 			.png()
 			.toBuffer()
-		expect(cardPng.subarray(0, 4)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+		expect(cardPng.subarray(0, 4)).toEqual(
+			Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+		)
 	})
 })
