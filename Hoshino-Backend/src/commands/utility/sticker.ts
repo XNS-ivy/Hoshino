@@ -1,6 +1,7 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
 import { logger } from "@utils/logger"
 import {
+	getWebpDimensions,
 	isAnimatedWebpBuffer,
 	makeAnimatedSticker,
 	makeSticker,
@@ -62,7 +63,7 @@ const command: ICommand = {
 
 			if (!targetMsg) {
 				await ctx.reply(
-					`❌ Send or reply to an image/video/GIF with *${ctx.prefix}sticker* to convert it into a sticker!\n\n💡 *Available Options:*\n• *crop* - Crop into a 1:1 square\n• *hq / lq* - High quality / Low quality\n• *cover / fill / contain* - Image fit mode\n• *fps8 / fps12 / fps15 / fps24* - Animated frame rate\n• *1s–30s* (e.g. *5s / 10s / 15s / 30s*) - Max animation duration (up to 30s, <= 5 MB)\n• *PackName | AuthorName* - Custom EXIF Metadata`,
+					`❌ Send or reply to an image/video/GIF with *${ctx.prefix}sticker* to convert it into a sticker!\n\n💡 *Available Options:*\n• *crop* - Crop into a 1:1 square\n• *hq / lq* - High quality / Low quality\n• *cover / fill / contain* - Image fit mode\n• *fps8 / fps12 / fps15 / fps24* - Animated frame rate\n• *1s–30s* (e.g. *5s / 10s / 15s / 30s*) - Max animation duration (up to 30s, <= 950 KB WebP)\n• *PackName | AuthorName* - Custom EXIF Metadata`,
 				)
 				return
 			}
@@ -96,13 +97,18 @@ const command: ICommand = {
 			}
 
 			const isAnimatedOutput = isAnimated && isAnimatedWebpBuffer(stickerBuffer)
+			const { width, height } = getWebpDimensions(stickerBuffer)
+			logger.info(
+				"/commands/utility/sticker.ts",
+				`Sending ${isAnimatedOutput ? "animated" : "static"} sticker (${(stickerBuffer.length / 1024).toFixed(1)} KB, ${width}x${height}) to ${ctx.jid}`,
+			)
 			await ctx.sock.sendMessage(
 				ctx.jid,
 				{
 					sticker: stickerBuffer,
 					...(isAnimatedOutput ? { isAnimated: true } : {}),
-					width: 512,
-					height: 512,
+					width,
+					height,
 				},
 				{ quoted: ctx.rawMsg },
 			)

@@ -1,7 +1,7 @@
 import { sendMediaAlbumFromUrls } from "@modules/baileys/utils/albumHelper"
 import type { WAMessage, WASocket } from "baileys"
 import { aio, igdl, threads } from "btch-downloader"
-import { withYtdlpCookies } from "./cookies"
+import { readHttpCookieHeader, withYtdlpCookies } from "./cookies"
 import { logger } from "./logger"
 import {
 	normalizeImageForWhatsapp,
@@ -259,6 +259,8 @@ async function extractInstagramWithYtdlp(
 ): Promise<YtdlpExtractionOutput> {
 	const ytdlOpts = await withYtdlpCookies("instagram", {
 		dumpSingleJson: true,
+		skipDownload: true,
+		ignoreNoFormatsError: true,
 		noWarnings: true,
 		socketTimeout: 10,
 		retries: 2,
@@ -330,6 +332,100 @@ async function fetchAndSniffMedia(item: InstagramMediaItem) {
 	return { downloaded, sniffed }
 }
 
+function decodeEscapedHtmlUrl(raw: string): string {
+	return raw
+		.replace(/\\u0026/gi, "&")
+		.replace(/\\u003d/gi, "=")
+		.replace(/\\u002f/gi, "/")
+		.replace(/\\\//g, "/")
+		.replace(/&amp;/gi, "&")
+		.trim()
+}
+
+function isInstagramPlaceholderUrl(rawUrl: string): boolean {
+	const lower = rawUrl.toLowerCase()
+	return (
+		lower.includes("/rsrc.php") ||
+		lower.includes("static.cdninstagram.com") ||
+		lower.includes("favicon")
+	)
+}
+
+async function extractInstagramFromCrawlerHtml(cleanUrl: string): Promise<{
+	items: InstagramMediaItem[]
+	caption?: string
+}> {
+	const cookieHeader = await readHttpCookieHeader("instagram", cleanUrl)
+	const crawlerUas = [
+		"facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+		"WhatsApp/2.23.20.0",
+	]
+
+	for (const ua of crawlerUas) {
+		try {
+			const res = await fetchBoundedBuffer(cleanUrl, {
+				timeoutMs: 12_000,
+				maxBytes: 4 * 1024 * 1024,
+				headers: {
+					"User-Agent": ua,
+					Accept:
+						"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+					...(cookieHeader ? { Cookie: cookieHeader } : {}),
+				},
+			})
+			const html = res.buffer.toString("utf8")
+			const items: InstagramMediaItem[] = []
+
+			const ogVideoMatch =
+				/<meta[^>]+property=["']og:video(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i.exec(
+					html,
+				) ||
+				/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:video(?::secure_url)?["']/i.exec(
+					html,
+				)
+			if (ogVideoMatch?.[1]) {
+				const videoUrl = decodeEscapedHtmlUrl(ogVideoMatch[1])
+				if (videoUrl && !isInstagramPlaceholderUrl(videoUrl)) {
+					items.push({ kind: "video", url: videoUrl })
+				}
+			}
+
+			const ogImageMatches = [
+				...html.matchAll(
+					/<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/gi,
+				),
+				...html.matchAll(
+					/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::secure_url)?["']/gi,
+				),
+			]
+			for (const match of ogImageMatches) {
+				if (!match[1]) continue
+				const imgUrl = decodeEscapedHtmlUrl(match[1])
+				if (imgUrl && !isInstagramPlaceholderUrl(imgUrl)) {
+					items.push({ kind: "image", url: imgUrl })
+				}
+			}
+
+			const titleMatch =
+				/<meta[^>]+property=["'](?:og:description|og:title)["'][^>]+content=["']([^"']+)["']/i.exec(
+					html,
+				)
+			const caption = titleMatch?.[1]
+				? decodeEscapedHtmlUrl(titleMatch[1]).slice(0, 600)
+				: undefined
+
+			const deduped = deduplicateMediaItems(items)
+			if (deduped.length > 0) {
+				return { items: deduped, caption }
+			}
+		} catch {
+			// Try next crawler User-Agent
+		}
+	}
+
+	return { items: [] }
+}
+
 /**
  * Extracts public Instagram (Posts, Reels, Carousels) or Threads media URLs cleanly.
  */
@@ -346,8 +442,7 @@ export async function extractInstagramOrThreadsMedia(
 	const collected: InstagramMediaItem[] = []
 	let caption: string | undefined
 	let author: string | undefined
-	const mayBeCarousel =
-		!threadsPost && !/\/(?:reel|reels|tv)\//i.test(cleanUrl)
+	const mayBeCarousel = !threadsPost && !/\/(?:reel|reels|tv)\//i.test(cleanUrl)
 
 	// 1. For Instagram: try yt-dlp first (automatically uses cookies/instagram-cookie.txt if present)
 	if (!threadsPost) {
@@ -507,6 +602,20 @@ export async function extractInstagramOrThreadsMedia(
 			logger.warn(
 				"/utils/instagram.ts",
 				`AIO fallback failed for ${cleanUrl}: ${err}`,
+			)
+		}
+	}
+
+	// 4. Fallback C: Social crawler OpenGraph HTML extraction for Instagram when yt-dlp/btch are rate-limited or photo-blocked
+	if (collected.length === 0 && !threadsPost) {
+		try {
+			const crawlerRes = await extractInstagramFromCrawlerHtml(cleanUrl)
+			if (!caption && crawlerRes.caption) caption = crawlerRes.caption
+			collected.push(...crawlerRes.items)
+		} catch (err) {
+			logger.warn(
+				"/utils/instagram.ts",
+				`Crawler OpenGraph fallback failed for ${cleanUrl}: ${err}`,
 			)
 		}
 	}

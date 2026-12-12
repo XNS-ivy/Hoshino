@@ -29,7 +29,7 @@ Validates external URLs against allowlisted Instagram (`/p/`, `/reel/`, `/reels/
 Decodes CDN hints (`scontent` vs `.mp4` tokens) and prefers progressive combined A/V `mp4` streams over video-only DASH formats, with image/thumbnail fallback (`pickYtdlpEntryOrImage`) when a `yt-dlp` carousel entry lacks video formats.
 
 ### `extractInstagramOrThreadsMedia(rawUrl: string): Promise<InstagramDownloadResult>`
-Normalizes URLs (`normalizeSocialUrl`) and cascades across `yt-dlp` (with `instagram-cookie.txt`), `igdl()`, and `aio()`, intentionally continuing to `igdl()`/`aio()` whenever `/p/` or `/share/` carousels return `<= 1` item from `yt-dlp` so multi-slide photo+video posts are preserved in full (`collected.length > 1`).
+Normalizes URLs (`normalizeSocialUrl`) and cascades across `yt-dlp` (with `instagram-cookie.txt`, `skipDownload: true`, and `ignoreNoFormatsError: true` so photo/multi-image carousels emit thumbnail metadata instead of failing `No video formats found!`), `igdl()`, `aio()`, and social crawler OpenGraph HTML (`facebookexternalhit/1.1` / `WhatsApp/2.23.20.0`), intentionally continuing past `yt-dlp` whenever `/p/` or `/share/` carousels return `<= 1` item so multi-slide posts are preserved in full (`collected.length > 1`).
 
 ### `deliverInstagramOrThreadsMedia({ sock, jid, quoted, result }): Promise<{ deliveredCount: number; mediaSummary: string }>`
 - **Single Media**: Downloads bounded buffer with `Referer` header, sniffs bytes via `sniffMediaBuffer()`, skips proxy HTML pages, normalizes images (`normalizeImageForWhatsapp()` -> `image/jpeg`) and transcodes videos (`transcodeForWhatsapp()` -> `video/mp4`).

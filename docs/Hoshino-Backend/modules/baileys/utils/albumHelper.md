@@ -21,8 +21,8 @@ updated: 2026-12-11
 ---
 
 ## 📦 Exports & Interfaces
-- `MediaAlbumItem`: `{ kind: "image" | "video"; buffer: Buffer; caption?: string; mimetype?: string }`
-- `AlbumSourceUrl`: `{ kind: "image" | "video"; url: string; mimetype?: string; headers?: Record<string, string> }`
+- `MediaAlbumItem`: `{ kind: "image" | "video"; buffer: Buffer; caption?: string; mimetype?: string; gifPlayback?: boolean }`
+- `AlbumSourceUrl`: `{ kind: "image" | "video" | "gif"; url: string; mimetype?: string; headers?: Record<string, string> }`
 - `SendMediaAlbumOptions`: `{ quoted?: WAMessage; headerCaption?: string; maxItems?: number }`
 
 ---
@@ -35,4 +35,4 @@ updated: 2026-12-11
 - Tracks `sentIndices` during native dispatch: if relay fails mid-album, falls back to sequential standalone messages ONLY for unsent indices, isolating per-slide send errors so one bad slide does not abort the rest of the album.
 
 ### `sendMediaAlbumFromUrls(sock: WASocket, jid: string, sources: AlbumSourceUrl[], options?: SendMediaAlbumOptions): Promise<number>`
-Caps at `<= 10` slides, validates each URL via `assertSafeExternalUrl()`, downloads buffers concurrently with bounded retry (`fetchSlideBufferWithRetry`), sniffs binary magic bytes (`sniffMediaBuffer()`), skips non-media HTML pages, normalizes images via `normalizeImageForWhatsapp()` (`image/jpeg`), transcodes videos sequentially via `transcodeForWhatsapp()` (avoiding concurrent `ffmpeg` saturation), and dispatches via `sendMediaAlbum()`.
+Caps at `<= 10` slides, validates each URL via `assertSafeExternalUrl()`, downloads buffers concurrently with bounded retry (`fetchSlideBufferWithRetry`), sniffs binary magic bytes (`sniffMediaBuffer()`), skips non-media HTML pages, normalizes static images via `normalizeImageForWhatsapp()` (`image/jpeg`), transcodes videos & animated GIFs (`kind: "gif"` or multi-frame `image/gif`) sequentially via `transcodeForWhatsapp()` (preserving `gifPlayback: true` without concurrent `ffmpeg` saturation), and dispatches via `sendMediaAlbum()`.

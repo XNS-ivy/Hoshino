@@ -65,7 +65,7 @@ const command: ICommand = {
 			const targetMsg = await resolveVideoTarget(ctx)
 			if (!targetMsg) {
 				await ctx.reply(
-					`❌ Send or reply to a video with audio using *${ctx.prefix}soundsticker* to convert it into a Sound Sticker!\n\n💡 *Available Options:*\n• *crop* - Crop into a 1:1 square\n• *hq / lq* - High quality / Low quality\n• *cover / fill / contain* - Fit mode\n• *fps8 / fps12 / fps15 / fps24* - Frame rate\n• *1s–30s* (e.g. *5s / 10s / 15s / 30s*) - Max duration (up to 30s, <= 5 MB total)\n• *PackName | AuthorName* - Custom EXIF Metadata`,
+					`❌ Send or reply to a video with audio using *${ctx.prefix}soundsticker* to convert it into a Sound Sticker!\n\n💡 *Available Options:*\n• *crop* - Crop into a 1:1 square\n• *hq / lq* - High quality / Low quality\n• *cover / fill / contain* - Fit mode\n• *fps8 / fps12 / fps15 / fps24* - Frame rate\n• *1s–30s* (e.g. *5s / 10s / 15s / 30s*) - Max duration (up to 30s, <= 950 KB WebP + <= 1 MB audio)\n• *PackName | AuthorName* - Custom EXIF Metadata`,
 				)
 				return
 			}
@@ -97,6 +97,10 @@ const command: ICommand = {
 			)
 			const stickerOpt = parseStickerOptions(args)
 			const soundSticker = await makeSoundSticker(mediaBuffer, stickerOpt)
+			logger.info(
+				"/commands/utility/soundsticker.ts",
+				`Sending sound sticker (webp=${(soundSticker.sticker.length / 1024).toFixed(1)} KB, audio=${(soundSticker.audio.length / 1024).toFixed(1)} KB, duration=${soundSticker.durationSec.toFixed(2)}s, animated=${soundSticker.isAnimated}) to ${ctx.jid}`,
+			)
 
 			await sendSoundSticker(ctx.sock, ctx.jid, {
 				sticker: soundSticker.sticker,

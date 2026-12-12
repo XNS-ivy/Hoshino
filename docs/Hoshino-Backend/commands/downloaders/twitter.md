@@ -19,6 +19,6 @@ updated: 2026-12-11
 
 ## ⚙️ Execution Logic
 1. Creates an editable progress bubble via [[Hoshino-Backend/modules/baileys/utils/progressMessage|createProgressReporter()]], validates URL via `isValidTwitterUrl()`, and calls `downloadTwitterMedia(targetUrl)`.
-2. Dispatches single `image` (with resolved `mimetype`), grouped native album carousels for both mixed-media `type === "album"` (`result.items`) and `type === "images"` (`sendMediaAlbumFromUrls()`, up to 10 slides, calling `progress.fail()` when `sentCount === 0`), looping `gif` (`gifPlayback: true`), or `video` (`document` fallback if `> 60 MB`), updating status via `progress.complete()`.
+2. Dispatches single `image` (with resolved `mimetype`), grouped native album carousels for both mixed-media `type === "album"` (`result.items`, preserving `kind: "gif"` -> `gifPlayback: true` on multi-GIF albums) and `type === "images"` (`sendMediaAlbumFromUrls()`, up to 10 slides, calling `progress.fail()` when `sentCount === 0`), looping `gif` (`gifPlayback: true`), or `video` (`document` fallback if `> 60 MB`), updating status via `progress.complete()`.
 3. Detects private/protected account failures and updates progress via `progress.fail()`.
 - **Dependencies**: [[Hoshino-Backend/utils/twitter|twitter.ts]], [[Hoshino-Backend/modules/baileys/utils/albumHelper|albumHelper.ts]], [[Hoshino-Backend/modules/baileys/utils/progressMessage|progressMessage.ts]], [[Hoshino-Backend/utils/logger|logger.ts]]

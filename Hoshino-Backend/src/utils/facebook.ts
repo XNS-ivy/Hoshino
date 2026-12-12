@@ -132,12 +132,7 @@ function isTrustedFacebookPhotoHost(rawUrl: string): boolean {
 	try {
 		const parsed = new URL(rawUrl)
 		const host = parsed.hostname.toLowerCase()
-		return (
-			host.includes("scontent") ||
-			host.endsWith(".fbcdn.net") ||
-			(host === "lookaside.fbsbx.com" &&
-				parsed.pathname.includes("/lookaside/crawler/media/"))
-		)
+		return host.includes("scontent") || host.endsWith(".fbcdn.net")
 	} catch {
 		return false
 	}
@@ -342,6 +337,7 @@ async function extractFacebookPhotos(
 	let title = "Facebook Photo"
 
 	// Strategy 1: Fetch HTML using social-crawler UAs (returns og:image + scontent photos instead of SPA shell)
+	const collectedCandidates: string[] = []
 	for (const ua of FB_CRAWLER_USER_AGENTS) {
 		try {
 			const safeUrl = assertSafeExternalUrl(cleanUrl)
@@ -366,12 +362,20 @@ async function extractFacebookPhotos(
 				title = parsed.title
 			}
 			if (parsed.images.length > 0) {
-				extractedImages = parsed.images
-				break
+				collectedCandidates.push(...parsed.images)
+				if (parsed.images.some(isTrustedFacebookPhotoHost)) {
+					break
+				}
 			}
 		} catch {
 			// Try next crawler User-Agent
 		}
+	}
+	if (collectedCandidates.length > 0) {
+		const deduped = deduplicateFacebookPhotoUrls(collectedCandidates)
+		const trusted = deduped.filter(isTrustedFacebookPhotoHost)
+		const untrusted = deduped.filter((u) => !isTrustedFacebookPhotoHost(u))
+		extractedImages = [...trusted, ...untrusted]
 	}
 
 	// Strategy 2: getLinkPreview with crawler UA and strict icon filtering

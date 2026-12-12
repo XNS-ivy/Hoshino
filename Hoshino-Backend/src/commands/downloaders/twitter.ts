@@ -68,10 +68,7 @@ const command: ICommand = {
 			) {
 				const albumSources = result.items?.length
 					? result.items.map((item) => ({
-							kind:
-								item.kind === "image"
-									? ("image" as const)
-									: ("video" as const),
+							kind: item.kind,
 							url: item.url,
 						}))
 					: (result.images || []).map((url) => ({
