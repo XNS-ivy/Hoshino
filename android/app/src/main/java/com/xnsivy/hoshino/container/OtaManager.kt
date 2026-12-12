@@ -15,10 +15,10 @@ import java.net.URL
 
 /**
  * Coordinates Layer-2 GitHub Releases OTA checks, SHA-256 verification, atomic Slot A/B unpacking,
- * and 30-second `/api/system/version` health watchdog auto-rollback.
+ * and 60-second `/api/system/version` health watchdog auto-rollback.
  */
 object OtaManager {
-    private const val WATCHDOG_TIMEOUT_MS = 30_000L
+    private const val WATCHDOG_TIMEOUT_MS = 60_000L
     private const val WATCHDOG_POLL_MS = 1_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -153,6 +153,24 @@ object OtaManager {
                 targetSlotDir.mkdirs()
                 TarGzExtractor.extractTarGz(verifiedArchive, targetSlotDir)
 
+                // Step 3 -> Preflight native runtime before attempting live slot swap
+                val nativeNode = ContainerFilesystemLayout.resolveNativeNodeLibrary(appContext)
+                if (nativeNode == null) {
+                    val msg =
+                        "Staged v${manifest.bundleVersion} in ${targetSlot.folderName()}, but native libnode.so is missing in this APK. Install full-native CI APK to boot."
+                    HoshinoContainerManager.updateOtaState {
+                        it.copy(
+                            phase = OtaPhase.APK_UPGRADE_REQUIRED,
+                            stepIndex = 3,
+                            progressPercent = 100,
+                            requiresApkUpgrade = true,
+                            statusMessage = msg,
+                        )
+                    }
+                    HoshinoContainerManager.appendLog(ContainerLogLevel.WARN, "OtaManager", msg)
+                    return@launch
+                }
+
                 // Step 4: Tentative swap & isolated :container restart
                 HoshinoContainerManager.updateOtaState {
                     it.copy(
@@ -173,19 +191,19 @@ object OtaManager {
                     pendingVersion = manifest.bundleVersion,
                 )
                 ContainerFilesystemLayout.saveOtaPersistedState(appContext, pendingPersisted)
-                HoshinoContainerManager.restartContainer(
+                HoshinoContainerManager.awaitStopAndRestartContainer(
                     context = appContext,
                     slotOverride = targetSlot,
                     versionOverride = manifest.bundleVersion,
                 )
 
-                // Step 5: 30s health probe watchdog
+                // Step 5: 60s health probe watchdog
                 HoshinoContainerManager.updateOtaState {
                     it.copy(
                         phase = OtaPhase.PROBING,
                         stepIndex = 5,
                         progressPercent = 90,
-                        statusMessage = "Probing /api/system/version (30s watchdog)...",
+                        statusMessage = "Probing /api/system/version (60s watchdog)...",
                     )
                 }
 
@@ -240,7 +258,7 @@ object OtaManager {
                         failedVersion = manifest.bundleVersion,
                         previousVersion = previousPersisted.installedVersion,
                         previousSha = previousPersisted.installedSha256,
-                        reason = "30s health probe timed out on ${targetSlot.folderName()} v${manifest.bundleVersion}",
+                        reason = "60s health probe timed out on ${targetSlot.folderName()} v${manifest.bundleVersion}",
                     )
                 }
             } catch (err: Throwable) {

@@ -168,6 +168,12 @@ fun OtaAndAiScreen(
             )
 
             if (ota.requiresApkUpgrade && ota.latestManifest != null) {
+                val nativeNeedsVersion = ota.latestManifest.requiresApkUpgrade(BuildConfig.VERSION_CODE)
+                val gateMsg = if (nativeNeedsVersion) {
+                    "Release v${ota.latestManifest.bundleVersion} requires Layer-1 APK versionCode >= ${ota.latestManifest.minNativeVersion}. Upgrade APK from GitHub Releases first."
+                } else {
+                    "Bundle v${ota.latestManifest.bundleVersion} requires full-native Layer-1 APK (libnode.so + JNI bridge). Install app-debug.apk from GitHub Actions CI."
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -184,7 +190,7 @@ fun OtaAndAiScreen(
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        text = "Release v${ota.latestManifest.bundleVersion} requires Layer-1 APK versionCode >= ${ota.latestManifest.minNativeVersion}. Upgrade APK from GitHub Releases first.",
+                        text = gateMsg,
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.statusAmber,
                     )
