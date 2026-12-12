@@ -1,5 +1,6 @@
 package com.xnsivy.hoshino.container
 
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -322,11 +323,37 @@ object HoshinoContainerManager {
     ) {
         val appContext = context.applicationContext
         scope.launch {
-            lifecycleMutex.withLock {
-                stopInternal(appContext)
-                delay(450L)
+            awaitStopAndRestartContainer(appContext, slotOverride, versionOverride)
+        }
+    }
+
+    /**
+     * Suspends until the old `:container` process exits cleanly, then dispatches a fresh runtime boot.
+     */
+    suspend fun awaitStopAndRestartContainer(
+        context: Context,
+        slotOverride: OtaSlot? = null,
+        versionOverride: String? = null,
+    ) {
+        val appContext = context.applicationContext
+        lifecycleMutex.withLock {
+            stopInternal(appContext)
+            waitForContainerProcessExit(appContext, timeoutMs = 4_000L)
+        }
+        startContainer(appContext, slotOverride, versionOverride)
+    }
+
+    private suspend fun waitForContainerProcessExit(context: Context, timeoutMs: Long) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        val targetProc = "${context.packageName}:container"
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        while (System.currentTimeMillis() < deadline) {
+            val stillAlive = am?.runningAppProcesses?.any { it.processName == targetProc } ?: false
+            if (!stillAlive) {
+                delay(150L)
+                return
             }
-            startContainer(appContext, slotOverride, versionOverride)
+            delay(150L)
         }
     }
 

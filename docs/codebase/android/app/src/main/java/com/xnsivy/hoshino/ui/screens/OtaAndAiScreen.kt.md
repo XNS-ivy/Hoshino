@@ -8,12 +8,12 @@ updated: 2026-12-12
 **Source**: [OtaAndAiScreen.kt](../../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaAndAiScreen.kt) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Android Source
-- **Lines**: 691
+- **Lines**: 697
 - **Symbols**: 4
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `OtaAndAiScreen` | `fun` | [L72-L510](../../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaAndAiScreen.kt#L72-L510) | `fun OtaAndAiScreen(` |
-| `ModelPresetRow` | `fun` | [L515-L617](../../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaAndAiScreen.kt#L515-L617) | `private fun ModelPresetRow(` |
-| `SlotStatusTile` | `fun` | [L620-L649](../../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaAndAiScreen.kt#L620-L649) | `private fun SlotStatusTile(` |
-| `AiToggleRow` | `fun` | [L652-L690](../../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaAndAiScreen.kt#L652-L690) | `private fun AiToggleRow(` |
+| `OtaAndAiScreen` | `fun` | [L72-L516](../../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaAndAiScreen.kt#L72-L516) | `fun OtaAndAiScreen(` |
+| `ModelPresetRow` | `fun` | [L521-L623](../../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaAndAiScreen.kt#L521-L623) | `private fun ModelPresetRow(` |
+| `SlotStatusTile` | `fun` | [L626-L655](../../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaAndAiScreen.kt#L626-L655) | `private fun SlotStatusTile(` |
+| `AiToggleRow` | `fun` | [L658-L696](../../../../../../../../../../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaAndAiScreen.kt#L658-L696) | `private fun AiToggleRow(` |

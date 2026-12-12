@@ -40,7 +40,7 @@ private val ROLLOUT_STEPS = listOf(
     "2. Verify Streaming SHA-256",
     "3. Extract to Inactive Slot",
     "4. Atomic Pointer Swap & Reboot",
-    "5. 30s /api/system/version Probe",
+    "5. /api/system/version Probe (60s)",
 )
 
 /**

@@ -11,7 +11,7 @@ updated: 2026-12-12
 > Sync after code edits via `bun run .agents/skills/code-search/scripts/search-code.ts --sync`.
 
 - **Total Files Indexed**: 298
-- **Total Symbols Indexed**: 1524
+- **Total Symbols Indexed**: 1526
 - **Vector Cache**: `docs/codebase/.cache/tfidf_vectors.json` *(gitignored)*
 
 ## Backend Source (163 files)
@@ -299,10 +299,10 @@ updated: 2026-12-12
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/ContainerFilesystemLayout.kt|android/app/src/main/java/com/xnsivy/hoshino/container/ContainerFilesystemLayout.kt]] — 218 lines, 25 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/ContainerIpcContract.kt|android/app/src/main/java/com/xnsivy/hoshino/container/ContainerIpcContract.kt]] — 31 lines, 1 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/ContainerState.kt|android/app/src/main/java/com/xnsivy/hoshino/container/ContainerState.kt]] — 143 lines, 12 symbols
-- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt|android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt]] — 522 lines, 23 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt|android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt]] — 549 lines, 25 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerService.kt|android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerService.kt]] — 417 lines, 16 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/NodeContainerJni.kt|android/app/src/main/java/com/xnsivy/hoshino/container/NodeContainerJni.kt]] — 74 lines, 5 symbols
-- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/OtaManager.kt|android/app/src/main/java/com/xnsivy/hoshino/container/OtaManager.kt]] — 375 lines, 7 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/OtaManager.kt|android/app/src/main/java/com/xnsivy/hoshino/container/OtaManager.kt]] — 393 lines, 7 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/SlotManifest.kt|android/app/src/main/java/com/xnsivy/hoshino/container/SlotManifest.kt]] — 261 lines, 18 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/llm/LlamaEngine.kt|android/app/src/main/java/com/xnsivy/hoshino/llm/LlamaEngine.kt]] — 285 lines, 18 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/llm/LlamaJniBridge.kt|android/app/src/main/java/com/xnsivy/hoshino/llm/LlamaJniBridge.kt]] — 77 lines, 8 symbols
@@ -314,7 +314,7 @@ updated: 2026-12-12
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerLogsScreen.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerLogsScreen.kt]] — 315 lines, 4 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerScreen.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerScreen.kt]] — 462 lines, 4 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/screens/LocalLogTriageSheet.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/screens/LocalLogTriageSheet.kt]] — 266 lines, 3 symbols
-- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaAndAiScreen.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaAndAiScreen.kt]] — 691 lines, 4 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaAndAiScreen.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaAndAiScreen.kt]] — 697 lines, 4 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaRolloutSheet.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaRolloutSheet.kt]] — 195 lines, 1 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/screens/WebConsoleScreen.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/screens/WebConsoleScreen.kt]] — 324 lines, 5 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/theme/Color.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/theme/Color.kt]] — 93 lines, 2 symbols
