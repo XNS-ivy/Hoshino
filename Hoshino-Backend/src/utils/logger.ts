@@ -1,5 +1,6 @@
 import * as fs from "node:fs"
 import * as path from "node:path"
+import { resolveDataSubdir } from "@utils/androidShim"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -287,7 +288,10 @@ export class Logger {
 		null
 
 	private constructor() {
-		this.logDir = path.resolve(`./${process.env.LOGS_FOLDER_NAME ?? "logs"}`)
+		const envFolderName = process.env.LOGS_FOLDER_NAME ?? "logs"
+		this.logDir = process.env.HOSHINO_DATA_DIR?.trim()
+			? resolveDataSubdir(envFolderName)
+			: path.resolve(`./${envFolderName}`)
 		this.ensureLogDir()
 		this.registerGlobalHandlers()
 	}

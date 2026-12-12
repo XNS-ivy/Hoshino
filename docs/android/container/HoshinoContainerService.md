@@ -1,29 +1,19 @@
 ---
-tags: [android, container, service, foreground-service]
+tags: [android, container, foreground-service, ipc, jni]
 aliases: [HoshinoContainerService]
-updated: 2026-12-02
+updated: 2026-12-11
 ---
 
-# 🛡️ `HoshinoContainerService.kt` — Persistent Foreground Supervisor
+# 🛡️ `HoshinoContainerService.kt` — Process-Isolated `:container` Service
 
 > **Source**: [HoshinoContainerService.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerService.kt)
+> **Directory MOC**: [[android/container/README|Container Runtime MOC]]
 
----
+## Role & Scope
+Foreground `dataSync` Android `Service` declared with `android:process=":container"` in [AndroidManifest.xml](../../../android/app/src/main/AndroidManifest.xml). Isolating the service in its own OS process ensures clean teardown of Node/V8 and PGlite on container stop or Layer-2 OTA slot switches without crashing or poisoning the main UI process.
 
-## 🎯 Architectural Role
-Runs as an Android `Service` declared with `android:foregroundServiceType="dataSync"` inside [AndroidManifest.xml](../../../android/app/src/main/AndroidManifest.xml) so WhatsApp WebSocket sessions (`baileys`) and local HTTP ports stay alive when backgrounded or locked.
-
----
-
-## 🔧 Lifecycle & Companion API
-
-| Method | Signature | Behavior |
-| :--- | :--- | :--- |
-| `onBind` | `override fun onBind(intent: Intent?): IBinder?` | Returns `null` (started service model) |
-| `onStartCommand` | `override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int` | Handles `ACTION_START` (`promoteToForeground()`, acquires `PARTIAL_WAKE_LOCK` `"Hoshino:ContainerWakeLock"` if `config.acquireWakeLock` is enabled, invokes `HoshinoContainerManager.startContainer(applicationContext)`, returns `START_STICKY`) and `ACTION_STOP` (calls `stopContainer()`, releases wake-lock, `stopForeground(STOP_FOREGROUND_REMOVE)`, `stopSelf()`, returns `START_NOT_STICKY`) |
-| `onDestroy` | `override fun onDestroy()` | Ensures `releaseWakeLock()` runs cleanly |
-| `promoteToForeground` | `private fun promoteToForeground()` | Starts foreground with `NOTIFICATION_ID = 3040` (`ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC` on API 29+) |
-| `buildNotification` | `private fun buildNotification(): Notification` | Displays current mode target (`127.0.0.1:<port>` or remote URL), tap-to-open `MainActivity`, and inline `"Stop"` notification action |
-| `acquireWakeLock` / `releaseWakeLock` | Private helpers | Acquires non-reference-counted `PARTIAL_WAKE_LOCK` (`WAKELOCK_TIMEOUT_MS = 12h`) and releases safely via `runCatching` |
-| `Companion.start` | `fun start(context: Context)` | Dispatches `ACTION_START` via `startForegroundService` on API 26+ or `startService` on older versions |
-| `Companion.stop` | `fun stop(context: Context)` | Dispatches `ACTION_STOP` intent via `startService` |
+## Core Behavior & Methods
+- **IPC (`Messenger` + [[android/container/ContainerIpcContract|ContainerIpcContract]])**: Handles client registration via `handleMessage()`, `onBind()`, and pushes live `notifyStatus()` / `pushLog()` frames through `broadcastIpc()`.
+- **Runtime Execution (`startIsolatedRuntime()`)**: Launches [[android/container/NodeContainerJni|NodeContainerJni]] (`libnode.so` via `node_bridge.cpp`), configures persistent `PARTIAL_WAKE_LOCK` (`acquireWakeLock()` / `releaseWakeLock()`), and promotes a sticky foreground notification (`promoteToForeground()`, `buildNotification()`).
+- **Graceful Shutdown (`requestGracefulNodeShutdown()`)**: Dispatches authenticated `POST /api/system/shutdown` using `HOSHINO_CONTROL_TOKEN` before tearing down the `:container` OS process so PGlite flushes pending WAL pages cleanly.
+- **Static Control Companions**: `HoshinoContainerService.start(...)` and `HoshinoContainerService.stop(context)` triggered from [[android/container/HoshinoContainerManager|HoshinoContainerManager]].

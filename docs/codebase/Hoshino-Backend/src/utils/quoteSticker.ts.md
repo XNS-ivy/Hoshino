@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # `Hoshino-Backend/src/utils/quoteSticker.ts`
@@ -8,7 +8,7 @@ updated: 2026-12-11
 **Source**: [quoteSticker.ts](../../../../../Hoshino-Backend/src/utils/quoteSticker.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 336
+- **Lines**: 339
 - **Symbols**: 9
 
 | Symbol | Kind | Lines | Summary / Signature |
@@ -21,4 +21,4 @@ updated: 2026-12-11
 | `extractInitials` | `function` | [L155-L165](../../../../../Hoshino-Backend/src/utils/quoteSticker.ts#L155-L165) | `function extractInitials(name: string): string {` |
 | `buildCircularAvatarPng` | `function` | [L167-L187](../../../../../Hoshino-Backend/src/utils/quoteSticker.ts#L167-L187) | `async function buildCircularAvatarPng(` |
 | `renderQuoteBubbleSticker` | `function` | [L192-L290](../../../../../Hoshino-Backend/src/utils/quoteSticker.ts#L192-L290) | Generates a WhatsApp-style Quote Chat Bubble WebP sticker using headless SVG + Sharp. |
-| `renderBratSticker` | `function` | [L295-L335](../../../../../Hoshino-Backend/src/utils/quoteSticker.ts#L295-L335) | Generates an iconic Brat-style minimalist typography WebP sticker via headless SVG + Sharp. |
+| `renderBratSticker` | `function` | [L295-L338](../../../../../Hoshino-Backend/src/utils/quoteSticker.ts#L295-L338) | Generates an iconic Brat-style minimalist typography WebP sticker via headless SVG + Sharp. |

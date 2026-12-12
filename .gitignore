@@ -156,4 +156,13 @@ Hoshino-Backend/scratch/*
 
 # local cache data
 data/
-Hoshino-Backend/data/
+Hoshino-Backend/data/
+
+# Android generated & CI-fetched native artifacts
+android/.gradle/
+android/build/
+android/local.properties
+android/app/build/
+android/app/.cxx/
+android/app/src/main/cpp/third_party/
+android/app/src/main/jniLibs/

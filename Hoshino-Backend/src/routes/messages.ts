@@ -1,3 +1,4 @@
+import { node as nodeAdapter } from "@elysiajs/node"
 import { socketManager } from "@modules/baileys/socket"
 import {
 	buildLastMessageListForChat,
@@ -13,6 +14,11 @@ import {
 	messageRepository,
 } from "@repositories/message.repository"
 import { wsManager } from "@services/wsManager"
+import { completeLocalChat, LocalLlmUnavailableError } from "@utils/localLlm"
+import {
+	formatChatDigestMessages,
+	parseChatDigestResponse,
+} from "@utils/privacyTriage"
 import { type MiscMessageGenerationOptions, proto } from "baileys"
 import { Elysia, t } from "elysia"
 
@@ -42,7 +48,10 @@ function getClientSafeErrorStatus(error: unknown): 400 | 500 {
 	return 500
 }
 
-export const messageRoutes = new Elysia({ prefix: "/api/agents/:id" })
+export const messageRoutes = new Elysia({
+	prefix: "/api/agents/:id",
+	...(typeof Bun === "undefined" ? { adapter: nodeAdapter() } : {}),
+})
 	// WS /api/agents/:id/ws - Real-Time Event Stream
 	.ws("/ws", {
 		open(ws: {
@@ -489,6 +498,90 @@ export const messageRoutes = new Elysia({ prefix: "/api/agents/:id" })
 				id: t.String(),
 				jid: t.String(),
 			}),
+		},
+	)
+
+	// POST /api/agents/:id/chats/:jid/summarize - On-device privacy-first unread/recent chat digest via local LLM
+	.post(
+		"/chats/:jid/summarize",
+		async ({ params: { id, jid }, body, set }) => {
+			try {
+				const safeAgentId = socketManager.sanitizeAgentId(id)
+				const decodedJid = safeDecodeParam(jid)
+				const chat = await messageRepository.getChatByJid(
+					safeAgentId,
+					decodedJid,
+				)
+				const requestedLimit = body?.limit
+				const defaultLimit = Math.min(Math.max(chat?.unreadCount || 20, 10), 40)
+				const limit =
+					typeof requestedLimit === "number" && Number.isFinite(requestedLimit)
+						? Math.min(Math.max(Math.trunc(requestedLimit), 1), 60)
+						: defaultLimit
+
+				const messages = await messageRepository.getMessagesByChat(
+					safeAgentId,
+					decodedJid,
+					limit,
+					0,
+				)
+				if (messages.length === 0) {
+					set.status = 400
+					return {
+						success: false,
+						message: "No stored messages found in this chat to summarize.",
+					}
+				}
+
+				const chatName = chat?.name || decodedJid
+				const unreadCount = chat?.unreadCount ?? 0
+				const digestPrompt = formatChatDigestMessages(
+					chatName,
+					unreadCount,
+					messages,
+				)
+				const completion = await completeLocalChat(digestPrompt.messages, {
+					maxTokens: 420,
+					temperature: 0.2,
+				})
+				const summary = parseChatDigestResponse(
+					completion.text,
+					digestPrompt.analyzedCount,
+					unreadCount,
+					completion.model,
+					completion.durationMs,
+				)
+
+				return {
+					success: true,
+					data: summary,
+				}
+			} catch (error) {
+				if (error instanceof LocalLlmUnavailableError) {
+					set.status = 503
+					return {
+						success: false,
+						code: "LOCAL_LLM_UNAVAILABLE",
+						message: error.message,
+					}
+				}
+				set.status = 500
+				return {
+					success: false,
+					message: `Failed to summarize chat: ${error instanceof Error ? error.message : String(error)}`,
+				}
+			}
+		},
+		{
+			params: t.Object({
+				id: t.String(),
+				jid: t.String(),
+			}),
+			body: t.Optional(
+				t.Object({
+					limit: t.Optional(t.Number()),
+				}),
+			),
 		},
 	)
 

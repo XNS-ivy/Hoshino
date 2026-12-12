@@ -1,4 +1,4 @@
-import sharp from "sharp"
+import { processImage } from "./imageProcessor"
 import { logger } from "./logger"
 import { makeSticker } from "./sticker"
 
@@ -172,7 +172,7 @@ async function buildCircularAvatarPng(
 		const maskSvg = Buffer.from(
 			`<svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}" fill="#ffffff"/></svg>`,
 		)
-		return await sharp(avatarBuffer)
+		return await processImage(avatarBuffer)
 			.resize(size, size, { fit: "cover" })
 			.composite([{ input: maskSvg, blend: "dest-in" }])
 			.png()
@@ -273,7 +273,7 @@ export async function renderQuoteBubbleSticker(
   <text x="${bubbleX + bubbleWidth - 18}" y="${bubbleY + bubbleHeight - 13}" text-anchor="end" font-family="Arial, 'DejaVu Sans', 'Liberation Sans', sans-serif" font-size="13.5" font-weight="500" fill="${timestampColor}">${escapeXml(timestampText)}</text>
 </svg>`.trim()
 
-	const baseImg = sharp(Buffer.from(svg)).png()
+	const baseImg = processImage(Buffer.from(svg)).png()
 	const rasterized = circularAvatar
 		? await baseImg
 				.composite([{ input: circularAvatar, left: avatarX, top: avatarY }])
@@ -324,7 +324,10 @@ export async function renderBratSticker(
 </svg>`.trim()
 
 	// Slight 0.65px Gaussian blur recreates the signature low-fi printed Brat aesthetic cleanly
-	const pngBuffer = await sharp(Buffer.from(svg)).blur(0.65).png().toBuffer()
+	const pngBuffer = await processImage(Buffer.from(svg))
+		.blur(0.65)
+		.png()
+		.toBuffer()
 
 	return await makeSticker(pngBuffer, {
 		fit: "cover",

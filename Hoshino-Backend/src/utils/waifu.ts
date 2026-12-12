@@ -1,7 +1,7 @@
+import { processImage } from "@utils/imageProcessor"
 import { NekosAPI } from "nekosapi"
 import type { Rating } from "nekosapi/v4/types/baseImageOptions"
 import { type TagNames, Tags } from "nekosapi/v4/types/Tags"
-import sharp from "sharp"
 
 export const nekos = new NekosAPI()
 
@@ -67,7 +67,7 @@ export async function downloadAndConvertImage(url: string): Promise<Buffer> {
 	const rawBuf = Buffer.from(arrayBuf)
 
 	// Convert webp to high-quality JPEG for maximum WhatsApp client compatibility
-	return sharp(rawBuf).jpeg({ quality: 90 }).toBuffer()
+	return processImage(rawBuf).jpeg({ quality: 90 }).toBuffer()
 }
 
 export const NEKOS_API_BASE_URL = "https://api.nekosapi.com/v4"

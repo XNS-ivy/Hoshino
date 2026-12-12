@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
+import { resolveDataSubdir } from "@utils/androidShim"
+import { processImage } from "@utils/imageProcessor"
 import { logger } from "@utils/logger"
-import sharp from "sharp"
 
 export interface SchaleStudentSkillEntry {
 	Name?: string
@@ -115,7 +116,7 @@ export interface GachaPullItem {
 	isRateUp?: boolean
 }
 
-const CACHE_DIR = join(process.cwd(), "data", "schaledb")
+const CACHE_DIR = resolveDataSubdir("data", "schaledb")
 const STUDENTS_FILE = join(CACHE_DIR, "students.json")
 
 let cachedStudents: SchaleStudent[] | null = null
@@ -540,7 +541,9 @@ export async function getSchaleItems(): Promise<Record<number, SchaleItem>> {
 	if (existsSync(ITEMS_FILE)) {
 		try {
 			const raw = readFileSync(ITEMS_FILE, "utf-8")
-			const parsed = JSON.parse(raw) as Record<string, SchaleItem> | SchaleItem[]
+			const parsed = JSON.parse(raw) as
+				| Record<string, SchaleItem>
+				| SchaleItem[]
 			const map: Record<number, SchaleItem> = {}
 			const list = Array.isArray(parsed) ? parsed : Object.values(parsed)
 			for (const item of list) {
@@ -552,14 +555,22 @@ export async function getSchaleItems(): Promise<Record<number, SchaleItem>> {
 				return cachedItemsMap
 			}
 		} catch (err) {
-			logger.warn("/utils/schaledb.ts", `Failed to read local items cache: ${err}`)
+			logger.warn(
+				"/utils/schaledb.ts",
+				`Failed to read local items cache: ${err}`,
+			)
 		}
 	}
 
 	try {
-		logger.info("/utils/schaledb.ts", "Fetching fresh items database from SchaleDB...")
+		logger.info(
+			"/utils/schaledb.ts",
+			"Fetching fresh items database from SchaleDB...",
+		)
 		const res = await fetch("https://schaledb.com/data/en/items.json", {
-			headers: { "User-Agent": "HoshinoBot/1.0 (Blue Archive WhatsApp Assistant)" },
+			headers: {
+				"User-Agent": "HoshinoBot/1.0 (Blue Archive WhatsApp Assistant)",
+			},
 		})
 		if (!res.ok) throw new Error(`SchaleDB items HTTP ${res.status}`)
 		const data = (await res.json()) as Record<string, SchaleItem> | SchaleItem[]
@@ -586,7 +597,9 @@ export async function getSchaleItems(): Promise<Record<number, SchaleItem>> {
 /**
  * Looks up a specific SchaleDB material or item by ID.
  */
-export async function getSchaleItemById(itemId: number): Promise<SchaleItem | undefined> {
+export async function getSchaleItemById(
+	itemId: number,
+): Promise<SchaleItem | undefined> {
 	const items = await getSchaleItems()
 	return items[itemId]
 }
@@ -605,7 +618,9 @@ export async function getSchaleEquipment(): Promise<SchaleEquipment[]> {
 	if (existsSync(EQUIPMENT_FILE)) {
 		try {
 			const raw = readFileSync(EQUIPMENT_FILE, "utf-8")
-			const parsed = JSON.parse(raw) as SchaleEquipment[] | Record<string, SchaleEquipment>
+			const parsed = JSON.parse(raw) as
+				| SchaleEquipment[]
+				| Record<string, SchaleEquipment>
 			const list = Array.isArray(parsed) ? parsed : Object.values(parsed)
 			if (list.length > 0) {
 				cachedEquipmentList = list
@@ -613,17 +628,27 @@ export async function getSchaleEquipment(): Promise<SchaleEquipment[]> {
 				return cachedEquipmentList
 			}
 		} catch (err) {
-			logger.warn("/utils/schaledb.ts", `Failed to read local equipment cache: ${err}`)
+			logger.warn(
+				"/utils/schaledb.ts",
+				`Failed to read local equipment cache: ${err}`,
+			)
 		}
 	}
 
 	try {
-		logger.info("/utils/schaledb.ts", "Fetching fresh equipment database from SchaleDB...")
+		logger.info(
+			"/utils/schaledb.ts",
+			"Fetching fresh equipment database from SchaleDB...",
+		)
 		const res = await fetch("https://schaledb.com/data/en/equipment.json", {
-			headers: { "User-Agent": "HoshinoBot/1.0 (Blue Archive WhatsApp Assistant)" },
+			headers: {
+				"User-Agent": "HoshinoBot/1.0 (Blue Archive WhatsApp Assistant)",
+			},
 		})
 		if (!res.ok) throw new Error(`SchaleDB equipment HTTP ${res.status}`)
-		const data = (await res.json()) as Record<string, SchaleEquipment> | SchaleEquipment[]
+		const data = (await res.json()) as
+			| Record<string, SchaleEquipment>
+			| SchaleEquipment[]
 		const list = (Array.isArray(data) ? data : Object.values(data)).filter(
 			(e) => e?.Id && e.Name && e.Category,
 		)
@@ -649,7 +674,8 @@ export async function getEquipmentByCategoryAndTier(
 ): Promise<SchaleEquipment | undefined> {
 	const eqList = await getSchaleEquipment()
 	return eqList.find(
-		(e) => e.Category.toLowerCase() === category.toLowerCase() && e.Tier === tier,
+		(e) =>
+			e.Category.toLowerCase() === category.toLowerCase() && e.Tier === tier,
 	)
 }
 
@@ -795,7 +821,10 @@ export function calculateStudentCombatStats(
 	prog: Partial<StudentProgressionState> = {},
 ): ComputedCombatStats {
 	const level = Math.max(1, Math.min(90, prog.level || 1))
-	const starGrade = Math.max(student.StarGrade || 1, prog.starGrade || student.StarGrade || 1)
+	const starGrade = Math.max(
+		student.StarGrade || 1,
+		prog.starGrade || student.StarGrade || 1,
+	)
 	const weaponStar = Math.max(0, prog.weaponStar || 0)
 	const exLv = Math.max(1, Math.min(5, prog.exSkillLevel || 1))
 	const normalLv = Math.max(1, Math.min(10, prog.normalSkillLevel || 1))
@@ -838,13 +867,18 @@ export function calculateStudentCombatStats(
 		const wRatio = (weaponStar * 15) / 50
 		weaponAtk =
 			(student.Weapon.AttackPower1 || 100) +
-			((student.Weapon.AttackPower100 || 1200) - (student.Weapon.AttackPower1 || 100)) * wRatio
+			((student.Weapon.AttackPower100 || 1200) -
+				(student.Weapon.AttackPower1 || 100)) *
+				wRatio
 		weaponHp =
 			(student.Weapon.MaxHP1 || 500) +
-			((student.Weapon.MaxHP100 || 5000) - (student.Weapon.MaxHP1 || 500)) * wRatio
+			((student.Weapon.MaxHP100 || 5000) - (student.Weapon.MaxHP1 || 500)) *
+				wRatio
 		weaponHeal =
 			(student.Weapon.HealPower1 || 0) +
-			((student.Weapon.HealPower100 || 1500) - (student.Weapon.HealPower1 || 0)) * wRatio
+			((student.Weapon.HealPower100 || 1500) -
+				(student.Weapon.HealPower1 || 0)) *
+				wRatio
 	}
 
 	// Equipment Tier multipliers (Slot 1: Offensive, Slot 2: Defensive/HP, Slot 3: Utility/Crit/Heal)
@@ -858,10 +892,16 @@ export function calculateStudentCombatStats(
 	// Passive Skill Lv bonus (1..10 -> +14% to +26.6%)
 	const passiveBonus = 1 + 0.08 + passiveLv * 0.015
 
-	const atk = Math.round((baseAtk * starMult + weaponAtk) * eq1Bonus * bondBonus * passiveBonus)
-	const maxHp = Math.round((baseHp * starMult + weaponHp) * eq2Bonus * bondBonus)
+	const atk = Math.round(
+		(baseAtk * starMult + weaponAtk) * eq1Bonus * bondBonus * passiveBonus,
+	)
+	const maxHp = Math.round(
+		(baseHp * starMult + weaponHp) * eq2Bonus * bondBonus,
+	)
 	const def = Math.round(baseDef * starMult * eq2Bonus)
-	const heal = Math.round((baseHeal * starMult + weaponHeal) * eq3Bonus * bondBonus)
+	const heal = Math.round(
+		(baseHeal * starMult + weaponHeal) * eq3Bonus * bondBonus,
+	)
 	const crit = Math.round((student.CriticalPoint || 200) * eq3Bonus)
 	const accuracy = Math.round((student.AccuracyPoint || 700) * eq1Bonus)
 	const dodge = Math.round((student.DodgePoint || 200) * eq2Bonus)
@@ -1022,7 +1062,7 @@ export async function fetchSchaleImageBuffer(
 			const rawBuf = Buffer.from(await res.arrayBuffer())
 			if (rawBuf.length < 128) continue
 
-			const pngBuf = await sharp(rawBuf).png().toBuffer()
+			const pngBuf = await processImage(rawBuf).png().toBuffer()
 			if (pngBuf && pngBuf.length > 128) {
 				return pngBuf
 			}
@@ -1051,7 +1091,9 @@ let cachedRaidsList: SchaleRaidBossInfo[] | null = null
 /**
  * Loads all Total Assault Raid Boss definitions from local `data/schaledb/raids.json` (or fetches from SchaleDB).
  */
-export async function getSchaleRaids(): Promise<{ Raid: SchaleRaidBossInfo[] }> {
+export async function getSchaleRaids(): Promise<{
+	Raid: SchaleRaidBossInfo[]
+}> {
 	if (cachedRaidsList && cachedRaidsList.length > 0) {
 		return { Raid: cachedRaidsList }
 	}

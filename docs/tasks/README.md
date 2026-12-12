@@ -32,12 +32,10 @@ flowchart LR
 ## 📊 Active & Awaiting-Verification Ledger
 
 ### ⏳ Pending (`pending/`)
-- *None — see [[tasks/pending/README|pending/README]]*
+*(No pending tasks queued)*
 
 ### 🔄 In Progress (`in-progress/`)
-| ID | Task File | Related Modules | Started |
-| :--- | :--- | :--- | :--- |
-| *(None)* | *(No active in-progress tasks)* | — | — |
+*(No active in-progress tasks)*
 
 ### ✅ Solved — Awaiting User Verification (`solved/`)
 
@@ -82,6 +80,11 @@ flowchart LR
 | `TASK-037` | [[tasks/solved/TASK-037-fix-facebook-photo-and-ig-twitter-album-downloaders\|Fix Facebook Photo Icon Bug & IG/Twitter Album Downloaders]] | [[Hoshino-Backend/utils/facebook\|facebook.ts]], [[Hoshino-Backend/utils/instagram\|instagram.ts]], [[Hoshino-Backend/utils/twitter\|twitter.ts]], [[Hoshino-Backend/modules/baileys/utils/albumHelper\|albumHelper.ts]] | 2026-12-11 |
 | `TASK-038` | [[tasks/solved/TASK-038-increase-sticker-limit-5mb-30s\|Raise Animated & Sound Sticker Limits to 5 MB & Max 30s Duration]] | [[Hoshino-Backend/utils/sticker\|sticker.ts]], [[Hoshino-Backend/commands/utility/sticker\|sticker.ts]], [[Hoshino-Backend/commands/utility/soundsticker\|soundsticker.ts]] | 2026-12-11 |
 | `TASK-039` | [[tasks/solved/TASK-039-fix-light-mode-parallelogram-and-mobile-ui\|Unify Light Mode Sharp Parallelogram Geometry & Fix All Mobile UI Bugs]] | [[Hoshino-Frontend/README\|Frontend MOC]], [[Hoshino-Frontend/pages/README\|Frontend Pages]], [[Hoshino-Frontend/components/README\|Frontend Components]] | 2026-12-11 |
+| `TASK-040` | [[tasks/solved/TASK-040-design-android-figcraft-pages\|Design Complete Android Container, OTA Updater & Local LLM UI (`designs/android.figcraft`)]] | [designs/android.figcraft](../../designs/android.figcraft), [[android/README\|Hoshino Android]], [[android/ui/README\|Compose UI]] | 2026-12-11 |
+| `TASK-041` | [[tasks/solved/TASK-041-local-llm-and-android-web-endpoints\|Android Phase 1 — Local LLM Bridge, System Version Endpoint & WebUI AI Reuse]] | [[architecture/android-version\|Android Version Plan]], [[Hoshino-Backend/routes/system\|System Routes]], [[Hoshino-Backend/utils/localLlm\|localLlm.ts]], [[Hoshino-Frontend/components/chat/ChatUnreadSummaryCard\|ChatUnreadSummaryCard]], [[Hoshino-Frontend/components/modals/CrashTriageCard\|CrashTriageCard]] | 2026-12-11 |
+| `TASK-042` | [[tasks/solved/TASK-042-android-pglite-node-portability-and-bundle\|Android Phase 2 — `nodejs-mobile` Shims, `@electric-sql/pglite` Adapter & OTA Bundle]] | [[architecture/android-version\|Android Version Plan]], [[Hoshino-Backend/utils/androidShim\|androidShim.ts]], [[Hoshino-Backend/utils/dbAdapter\|dbAdapter.ts]], [[Hoshino-Backend/utils/imageProcessor\|imageProcessor.ts]] | 2026-12-11 |
+| `TASK-043` | [[tasks/solved/TASK-043-android-sharp-ui-container-isolation-and-ota\|Android Phase 3 — `:container` Isolation, Layer-2 Slot A/B OTA & Sharp Compose UI]] | [[architecture/android-version\|Android Version Plan]], [[android/README\|Hoshino Android]], [[android/ui/README\|Compose UI]], [designs/android.figcraft](../../designs/android.figcraft) | 2026-12-11 |
+| `TASK-044` | [[tasks/solved/TASK-044-android-llama-cpp-triage-and-ci-cd\|Android Phase 4 — Built-in `llama.cpp` JNI, Offline Triage & Android CI/CD]] | [[architecture/android-version\|Android Version Plan]], [[android/README\|Hoshino Android]], [[android/llm/README\|Local LLM]], [[file_registry/02_DESIGNS_CI_AND_CONFIGS\|File Registry 02]] | 2026-12-11 |
 
 ---
 

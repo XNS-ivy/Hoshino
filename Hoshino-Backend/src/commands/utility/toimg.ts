@@ -1,8 +1,8 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
 import { createProgressReporter } from "@modules/baileys/utils/progressMessage"
 import { resolveQuotedSticker } from "@modules/baileys/utils/stickerMediaHelper"
+import { processImage } from "@utils/imageProcessor"
 import { logger } from "@utils/logger"
-import sharp from "sharp"
 
 const command: ICommand = {
 	name: ["toimg", "topng", "stickertoimg"],
@@ -25,7 +25,7 @@ const command: ICommand = {
 		)
 
 		try {
-			const pngBuffer = await sharp(sticker.buffer).png().toBuffer()
+			const pngBuffer = await processImage(sticker.buffer).png().toBuffer()
 
 			await ctx.sock.sendMessage(
 				ctx.jid,

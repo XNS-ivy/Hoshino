@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -40,7 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,11 +48,13 @@ import com.xnsivy.hoshino.bridge.HoshinoWebBridge
 import com.xnsivy.hoshino.container.ContainerLogLevel
 import com.xnsivy.hoshino.container.ContainerState
 import com.xnsivy.hoshino.container.HoshinoContainerManager
-import com.xnsivy.hoshino.ui.components.HoshinoGlassCard
+import com.xnsivy.hoshino.container.ThemeMode
 import com.xnsivy.hoshino.ui.components.HoshinoGradientButton
 import com.xnsivy.hoshino.ui.components.HoshinoSecondaryButton
-import com.xnsivy.hoshino.ui.theme.HoshinoColors
+import com.xnsivy.hoshino.ui.components.HoshinoSharpCard
+import com.xnsivy.hoshino.ui.components.HoshinoSharpTag
 import com.xnsivy.hoshino.ui.theme.HoshinoMonoTypography
+import com.xnsivy.hoshino.ui.theme.LocalHoshinoPalette
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -62,6 +63,7 @@ fun WebConsoleScreen(
     onOpenContainerTab: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalHoshinoPalette.current
     val targetUrl = remember(state.config, state.directories.frontendDistDetected) {
         state.config.resolveConsoleUrl(state.directories.frontendDistDetected)
     }
@@ -85,6 +87,18 @@ fun WebConsoleScreen(
         }
     }
 
+    LaunchedEffect(state.config.themeMode, webViewRef) {
+        val wv = webViewRef ?: return@LaunchedEffect
+        val themeStr = if (state.config.themeMode == ThemeMode.DARK) "dark" else "light"
+        wv.setBackgroundColor(
+            Color.parseColor(if (state.config.themeMode == ThemeMode.DARK) "#09070C" else "#FFF7FA"),
+        )
+        wv.evaluateJavascript(
+            "try{if(localStorage.getItem('hoshino.theme')!=='$themeStr'){localStorage.setItem('hoshino.theme','$themeStr');document.documentElement.setAttribute('data-theme','$themeStr');}}catch(e){}",
+            null,
+        )
+    }
+
     DisposableEffect(Unit) {
         onDispose {
             webViewRef?.apply {
@@ -97,12 +111,12 @@ fun WebConsoleScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        // Address & Navigation Bar
+        // SEC-AND-02: Sharp Address Bar + Bridge Telemetry Strip
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(HoshinoColors.BgCard)
-                .border(1.dp, HoshinoColors.BorderSubtle)
+                .background(palette.bgCard)
+                .border(1.dp, palette.borderSubtle, RectangleShape)
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -114,22 +128,21 @@ fun WebConsoleScreen(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = "Navigate back",
-                    tint = if (canGoBack) HoshinoColors.TextMain else HoshinoColors.TextDim,
+                    tint = if (canGoBack) palette.textMain else palette.textDim,
                 )
             }
 
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(HoshinoColors.BgMain)
-                    .border(1.dp, HoshinoColors.BorderSubtle, RoundedCornerShape(10.dp))
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                    .background(palette.bgMain, RectangleShape)
+                    .border(1.dp, palette.borderSubtle, RectangleShape)
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
             ) {
                 Text(
                     text = targetUrl,
                     style = HoshinoMonoTypography,
-                    color = HoshinoColors.PrimaryCyan,
+                    color = palette.primaryPink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -144,17 +157,38 @@ fun WebConsoleScreen(
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
                     contentDescription = "Reload Web Console",
-                    tint = HoshinoColors.TextMain,
+                    tint = palette.textMain,
                 )
             }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(palette.bgMain)
+                .border(1.dp, palette.borderSubtle, RectangleShape)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "BRIDGE: ${state.ota.activeSlot.folderName().uppercase()} v${state.ota.installedVersion}",
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.textMuted,
+            )
+            HoshinoSharpTag(
+                text = if (state.localLlm.available) "LLM READY :${state.config.localLlmPort}" else "LLM OFFLINE :${state.config.localLlmPort}",
+                textColor = if (state.localLlm.available) palette.statusGreen else palette.statusAmber,
+                borderColor = if (state.localLlm.available) palette.statusGreen else palette.statusAmber,
+            )
         }
 
         if (loadProgress in 1..99) {
             LinearProgressIndicator(
                 progress = { loadProgress / 100f },
                 modifier = Modifier.fillMaxWidth(),
-                color = HoshinoColors.PrimaryCyan,
-                trackColor = HoshinoColors.BgCard,
+                color = palette.primaryPink,
+                trackColor = palette.bgCard,
             )
         }
 
@@ -163,9 +197,10 @@ fun WebConsoleScreen(
                 modifier = Modifier.fillMaxSize(),
                 factory = { viewContext ->
                     WebView(viewContext).apply {
-                        setBackgroundColor(Color.parseColor("#07090E"))
+                        setBackgroundColor(Color.parseColor("#09070C"))
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
+                        @Suppress("DEPRECATION")
                         settings.databaseEnabled = true
                         settings.allowFileAccess = false
                         settings.allowContentAccess = false
@@ -231,11 +266,11 @@ fun WebConsoleScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(HoshinoColors.BgMain.copy(alpha = 0.94f))
+                        .background(palette.bgMain.copy(alpha = 0.94f))
                         .padding(20.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    HoshinoGlassCard {
+                    HoshinoSharpCard(highlightAccent = palette.statusAmber) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -244,18 +279,18 @@ fun WebConsoleScreen(
                             Icon(
                                 imageVector = Icons.Rounded.ErrorOutline,
                                 contentDescription = null,
-                                tint = HoshinoColors.StatusAmber,
+                                tint = palette.statusAmber,
                                 modifier = Modifier.size(36.dp),
                             )
                             Text(
                                 text = "Web Console Unreachable",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = HoshinoColors.TextMain,
+                                color = palette.textMain,
                             )
                             Text(
                                 text = "Target: $targetUrl\n${loadError.orEmpty()}",
                                 style = HoshinoMonoTypography,
-                                color = HoshinoColors.TextMuted,
+                                color = palette.textMuted,
                                 textAlign = TextAlign.Center,
                             )
                             Row(
@@ -273,10 +308,10 @@ fun WebConsoleScreen(
                                 }
                                 HoshinoSecondaryButton(
                                     onClick = onOpenContainerTab,
-                                    accentColor = HoshinoColors.PrimaryBlue,
+                                    accentColor = palette.accentLavender,
                                     modifier = Modifier.weight(1f),
                                 ) {
-                                    Text("Container", style = MaterialTheme.typography.labelLarge)
+                                    Text("Runtime", style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }

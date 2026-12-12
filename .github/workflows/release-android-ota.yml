@@ -1,0 +1,219 @@
+name: Release — Android Layer-2 OTA & APK
+
+on:
+  push:
+    tags:
+      - "ota-v*"
+      - "android-v*"
+  workflow_dispatch:
+    inputs:
+      bundle_version:
+        description: "Layer-2 semantic bundle version (e.g. 2.5.1)"
+        required: true
+        type: string
+      min_native_version:
+        description: "Minimum Layer-1 APK versionCode required for this OTA"
+        required: true
+        default: "1"
+        type: string
+      build_apk:
+        description: "Also compile and attach Debug/Unsigned APK in this release"
+        required: false
+        default: false
+        type: boolean
+      prerelease:
+        description: "Mark GitHub Release as pre-release"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-ota-bundle:
+    name: Package Layer-2 OTA Bundle & Manifest
+    runs-on: ubuntu-latest
+    outputs:
+      tag_name: ${{ steps.meta.outputs.tag_name }}
+      bundle_version: ${{ steps.meta.outputs.bundle_version }}
+      should_build_apk: ${{ steps.meta.outputs.should_build_apk }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve Release Metadata
+        id: meta
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            BUNDLE_VER="${{ github.event.inputs.bundle_version }}"
+            TAG_NAME="ota-v${BUNDLE_VER}"
+            MIN_NATIVE="${{ github.event.inputs.min_native_version }}"
+            BUILD_APK="${{ github.event.inputs.build_apk }}"
+          else
+            TAG_NAME="${GITHUB_REF_NAME}"
+            BUNDLE_VER="${TAG_NAME#ota-v}"
+            BUNDLE_VER="${BUNDLE_VER#android-v}"
+            MIN_NATIVE="1"
+            if [[ "${TAG_NAME}" == android-v* ]]; then
+              BUILD_APK="true"
+            else
+              BUILD_APK="false"
+            fi
+          fi
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "bundle_version=${BUNDLE_VER}" >> "$GITHUB_OUTPUT"
+          echo "min_native=${MIN_NATIVE}" >> "$GITHUB_OUTPUT"
+          echo "should_build_apk=${BUILD_APK}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Build Frontend SPA & Layer-2 Archive
+        env:
+          YOUTUBE_DL_SKIP_DOWNLOAD: "true"
+        run: |
+          set -euo pipefail
+          cd Hoshino-Frontend
+          bun install
+          bun run build
+
+          cd ../Hoshino-Backend
+          bun install
+          ARCHIVE_URL="https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag_name }}/hoshino-ota-bundle.tar.gz"
+          bun run build:android \
+            --version "${{ steps.meta.outputs.bundle_version }}" \
+            --min-native "${{ steps.meta.outputs.min_native }}" \
+            --archive-url "${ARCHIVE_URL}"
+
+      - name: Verify Generated Archive & Manifest SHA-256
+        run: |
+          set -euo pipefail
+          ACTUAL_SHA="$(sha256sum Hoshino-Backend/dist/android/hoshino-ota-bundle.tar.gz | awk '{print $1}')"
+          MANIFEST_SHA="$(bun -e 'const fs=require("fs"); console.log(JSON.parse(fs.readFileSync("Hoshino-Backend/dist/android/manifest.json","utf8")).sha256)')"
+          if [ "${ACTUAL_SHA}" != "${MANIFEST_SHA}" ]; then
+            echo "SHA mismatch: actual=${ACTUAL_SHA}, manifest=${MANIFEST_SHA}"
+            exit 1
+          fi
+          echo "Verified OTA SHA-256: ${ACTUAL_SHA}"
+
+      - name: Upload OTA Bundle Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoshino-layer2-ota
+          path: |
+            Hoshino-Backend/dist/android/hoshino-ota-bundle.tar.gz
+            Hoshino-Backend/dist/android/manifest.json
+
+  build-native-apk:
+    name: Build Layer-1 Native Android APK
+    needs: build-ota-bundle
+    if: ${{ needs.build-ota-bundle.outputs.should_build_apk == 'true' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore or Fetch Prebuilt nodejs-mobile (libnode.so)
+        id: cache-libnode
+        uses: actions/cache@v4
+        with:
+          path: android/app/src/main/jniLibs
+          key: nodejs-mobile-v18.20.4-android-v1
+
+      - name: Download nodejs-mobile v18.20.4 if Cache Miss
+        if: steps.cache-libnode.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          TMP_DIR="$(mktemp -d)"
+          curl -fsSL -o "${TMP_DIR}/nodejs-mobile.zip" \
+            "https://github.com/nodejs-mobile/nodejs-mobile/releases/download/v18.20.4/nodejs-mobile-v18.20.4-android.zip"
+          unzip -q "${TMP_DIR}/nodejs-mobile.zip" -d "${TMP_DIR}/unzipped"
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a android/app/src/main/jniLibs/x86_64
+          ARM64_SO="$(find "${TMP_DIR}/unzipped" -path '*/arm64-v8a/libnode.so' | head -n1 || true)"
+          X64_SO="$(find "${TMP_DIR}/unzipped" -path '*/x86_64/libnode.so' | head -n1 || true)"
+          if [ -n "${ARM64_SO}" ]; then cp "${ARM64_SO}" android/app/src/main/jniLibs/arm64-v8a/libnode.so; fi
+          if [ -n "${X64_SO}" ]; then cp "${X64_SO}" android/app/src/main/jniLibs/x86_64/libnode.so; fi
+          rm -rf "${TMP_DIR}"
+
+      - name: Clone llama.cpp Release Tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rm -rf android/app/src/main/cpp/third_party/llama.cpp
+          mkdir -p android/app/src/main/cpp/third_party
+          LATEST_TAG="$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" https://api.github.com/repos/ggml-org/llama.cpp/releases/latest | grep -oE '"tag_name":[[:space:]]*"[^"]+"' | head -n1 | cut -d'"' -f4 || true)"
+          if [ -n "${LATEST_TAG}" ]; then
+            git clone --depth 1 --branch "${LATEST_TAG}" https://github.com/ggml-org/llama.cpp.git android/app/src/main/cpp/third_party/llama.cpp
+          else
+            git clone --depth 1 https://github.com/ggml-org/llama.cpp.git android/app/src/main/cpp/third_party/llama.cpp
+          fi
+
+      - name: Setup JDK 17 & Android SDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android 35 SDK & NDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Run Tests & Build APK
+        run: |
+          set -euo pipefail
+          gradle -p android testDebugUnitTest assembleDebug assembleRelease --no-daemon --stacktrace
+
+      - name: Upload APK Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoshino-layer1-apk
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-ota-bundle, build-native-apk]
+    if: ${{ always() && needs.build-ota-bundle.result == 'success' && (needs.build-native-apk.result == 'success' || needs.build-native-apk.result == 'skipped') }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Layer-2 OTA Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: hoshino-layer2-ota
+          path: release-assets
+
+      - name: Download Layer-1 APK Artifacts (When Built)
+        if: ${{ needs.build-ota-bundle.outputs.should_build_apk == 'true' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: hoshino-layer1-apk
+          path: release-assets/apk
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build-ota-bundle.outputs.tag_name }}
+          name: Hoshino Android v${{ needs.build-ota-bundle.outputs.bundle_version }}
+          prerelease: ${{ github.event.inputs.prerelease == true }}
+          generate_release_notes: true
+          fail_on_unmatched_files: false
+          files: |
+            release-assets/hoshino-ota-bundle.tar.gz
+            release-assets/manifest.json
+            release-assets/apk/**/*.apk

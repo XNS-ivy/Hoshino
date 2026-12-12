@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, architecture, hoshino]
 aliases: [Architecture Blueprints MOC, System Architecture]
-updated: 2026-12-02
+updated: 2026-12-11
 ---
 
 # 🏛️ Hoshino Cross-Cutting Architecture Blueprints (`docs/architecture/`)
@@ -14,6 +14,7 @@ updated: 2026-12-02
 
 ## 📑 Blueprint Notes
 - [[architecture/analytics|Self-Hosted Hoshino Analytics Architecture]] — Full-stack telemetry architecture diagram, 6 key design decisions, PostgreSQL DDL (`analytics_apps`, `analytics_events`, `analytics_users`), backend/frontend instrumentation map, and CI/E2E verification matrix.
+- [[architecture/android-version|Hoshino Android Version Architecture & Implementation Plan]] — End-to-end `arm64-v8a` self-hosted Android design (`nodejs-mobile` `:container` process isolation + `@electric-sql/pglite` WASM Postgres + Layer-2 Slot A/B GitHub Releases OTA + `llama.cpp` JNI `127.0.0.1:8081` + Sakura Sharp Compose UI + 4-phase task plan `TASK-041`..`TASK-044`).
 - [[architecture/figcraft-mcp|FigCraft MCP Server & Tooling Reference]] — `figcraft-cli v0.18.1` MCP toolset, JSON-RPC capabilities, resource URIs, command groups, and workspace sandbox boundaries supporting [figcraft-design](../../.agents/skills/figcraft-design/SKILL.md).
 
 ---

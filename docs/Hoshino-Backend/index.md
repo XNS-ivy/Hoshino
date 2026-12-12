@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, entrypoint, elysia]
 aliases: [Server Entrypoint, src/index.ts]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # 🚀 Server Entrypoint (`src/index.ts`)
@@ -16,10 +16,10 @@ updated: 2026-12-08
 ## 📋 File Overview
 
 - **Workspace Path**: `Hoshino-Backend/src/index.ts`
-- **Runtime**: Bun (`bun run src/index.ts`)
+- **Runtime**: Bun (`bun run src/index.ts`) or embedded Node.js (`@elysiajs/node` adapter when `typeof Bun === "undefined"`, bootstrapped cleanly via [[Hoshino-Backend/utils/androidShim|androidShim.ts]])
 - **Default Port**: `3040` (or configured via `PORT` env var)
 - **Core Dependencies**:
-  - `elysia`, `@elysiajs/cors`
+  - `elysia`, `@elysiajs/cors`, `@elysiajs/node`
   - [[Hoshino-Backend/modules/baileys/socket|SocketManager]] — Multi-tenant Baileys engine
   - [[Hoshino-Backend/routes/agents|agentRoutes]] — `/api/agents`
   - [[Hoshino-Backend/routes/messages|messageRoutes]] — `/api/agents/:id/messages` & `/ws`
@@ -27,6 +27,8 @@ updated: 2026-12-08
   - [[Hoshino-Backend/routes/cookies|cookieRoutes]] — `/api/cookies` (dynamic `*-cookie.txt` CRUD)
   - [[Hoshino-Backend/routes/crashlytics|crashlyticsRoutes]] — `/api/crashlytics`
   - [[Hoshino-Backend/routes/analytics|analyticsRoutes]] — `/api/analytics`
+  - [[Hoshino-Backend/routes/system|systemRoutes]] — `/api/system/version` (OTA health & runtime version snapshot)
+  - [[Hoshino-Backend/utils/frontendHost|frontendHost]] — Optional static SPA serving from `HOSHINO_FRONTEND_DIR`
   - [[Hoshino-Backend/services/crashlytics|crashlytics]] — Self-hosted crash aggregation
   - [[Hoshino-Backend/services/analytics|analytics]] — Self-hosted Firebase-style analytics
   - [[Hoshino-Backend/services/databaseMaintenance|databaseMaintenance]] — 6-hour retention scheduler

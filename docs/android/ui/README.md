@@ -1,25 +1,26 @@
 ---
-tags: [moc, android, ui, jetpack-compose, theme]
-aliases: [Android Compose UI]
-updated: 2026-12-02
+tags: [android, ui, compose, sharp-parallelogram, sakura-pink]
+aliases: [Android Compose UI, HoshinoAppShell, SharpComponents]
+updated: 2026-12-11
 ---
 
-# 🎨 `ui/` Package — Dark-Glassmorphism Jetpack Compose Shell
+# 🎨 `ui/` — Sakura Pink Sharp Parallelogram Compose UI
 
-> [!NOTE]
-> Implements Hoshino's native Android UI under [ui/](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/) using Jetpack Compose + Material 3 (`compose-bom:2025.04.00`) styled after [[Hoshino-Frontend/README|Hoshino Frontend]] CSS tokens.
+> **Design Source**: [designs/android.figcraft](../../../designs/android.figcraft)
+> **Source Folder**: [ui/](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/) · **Parent MOC**: [[android/README|Hoshino Android MOC]]
 
----
+## Design Parity & Theme System
+Implements Hoshino's **Sakura Pink Sharp Parallelogram System** matching `Hoshino-Frontend/src/styles/tokens.css` & `sharp.css` (`0dp` corners, slanted `10dp` parallelograms, `24px` blueprint grid overlay, Dark & Light `[data-theme]` switching via [[android/container/ContainerState|ThemeMode]]):
+- [Color.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/theme/Color.kt): `HoshinoThemePalette` & `HoshinoPalettes` defining Dark (`#09070C` bg, `#F472B6` Sakura Pink, `#A855F7` Sakura Lavender) and Light palettes.
+- [Theme.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/theme/Theme.kt): `buildColorScheme()` & `HoshinoTheme` composable binding Material 3 colors + custom palette tokens.
+- [Type.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/theme/Type.kt): `Outfit` / display & `JetBrains Mono` telemetry typography scales.
+- [SharpComponents.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/components/SharpComponents.kt): `hoshinoParallelogramShape`, `HoshinoBlueprintBackground`, `HoshinoSharpCard`, `HoshinoEyebrowTag`, `HoshinoSharpTag`, `HoshinoStatusPill`, `HoshinoGradientButton`, `HoshinoSecondaryButton`, and `HoshinoThemeToggleButton` *(replaced legacy `GlassComponents.kt`)*.
 
-## 📁 Component & Screen Map
-
-| File | Direct Source Link | Scope & Key Composables |
-| :--- | :--- | :--- |
-| Theme Colors | [Color.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/theme/Color.kt) | `HoshinoColors`: `BgMain` (`#07090E`), `BgCard` (`#0F1420`), `BgCardHover` (`#161D2F`), `PrimaryCyan` (`#00F2FE`), `PrimaryBlue` (`#4FACFE`), `AccentPurple` (`#8B5CF6`), semantic status green/amber/red |
-| Theme Typography | [Type.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/theme/Type.kt) | `HoshinoTypography` + `HoshinoMonoTypography` (`FontFamily.Monospace` for logs, URLs, and PIDs) |
-| M3 Theme Wrapper | [Theme.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/theme/Theme.kt) | `HoshinoDarkColorScheme` + `HoshinoTheme(content)` configuring dark status/nav bar appearance via `WindowCompat.getInsetsController` |
-| Reusable Glass UI | [GlassComponents.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/components/GlassComponents.kt) | `HoshinoGlassCard`, `HoshinoStatusPill`, `HoshinoGradientButton`, `HoshinoSecondaryButton` |
-| Navigation Shell | [HoshinoAppShell.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/HoshinoAppShell.kt) | Collects `HoshinoContainerManager.state.collectAsStateWithLifecycle()`, renders gradient top bar (`HoshinoStatusPill`), 3-tab `NavigationBar` (`Container`, `Web Console`, `Logs` with error badge count), and active tab screen |
-| Container Control Tab | [ContainerScreen.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerScreen.kt) | Live uptime ticker, PID/API health metrics, Start/Retry/Restart/Stop actions, `LOCAL_CONTAINER` vs `REMOTE_HOST` mode switcher, port/URL editor, `WakeLock` switch, and sandbox payload readiness checklist |
-| Web Console Tab | [WebConsoleScreen.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/WebConsoleScreen.kt) | Embedded `AndroidView` `WebView` with JS/DOMStorage/WebSockets (with `allowFileAccess`/`allowContentAccess` disabled), `BackHandler`, [[android/bridge/HoshinoWebBridge\|HoshinoWebBridge]] (`window.HoshinoAndroid`), console log forwarding, loading progress indicator, and dark offline recovery card |
-| Container Logs Tab | [ContainerLogsScreen.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerLogsScreen.kt) | Auto-scrolling `LazyColumn` of monospace runtime entries with severity filter pills (`ALL`, `INFO`, `STDOUT`, `WARN`, `ERROR`), copy-all-to-clipboard, and clear actions |
+## Navigation Shell & Screens
+- [HoshinoAppShell.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/HoshinoAppShell.kt): Persistent 4-tab bottom/rail navigation (`HoshinoTab`: `Runtime`, `Console`, `Logs`, `OTA & AI`), shared theme switcher, and active container/slot indicator.
+- [ContainerScreen.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerScreen.kt): Self-hosted container supervisor controls (`Start`/`Stop`/`Restart`), `MetricBox` uptime/slot telemetry, and `PayloadRow` disk/PGData readiness cards.
+- [WebConsoleScreen.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/WebConsoleScreen.kt): Embedded WebView hosting Hoshino WebUI with [[android/bridge/HoshinoWebBridge|HoshinoWebBridge]] (`window.HoshinoAndroid`) and offline fallback controls.
+- [ContainerLogsScreen.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerLogsScreen.kt): Live `:container` log inspector with severity filter (`LogFilterChip`), clipboard copy/clear, and **Diagnose AI** launcher backed by [[android/llm/OfflineLogTriageAnalyzer|OfflineLogTriageAnalyzer]].
+- [LocalLogTriageSheet.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/LocalLogTriageSheet.kt): `SEC-AND-05` offline root-cause diagnosis overlay showing deterministic vs local GGUF engine badge, matched log evidence, and 1-tap remediation actions (`Switch Port`, `Clean & Restart`, `Rollback Slot`, `Unload AI & Restart`, `Open OTA & AI`).
+- [OtaAndAiScreen.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaAndAiScreen.kt): Layer-2 Slot A/B rollout console (`SlotStatusTile`), GitHub release triggers, device RAM warning banner, loopback `:8081` server controls, Qwen2.5 GGUF preset downloader/loader/deleter (`ModelPresetRow`), and Privacy Small LLM feature toggles (`AiToggleRow`).
+- [OtaRolloutSheet.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaRolloutSheet.kt): Modal sheet displaying 5-step OTA staging, SHA-256 verification, and 30s health watchdog countdown progress.

@@ -4,6 +4,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val skipNativeBuild = providers.gradleProperty("hoshinoSkipNative").orNull?.toBoolean() == true
+
 android {
     namespace = "com.xnsivy.hoshino"
     compileSdk = 35
@@ -13,9 +15,30 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "0.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        if (!skipNativeBuild) {
+            ndk {
+                abiFilters += listOf("arm64-v8a", "x86_64")
+            }
+
+            externalNativeBuild {
+                cmake {
+                    cppFlags += listOf("-std=c++17", "-O2")
+                    arguments += listOf("-DANDROID_STL=c++_shared")
+                }
+            }
+        }
+    }
+
+    if (!skipNativeBuild) {
+        externalNativeBuild {
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+            }
+        }
     }
 
     buildTypes {
@@ -43,6 +66,9 @@ android {
     }
 
     packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
@@ -66,4 +92,5 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation(libs.org.json)
 }

@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, android-source]
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # `android/app/src/main/java/com/xnsivy/hoshino/ui/theme/Type.kt`

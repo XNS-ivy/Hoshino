@@ -1,18 +1,26 @@
 import type React from "react"
+import { useState } from "react"
 import {
 	AlertOctagon,
 	AlertTriangle,
 	CheckCircle2,
 	Copy,
+	Cpu,
 	EyeOff,
 	RotateCcw,
 	Server,
 	Terminal,
 	Trash2,
 } from "lucide-react"
-import type { CrashIssueDetail, CrashStatus } from "../../types"
+import { triageCrashIssue } from "../../services/api"
+import type {
+	CrashIssueDetail,
+	CrashStatus,
+	CrashTriageResult,
+} from "../../types"
 import { SharpButton } from "../ui/SharpButton"
 import { SharpTag } from "../ui/SharpTag"
+import { CrashTriageCard } from "./CrashTriageCard"
 import { PLATFORM_COLOR, SEVERITY_STYLE } from "./crashlyticsHelpers"
 
 interface CrashlyticsIssueDetailProps {
@@ -43,6 +51,49 @@ export const CrashlyticsIssueDetail: React.FC<CrashlyticsIssueDetailProps> = ({
 	const metaEntries = Object.entries(
 		activeEvent?.metadata || activeDetail?.issue.sampleMetadata || {},
 	)
+	const [triagingIssueId, setTriagingIssueId] = useState<number | null>(null)
+	const [triageResult, setTriageResult] = useState<{
+		issueId: number
+		data: CrashTriageResult
+	} | null>(null)
+	const [triageError, setTriageError] = useState<{
+		issueId: number
+		message: string
+	} | null>(null)
+	const [dismissedTriageId, setDismissedTriageId] = useState<number | null>(null)
+
+	const currentIssueId = activeDetail?.issue.id ?? null
+	const isTriagingCurrent =
+		currentIssueId !== null && triagingIssueId === currentIssueId
+	const currentTriageData =
+		currentIssueId !== null &&
+		triageResult?.issueId === currentIssueId &&
+		dismissedTriageId !== currentIssueId
+			? triageResult.data
+			: null
+	const currentTriageError =
+		currentIssueId !== null &&
+		triageError?.issueId === currentIssueId &&
+		dismissedTriageId !== currentIssueId
+			? triageError.message
+			: null
+
+	const handleRunLocalTriage = async (issueId: number) => {
+		setDismissedTriageId(null)
+		setTriagingIssueId(issueId)
+		setTriageError(null)
+		try {
+			const res = await triageCrashIssue(issueId)
+			setTriageResult({ issueId, data: res })
+		} catch (err) {
+			setTriageError({
+				issueId,
+				message: err instanceof Error ? err.message : String(err),
+			})
+		} finally {
+			setTriagingIssueId((prev) => (prev === issueId ? null : prev))
+		}
+	}
 
 	return (
 		<div
@@ -178,6 +229,20 @@ export const CrashlyticsIssueDetail: React.FC<CrashlyticsIssueDetailProps> = ({
 						</div>
 
 						<div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+							<SharpButton
+								variant="surface"
+								size="sm"
+								onClick={() => void handleRunLocalTriage(activeDetail.issue.id)}
+								disabled={actionBusy !== null || isTriagingCurrent}
+								style={{
+									borderColor: "var(--color-accent-lavender)",
+									color: "var(--color-accent-lavender)",
+								}}
+								title="Analyze stack trace privately via on-device local LLM"
+							>
+								<Cpu size={14} />
+								{isTriagingCurrent ? "Triaging..." : "Triage (Local AI)"}
+							</SharpButton>
 							{activeDetail.issue.status !== "resolved" ? (
 								<SharpButton
 									variant="primary"
@@ -227,6 +292,13 @@ export const CrashlyticsIssueDetail: React.FC<CrashlyticsIssueDetailProps> = ({
 							</SharpButton>
 						</div>
 					</div>
+
+					<CrashTriageCard
+						loading={isTriagingCurrent}
+						error={currentTriageError}
+						triage={currentTriageData}
+						onDismiss={() => setDismissedTriageId(activeDetail.issue.id)}
+					/>
 
 					{activeDetail.events.length > 1 && (
 						<div

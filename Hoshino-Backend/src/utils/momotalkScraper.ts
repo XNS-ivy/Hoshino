@@ -1,16 +1,17 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import type { MomoDialogue } from "@repositories/momo.repository"
+import { resolveDataSubdir } from "@utils/androidShim"
 import {
 	getStudentExpressionFaceDataUri,
 	type StudentMood,
 } from "@utils/expressions"
+import { processImage } from "@utils/imageProcessor"
 import { logger } from "@utils/logger"
 import { getStudentImageUrl, type SchaleStudent } from "@utils/schaledb"
-import sharp from "sharp"
 
-const MOMO_CACHE_DIR = join(process.cwd(), "data", "schaledb", "momotalk")
-const ICON_CACHE_DIR = join(process.cwd(), "data", "schaledb", "icons")
+const MOMO_CACHE_DIR = resolveDataSubdir("data", "schaledb", "momotalk")
+const ICON_CACHE_DIR = resolveDataSubdir("data", "schaledb", "icons")
 
 function ensureDirs() {
 	if (!existsSync(MOMO_CACHE_DIR)) {
@@ -400,7 +401,7 @@ async function getStudentCircularAvatarDataUri(
 		const circleMask = Buffer.from(
 			`<svg width="72" height="72"><circle cx="36" cy="36" r="36" fill="#fff"/></svg>`,
 		)
-		const pngBuf = await sharp(rawBuf)
+		const pngBuf = await processImage(rawBuf)
 			.resize(72, 72)
 			.composite([{ input: circleMask, blend: "dest-in" }])
 			.png()
@@ -645,7 +646,7 @@ export async function renderMomoTalkCard(options: {
 			${svgElements.join("\n")}
 		</svg>`
 
-		return await sharp(Buffer.from(fullSvg)).png().toBuffer()
+		return await processImage(Buffer.from(fullSvg)).png().toBuffer()
 	} catch (err) {
 		logger.warn(
 			"/utils/momotalkScraper.ts",

@@ -1,7 +1,7 @@
 ---
 tags: [memory, frontend, components, modals, moc]
 aliases: [Frontend Modals MOC]
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # 🪟 Frontend Modals (`src/components/modals/`)
@@ -17,6 +17,7 @@ updated: 2026-12-09
 | `CrashlyticsModal.tsx` | Self-hosted Crashlytics console with KPIs, 24h chart, filters & issue list | [[Hoshino-Frontend/components/modals/CrashlyticsModal\|CrashlyticsModal]] | [CrashlyticsModal.tsx](../../../../Hoshino-Frontend/src/components/modals/CrashlyticsModal.tsx) |
 | `CrashlyticsIssueDetail.tsx` | Crash inspector pane with triage actions, stack viewer, metadata & breadcrumbs | [[Hoshino-Frontend/components/modals/CrashlyticsIssueDetail\|CrashlyticsIssueDetail]] | [CrashlyticsIssueDetail.tsx](../../../../Hoshino-Frontend/src/components/modals/CrashlyticsIssueDetail.tsx) |
 | `crashlyticsHelpers.ts` | Semantic token badge maps (`SEVERITY_STYLE`, `PLATFORM_COLOR`) & relative age formatter | [[Hoshino-Frontend/components/modals/crashlyticsHelpers\|crashlyticsHelpers]] | [crashlyticsHelpers.ts](../../../../Hoshino-Frontend/src/components/modals/crashlyticsHelpers.ts) |
+| `CrashTriageCard.tsx` | Inline on-device Crashlytics AI root-cause, module, severity & remediation card | [[Hoshino-Frontend/components/modals/CrashTriageCard\|CrashTriageCard]] | [CrashTriageCard.tsx](../../../../Hoshino-Frontend/src/components/modals/CrashTriageCard.tsx) |
 | `CreateAgentModal.tsx` | Form modal for spawning a new WhatsApp agent instance | [[Hoshino-Frontend/components/modals/CreateAgentModal\|CreateAgentModal]] | [CreateAgentModal.tsx](../../../../Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx) |
 | `DatabaseModal.tsx` | PostgreSQL storage KPIs, base64 bloat purge, `VACUUM` & table storage matrix | [[Hoshino-Frontend/components/modals/DatabaseModal\|DatabaseModal]] | [DatabaseModal.tsx](../../../../Hoshino-Frontend/src/components/modals/DatabaseModal.tsx) |
 | `DatabaseRetentionPanel.tsx` | Message/log/analytics retention policy cards & `./logs/*.log` viewer | [[Hoshino-Frontend/components/modals/DatabaseRetentionPanel\|DatabaseRetentionPanel]] | [DatabaseRetentionPanel.tsx](../../../../Hoshino-Frontend/src/components/modals/DatabaseRetentionPanel.tsx) |

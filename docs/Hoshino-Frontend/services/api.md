@@ -1,7 +1,7 @@
 ---
 tags: [memory, frontend, services, api, fetch, client]
 aliases: [Frontend API, API Client]
-updated: 2026-12-04
+updated: 2026-12-11
 ---
 
 # `api.ts`
@@ -15,7 +15,9 @@ Typed Fetch API wrapper targeting the Hoshino Backend HTTP server (default port 
 ## Exports & Interfaces
 
 ### Base Configuration
-- `export const API_BASE_URL: string` — Resolves `${window.location.protocol}//${window.location.hostname}:3040` in browsers, falling back to `"http://localhost:3040"`.
+- `resolveBackendHttpOrigin(): string` — Uses `:3040` opposite Vite `:3041`, same `window.location.origin` when served directly from Backend (e.g. Android `127.0.0.1:<port>`), or `window.HoshinoAndroid?.getBackendBaseUrl()` bridge override.
+- `export const API_BASE_URL: string` — Cached HTTP base URL from `resolveBackendHttpOrigin()`.
+- `export function resolveBackendWsUrl(path: string): string` — Converts resolved HTTP(S) origin into `ws://` / `wss://` WebSocket endpoint dynamically.
 
 ### Agent Lifecycle Functions
 - `fetchAgents(): Promise<Agent[]>` (`GET /api/agents`)
@@ -76,6 +78,11 @@ Typed Fetch API wrapper targeting the Hoshino Backend HTTP server (default port 
 - `createCookieFile(payload: { platform: string; content: string; overwrite?: boolean }): Promise<CookieDetail>` (`POST /api/cookies`)
 - `updateCookieFile(platform: string, payload: { content: string; newPlatform?: string }): Promise<CookieDetail>` (`PUT /api/cookies/:platform`)
 - `deleteCookieFile(platform: string): Promise<{ platform: string; fileName: string }>` (`DELETE /api/cookies/:platform`)
+
+### On-Device Local AI & System Functions
+- `fetchSystemVersion(): Promise<SystemVersionSnapshot>` (`GET /api/system/version`)
+- `summarizeAgentChat(agentId: string, jid: string, limit?: number): Promise<ChatUnreadSummaryResult>` (`POST /api/agents/:id/chats/:jid/summarize`)
+- `triageCrashIssue(issueId: number): Promise<CrashTriageResult>` (`POST /api/crashlytics/issues/:id/triage`)
 
 ## Error Handling
 - Validates both HTTP `res.ok` status and backend JSON `{ success, data, message }` envelopes, throwing descriptive `Error` instances consumed by page/modal notifications.

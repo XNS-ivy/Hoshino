@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Hoshino Container</string>
+    <string name="app_name">Hoshino</string>
     <string name="container_notification_channel_id">hoshino_container_runtime</string>
     <string name="container_notification_channel_name">Hoshino Container Runtime</string>
-    <string name="container_notification_channel_description">Keeps the local Hoshino WhatsApp container runtime and Web Console alive in the background.</string>
+    <string name="container_notification_channel_description">Keeps the isolated Hoshino WhatsApp container runtime and Web Console alive in the background.</string>
 </resources>

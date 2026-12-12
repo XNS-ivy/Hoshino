@@ -3,6 +3,7 @@ import { join } from "node:path"
 import type { CommandContext, ICommand } from "@customTypes/command"
 import { sendCommandMenu } from "@modules/baileys/utils/commandMenuPanel"
 import { gachaRepository } from "@repositories/gacha.repository"
+import { resolveDataSubdir } from "@utils/androidShim"
 import { logger } from "@utils/logger"
 import {
 	calculateArmorMultiplier,
@@ -112,7 +113,7 @@ const RAID_DIFFICULTIES: Record<string, RaidDifficultyConfig> = {
 	},
 }
 
-const CACHE_DIR = join(process.cwd(), "data", "schaledb")
+const CACHE_DIR = resolveDataSubdir("data", "schaledb")
 const RAIDS_FILE = join(CACHE_DIR, "raids.json")
 
 let cachedRaids: SchaleRaidBoss[] | null = null

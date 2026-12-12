@@ -737,5 +737,62 @@ export interface CookieDetail extends CookieSummary {
 	content: string
 }
 
+export interface LocalLlmHealth {
+	available: boolean
+	endpoint: string
+	model: string
+	latencyMs: number
+	reason?: string
+}
+
+export interface SystemVersionSnapshot {
+	service: "hoshino-backend"
+	bundleVersion: string
+	minNativeVersion: number
+	activeSlot: string
+	containerMode: boolean
+	runtime: string
+	frontendBundled: boolean
+	dbConnected: boolean
+	uptimeSec: number
+	localLlm: LocalLlmHealth
+}
+
+export interface ChatUnreadSummaryResult {
+	summary: string
+	keyTopics: string[]
+	actionItems: string[]
+	analyzedCount: number
+	unreadCount: number
+	model: string
+	durationMs: number
+	privacyNotice: string
+}
+
+export interface CrashTriageResult {
+	rootCause: string
+	impactedModule: string
+	severityAssessment: string
+	suggestedFix: string
+	confidence: "high" | "medium" | "low"
+	model: string
+	durationMs: number
+	privacyNotice: string
+}
+
+export interface HoshinoAndroidBridge {
+	getContainerStatusJson?: () => string
+	getBackendBaseUrl?: () => string
+	requestStartContainer?: () => void
+	requestStopContainer?: () => void
+	logFromWeb?: (level: string, message: string) => void
+}
+
+declare global {
+	interface Window {
+		HoshinoAndroid?: HoshinoAndroidBridge
+	}
+}
+
 
 

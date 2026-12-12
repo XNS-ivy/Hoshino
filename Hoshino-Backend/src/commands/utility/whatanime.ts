@@ -1,6 +1,6 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { processImage } from "@utils/imageProcessor"
 import { logger } from "@utils/logger"
-import sharp from "sharp"
 
 interface TraceMoeResult {
 	anilist: {
@@ -61,7 +61,7 @@ const command: ICommand = {
 
 		try {
 			// Convert image/sticker to standard JPEG for Trace.moe
-			const jpegBuffer = await sharp(rawBuffer)
+			const jpegBuffer = await processImage(rawBuffer)
 				.resize({ width: 640, fit: "inside", withoutEnlargement: true })
 				.jpeg({ quality: 85 })
 				.toBuffer()
