@@ -10,7 +10,7 @@ updated: 2026-12-14
 > **Directory MOC**: [[Hoshino-Backend/utils/README|Backend Utilities MOC]]
 
 ## Role & Architectural Scope
-Installs idempotent Node.js 18/20 runtime polyfills required by `baileys ^7.2.0`, `undici`, and embedded `nodejs-mobile v18.20.4` `libnode.so` (`globalThis.crypto`, `globalThis.File`, `URL.canParse`, `Promise.withResolvers`, `Object.groupBy`, `AbortSignal.any`, `node:zlib` `createZstdDecompress` + `ZSTD_d_windowLogMax` stub, and `node:util`/`node:worker_threads` `markAsUncloneable` no-op), and abstracts persistent storage paths so cached data/cookies/logs survive Android Layer-2 OTA slot swaps.
+Installs idempotent Node.js 18/20 runtime polyfills required by `baileys ^7.2.0`, `undici`, `@resvg/resvg-wasm`, and embedded `nodejs-mobile v18.20.4` `libnode.so` (including non-ICU `createNonIcuTextDecoderCtor` fallback for `TextDecoder(..., { fatal: true })` / `ERR_NO_ICU`, `globalThis.crypto`, `globalThis.File`, `URL.canParse`, `Promise.withResolvers`, `Object.groupBy`, `AbortSignal.any`, `node:zlib` `createZstdDecompress` + `ZSTD_d_windowLogMax` stub, and `node:util`/`node:worker_threads` `markAsUncloneable` no-op), and abstracts persistent storage paths so cached data/cookies/logs survive Android Layer-2 OTA slot swaps.
 
 ## Exports & Functions
 - `installAndroidRuntimeShims(): void`: Auto-runs on import cleanly on both Bun and Node.
