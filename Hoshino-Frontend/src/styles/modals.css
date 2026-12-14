@@ -2,7 +2,7 @@
 
 .modal-window--full {
 	max-width: 1200px;
-	height: 88vh;
+	height: min(88dvh, calc(100dvh - 32px));
 }
 
 .modal-window__body--flush {
@@ -509,7 +509,8 @@
 
 @media (max-width: 768px) {
 	.modal-window--full {
-		height: 92dvh;
+		height: calc(100dvh - 24px);
+		max-height: calc(100dvh - 24px);
 	}
 
 	.modal-kpi-grid {

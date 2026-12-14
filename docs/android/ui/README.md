@@ -1,7 +1,7 @@
 ---
 tags: [android, ui, compose, sharp-parallelogram, sakura-pink]
 aliases: [Android Compose UI, HoshinoAppShell, SharpComponents]
-updated: 2026-12-11
+updated: 2026-12-14
 ---
 
 # 🎨 `ui/` — Sakura Pink Sharp Parallelogram Compose UI
@@ -17,7 +17,7 @@ Implements Hoshino's **Sakura Pink Sharp Parallelogram System** matching `Hoshin
 - [SharpComponents.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/components/SharpComponents.kt): `hoshinoParallelogramShape`, `HoshinoBlueprintBackground`, `HoshinoSharpCard`, `HoshinoEyebrowTag`, `HoshinoSharpTag`, `HoshinoStatusPill`, `HoshinoGradientButton`, `HoshinoSecondaryButton`, and `HoshinoThemeToggleButton` *(replaced legacy `GlassComponents.kt`)*.
 
 ## Navigation Shell & Screens
-- [HoshinoAppShell.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/HoshinoAppShell.kt): Persistent 4-tab bottom/rail navigation (`HoshinoTab`: `Runtime`, `Console`, `Logs`, `OTA & AI`), shared theme switcher, and active container/slot indicator.
+- [HoshinoAppShell.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/HoshinoAppShell.kt): Persistent 4-tab bottom/rail navigation (`HoshinoTab`: `Runtime`, `Console`, `Logs`, `OTA & AI`), shared theme switcher, IME-aware `consumeWindowInsets(innerPadding).imePadding()` body sizing, and active container/slot indicator.
 - [ContainerScreen.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerScreen.kt): Self-hosted container supervisor controls (`Start`/`Stop`/`Restart`), `MetricBox` uptime/slot telemetry, and `PayloadRow` disk/PGData readiness cards.
 - [WebConsoleScreen.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/WebConsoleScreen.kt): Embedded WebView hosting Hoshino WebUI with [[android/bridge/HoshinoWebBridge|HoshinoWebBridge]] (`window.HoshinoAndroid`) and offline fallback controls.
 - [ContainerLogsScreen.kt](../../../android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerLogsScreen.kt): Live `:container` log inspector with severity filter (`LogFilterChip`), clipboard copy/clear, and **Diagnose AI** launcher backed by [[android/llm/OfflineLogTriageAnalyzer|OfflineLogTriageAnalyzer]].
