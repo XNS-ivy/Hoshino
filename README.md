@@ -61,7 +61,7 @@ Hoshino lets you run multiple isolated WhatsApp agent sessions from a single bac
 ## Key Features
 
 ### Multi-Instance WhatsApp Engine (`Hoshino-Backend`)
-- **Isolated Multi-Tenant Sessions**: Run multiple concurrent WhatsApp accounts backed by PostgreSQL (`Bun.SQL`) or embedded Android WASM PostgreSQL (`@electric-sql/pglite`) auth state (`auth.credentials`, `auth.keys`) via Baileys (`7.2.0`).
+- **Isolated Multi-Tenant Sessions**: Run multiple concurrent WhatsApp accounts backed by PostgreSQL (`Bun.SQL`) or embedded Android WASM PostgreSQL (`@electric-sql/pglite`) auth state (`auth.credentials`, `auth.keys`) via Baileys (`7.2.2`).
 - **Flexible Authentication & Stability**: Supports **QR Code** and **Pairing Code** onboarding, automatic reconnection, interactive nativeFlow menus with automatic legacy fallback (`buttonmode` + async NACK handling), and an automatic WhatsApp Web version resolver with PostgreSQL last-known-good fallback (`auth.runtime_metadata`).
 - **Bidirectional LID & Phone Number Resolution**: Automatically resolves and syncs WhatsApp `@lid` and `@s.whatsapp.net` identities across bot owners, group admins, blacklists, lookups, and player profiles.
 - **Dynamic Command Pipeline & Automations**: Auto-discovers **93** single-responsibility command modules across 6 categories (`15` Blue Archive, `7` Downloaders, `32` Group Management, `7` Owner, `30` Utility, `2` Waifu Images) with deduplication, sliding-window anti-spam cooldowns & auto-blacklist thresholds, global & group command matrices, passive **Anti-Link** / **Anti-Toxic** moderation, **Anti-Call** protection, **Auto-Read / Auto-React Status**, **AFK** auto-replies, and persistent background **Reminders** (`reminderScheduler`).
