@@ -57,3 +57,4 @@ updated: 2026-12-11
 - [[tasks/solved/TASK-044-android-llama-cpp-triage-and-ci-cd|TASK-044 — Android Phase 4: Built-in `llama.cpp` JNI Engine, Offline Log Triage & GitHub Actions Android CI/CD]] (`2026-12-11`)
 - [[tasks/solved/TASK-045-android-consistent-signing-and-backend-ffmpeg-fix|TASK-045 — Persistent Android APK Signing, FFmpeg 9.1 `fps_mode` Fix & Release `ota-v2.5.0` Rebuild]] (`2026-12-14`)
 - [[tasks/solved/TASK-046-vectorcraft-hoshino-icons-and-release|TASK-046 — VectorCraft Hoshino App Icon & WebUI Favicon Generation]] (`2026-12-14`)
+- [[tasks/solved/TASK-047-fix-android-node18-boot-and-container-race|TASK-047 — Fix `slot_b v2.5.0` OTA 60s Probe Timeout (`nodejs-mobile v18.20.4` Compat & `:container` Boot Race)]] (`2026-12-14`)

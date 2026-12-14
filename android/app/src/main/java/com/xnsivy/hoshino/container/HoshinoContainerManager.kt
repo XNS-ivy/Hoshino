@@ -343,13 +343,16 @@ object HoshinoContainerManager {
         startContainer(appContext, slotOverride, versionOverride)
     }
 
-    private suspend fun waitForContainerProcessExit(context: Context, timeoutMs: Long) {
-        val deadline = System.currentTimeMillis() + timeoutMs
+    private fun isContainerProcessRunning(context: Context): Boolean {
         val targetProc = "${context.packageName}:container"
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        return am?.runningAppProcesses?.any { it.processName == targetProc } ?: false
+    }
+
+    private suspend fun waitForContainerProcessExit(context: Context, timeoutMs: Long) {
+        val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
-            val stillAlive = am?.runningAppProcesses?.any { it.processName == targetProc } ?: false
-            if (!stillAlive) {
+            if (!isContainerProcessRunning(context)) {
                 delay(150L)
                 return
             }
@@ -485,7 +488,9 @@ object HoshinoContainerManager {
         healthMonitorJob?.cancel()
         healthMonitorJob = null
         if (context != null) {
-            HoshinoContainerService.stop(context)
+            if (isContainerProcessRunning(context)) {
+                HoshinoContainerService.stop(context)
+            }
             unbindServiceSafely(context)
         }
         _state.update {

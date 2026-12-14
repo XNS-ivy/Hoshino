@@ -30,6 +30,9 @@ on:
 permissions:
   contents: write
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
 jobs:
   build-ota-bundle:
     name: Package Layer-2 OTA Bundle & Manifest
@@ -41,7 +44,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Resolve Release Metadata
         id: meta
@@ -98,7 +101,7 @@ jobs:
           echo "Verified OTA SHA-256: ${ACTUAL_SHA}"
 
       - name: Upload OTA Bundle Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: hoshino-layer2-ota
           path: |
@@ -113,11 +116,11 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Restore or Fetch Prebuilt nodejs-mobile (libnode.so)
         id: cache-libnode
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: android/app/src/main/jniLibs
           key: nodejs-mobile-v18.20.4-android-v1
@@ -152,7 +155,7 @@ jobs:
           fi
 
       - name: Setup JDK 17 & Android SDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: "temurin"
           java-version: "17"
@@ -167,7 +170,7 @@ jobs:
           echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.9"
 
@@ -195,7 +198,7 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "android/app/build/outputs/apk/hoshino-android-v${{ needs.build-ota-bundle.outputs.bundle_version }}.apk"
 
       - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: hoshino-layer1-apk
           path: android/app/build/outputs/apk/hoshino-android-v${{ needs.build-ota-bundle.outputs.bundle_version }}.apk
@@ -208,14 +211,14 @@ jobs:
 
     steps:
       - name: Download Layer-2 OTA Artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: hoshino-layer2-ota
           path: release-assets
 
       - name: Download Layer-1 APK Artifact (When Built)
         if: ${{ needs.build-ota-bundle.outputs.should_build_apk == 'true' }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: hoshino-layer1-apk
           path: release-assets/apk

@@ -16,6 +16,9 @@ object NodeContainerJni {
     @Volatile
     private var nodeStartedInThisProcess = false
 
+    @Volatile
+    private var logSink: ((isError: Boolean, line: String) -> Unit)? = null
+
     init {
         bridgeLoaded = runCatching {
             System.loadLibrary("hoshino_node_bridge")
@@ -29,6 +32,18 @@ object NodeContainerJni {
     fun isBridgeLoaded(): Boolean = bridgeLoaded
 
     fun hasNodeStartedInProcess(): Boolean = nodeStartedInThisProcess
+
+    fun setLogSink(sink: ((isError: Boolean, line: String) -> Unit)?) {
+        logSink = sink
+    }
+
+    @JvmStatic
+    fun onNativeLogLine(isError: Boolean, line: String) {
+        val trimmed = line.trimEnd()
+        if (trimmed.isNotEmpty()) {
+            logSink?.invoke(isError, trimmed)
+        }
+    }
 
     fun isLibNodeAvailable(context: Context): Boolean {
         if (!bridgeLoaded) return false
