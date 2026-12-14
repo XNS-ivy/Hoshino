@@ -4,6 +4,7 @@ import fs from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import zlib from "node:zlib"
+import * as esbuild from "esbuild"
 
 interface BundleCliOptions {
 	bundleVersion: string
@@ -280,6 +281,18 @@ async function main(): Promise<void> {
 				"Bun.build failed while generating Android backend bundle",
 			)
 		}
+
+		// Downlevel ES2023+/RegExp /v syntax (e.g. file-type) to Node 18.20.4 (nodejs-mobile)
+		const rawBundlePath = path.join(backendOut, "backend.mjs")
+		const rawSource = await fs.readFile(rawBundlePath, "utf8")
+		const downleveled = await esbuild.transform(rawSource, {
+			loader: "js",
+			target: "node18",
+			format: "esm",
+			minify: true,
+			charset: "utf8",
+		})
+		await fs.writeFile(rawBundlePath, downleveled.code, "utf8")
 	} finally {
 		await fs.unlink(generatedEntry).catch(() => {})
 	}

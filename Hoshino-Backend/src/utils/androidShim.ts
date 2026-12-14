@@ -1,5 +1,7 @@
+import { Blob as NodeBlob, File as NodeFile } from "node:buffer"
 import { webcrypto } from "node:crypto"
 import fs from "node:fs"
+import { createRequire } from "node:module"
 import path from "node:path"
 
 let shimsInstalled = false
@@ -13,6 +15,7 @@ export function installAndroidRuntimeShims(): void {
 
 	const g = globalThis as {
 		crypto?: unknown
+		File?: unknown
 		URL?: typeof URL & {
 			canParse?: (url: string | URL, base?: string | URL) => boolean
 		}
@@ -23,10 +26,40 @@ export function installAndroidRuntimeShims(): void {
 				reject: (reason?: unknown) => void
 			}
 		}
+		Object?: ObjectConstructor & {
+			groupBy?: <T, K extends PropertyKey>(
+				items: Iterable<T>,
+				keySelector: (item: T, index: number) => K,
+			) => Partial<Record<K, T[]>>
+		}
+		AbortSignal?: typeof AbortSignal & {
+			any?: (signals: AbortSignal[]) => AbortSignal
+		}
 	}
 
 	if (!g.crypto || !(g.crypto as { subtle?: unknown }).subtle) {
 		g.crypto = webcrypto
+	}
+
+	if (typeof g.File !== "function") {
+		if (typeof NodeFile === "function") {
+			g.File = NodeFile
+		} else if (typeof NodeBlob === "function") {
+			g.File = class File extends NodeBlob {
+				public readonly name: string
+				public readonly lastModified: number
+
+				constructor(
+					fileBits: unknown[],
+					fileName: string,
+					options?: { type?: string; lastModified?: number },
+				) {
+					super(fileBits as never[], options)
+					this.name = String(fileName)
+					this.lastModified = options?.lastModified ?? Date.now()
+				}
+			}
+		}
 	}
 
 	if (typeof URL.canParse !== "function") {
@@ -57,6 +90,99 @@ export function installAndroidRuntimeShims(): void {
 			})
 			return { promise, resolve, reject }
 		}
+	}
+
+	const objCtor = Object as ObjectConstructor & {
+		groupBy?: <T, K extends PropertyKey>(
+			items: Iterable<T>,
+			keySelector: (item: T, index: number) => K,
+		) => Record<PropertyKey, T[]>
+	}
+	if (typeof objCtor.groupBy !== "function") {
+		objCtor.groupBy = <T, K extends PropertyKey>(
+			items: Iterable<T>,
+			keySelector: (item: T, index: number) => K,
+		): Record<PropertyKey, T[]> => {
+			const out: Record<PropertyKey, T[]> = Object.create(null)
+			let idx = 0
+			for (const item of items) {
+				const key = keySelector(item, idx++)
+				const bucket = out[key]
+				if (bucket) {
+					bucket.push(item)
+				} else {
+					out[key] = [item]
+				}
+			}
+			return out
+		}
+	}
+
+	const abortCtor = AbortSignal as typeof AbortSignal & {
+		any?: (signals: AbortSignal[]) => AbortSignal
+	}
+	if (typeof abortCtor.any !== "function") {
+		abortCtor.any = (signals: AbortSignal[]): AbortSignal => {
+			const controller = new AbortController()
+			for (const sig of signals) {
+				if (sig.aborted) {
+					controller.abort(sig.reason)
+					return controller.signal
+				}
+			}
+			for (const sig of signals) {
+				sig.addEventListener(
+					"abort",
+					() => {
+						if (!controller.signal.aborted) {
+							controller.abort(sig.reason)
+						}
+					},
+					{ once: true },
+				)
+			}
+			return controller.signal
+		}
+	}
+
+	// Node 18 lacks zlib.createZstdDecompress & util/worker_threads.markAsUncloneable (required by undici at module load)
+	try {
+		const req = createRequire(import.meta.url)
+		const zlibMod = req("node:zlib") as Record<string, unknown> & {
+			constants?: Record<string, unknown>
+		}
+		if (zlibMod && typeof zlibMod.createZstdDecompress !== "function") {
+			try {
+				zlibMod.createZstdDecompress = () => {
+					throw new Error("Zstd decompression is unsupported on Node 18")
+				}
+			} catch {
+				// Ignore non-writable ESM/CJS exports in strict environments
+			}
+		}
+		if (
+			zlibMod?.constants &&
+			zlibMod.constants.ZSTD_d_windowLogMax === undefined
+		) {
+			try {
+				zlibMod.constants.ZSTD_d_windowLogMax = 101
+			} catch {
+				// Ignore frozen constants
+			}
+		}
+
+		for (const modName of ["node:util", "node:worker_threads"]) {
+			try {
+				const mod = req(modName) as Record<string, unknown>
+				if (mod && typeof mod.markAsUncloneable !== "function") {
+					mod.markAsUncloneable = (val: unknown) => val
+				}
+			} catch {
+				// Ignore read-only built-in exports
+			}
+		}
+	} catch {
+		// Ignore environments without CJS access
 	}
 }
 

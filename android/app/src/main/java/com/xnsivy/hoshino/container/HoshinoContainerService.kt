@@ -20,6 +20,7 @@ import com.xnsivy.hoshino.MainActivity
 import com.xnsivy.hoshino.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -36,6 +37,7 @@ class HoshinoContainerService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val clients = CopyOnWriteArraySet<Messenger>()
     private var wakeLock: PowerManager.WakeLock? = null
+    private var stopJob: Job? = null
 
     @Volatile
     private var lastBackendPort: Int = ContainerConfig.DEFAULT_BACKEND_PORT
@@ -87,7 +89,8 @@ class HoshinoContainerService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
-                serviceScope.launch {
+                stopJob?.cancel()
+                stopJob = serviceScope.launch {
                     requestGracefulNodeShutdown(lastBackendPort, lastControlToken)
                     releaseWakeLock()
                     notifyStatus(
@@ -107,6 +110,8 @@ class HoshinoContainerService : Service() {
             }
 
             ACTION_START, null -> {
+                stopJob?.cancel()
+                stopJob = null
                 val extras = intent?.extras
                 lastBackendPort = extras?.getInt(
                     ContainerIpcContract.EXTRA_BACKEND_PORT,
@@ -228,6 +233,14 @@ class HoshinoContainerService : Service() {
             "Starting ${entryFile.absolutePath} via ${libNodeFile.name} on port $backendPort (${activeSlot.folderName()})",
         )
 
+        NodeContainerJni.setLogSink { isError, line ->
+            pushLog(
+                if (isError) ContainerLogLevel.ERROR else ContainerLogLevel.STDOUT,
+                "libnode",
+                line,
+            )
+        }
+
         thread(name = "hoshino-node-v8", isDaemon = false) {
             val code = runCatching {
                 NodeContainerJni.startNodeBlocking(libNodeFile, entryFile, envMap)
@@ -346,7 +359,7 @@ class HoshinoContainerService : Service() {
         )
             .setContentTitle("Hoshino Container Active")
             .setContentText(contentText)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_hoshino)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openPendingIntent)
