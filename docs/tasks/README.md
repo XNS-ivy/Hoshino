@@ -86,6 +86,7 @@ flowchart LR
 | `TASK-043` | [[tasks/solved/TASK-043-android-sharp-ui-container-isolation-and-ota\|Android Phase 3 — `:container` Isolation, Layer-2 Slot A/B OTA & Sharp Compose UI]] | [[architecture/android-version\|Android Version Plan]], [[android/README\|Hoshino Android]], [[android/ui/README\|Compose UI]], [designs/android.figcraft](../../designs/android.figcraft) | 2026-12-11 |
 | `TASK-044` | [[tasks/solved/TASK-044-android-llama-cpp-triage-and-ci-cd\|Android Phase 4 — Built-in `llama.cpp` JNI, Offline Triage & Android CI/CD]] | [[architecture/android-version\|Android Version Plan]], [[android/README\|Hoshino Android]], [[android/llm/README\|Local LLM]], [[file_registry/02_DESIGNS_CI_AND_CONFIGS\|File Registry 02]] | 2026-12-11 |
 | `TASK-045` | [[tasks/solved/TASK-045-android-consistent-signing-and-backend-ffmpeg-fix\|Persistent Android APK Signing, FFmpeg 9.1 `fps_mode` Fix & Release `ota-v2.5.0` Rebuild]] | [[android/README\|Android MOC]], [[Hoshino-Backend/utils/sticker\|sticker.ts]], [release-android-ota.yml](../../.github/workflows/release-android-ota.yml) | 2026-12-14 |
+| `TASK-046` | [[tasks/solved/TASK-046-vectorcraft-hoshino-icons-and-release\|VectorCraft Hoshino App Icon & WebUI Favicon Generation]] | [hoshino-app-icon.vectorcraft](../../designs/hoshino-app-icon.vectorcraft), [hoshino-webui-icon.vectorcraft](../../designs/hoshino-webui-icon.vectorcraft), [[android/README\|Android MOC]], [[Hoshino-Frontend/README\|Frontend MOC]] | 2026-12-14 |
 
 ---
 

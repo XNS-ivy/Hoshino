@@ -1,7 +1,7 @@
 ---
 tags: [registry, backend, frontend, android, tests, hoshino]
 aliases: [Backend Frontend Android File Registry]
-updated: 2026-12-11
+updated: 2026-12-14
 ---
 
 # Registry 01 — Backend, Frontend & Android Infrastructure
@@ -52,6 +52,7 @@ updated: 2026-12-11
   - [ecosystem.config.cjs](../../Hoshino-Frontend/ecosystem.config.cjs) — Standalone frontend PM2 config.
   - [index.css](../../Hoshino-Frontend/src/index.css) + [tokens.css](../../Hoshino-Frontend/src/styles/tokens.css), [base.css](../../Hoshino-Frontend/src/styles/base.css), [sharp.css](../../Hoshino-Frontend/src/styles/sharp.css), [analytics.css](../../Hoshino-Frontend/src/styles/analytics.css), [modals.css](../../Hoshino-Frontend/src/styles/modals.css) — Sharp Parallelogram System & Sakura Dark/Light tokens exported from `designs/webui.figcraft`.
   - [hoshino-portrait.png](../../Hoshino-Frontend/public/hoshino-portrait.png) — Takanashi Hoshino portrait asset exported from FigCraft (`@2x` PNG) for `LandingPage`.
+  - [favicon.svg](../../Hoshino-Frontend/public/favicon.svg), [apple-touch-icon.png](../../Hoshino-Frontend/public/apple-touch-icon.png), [hoshino-icon-192.png](../../Hoshino-Frontend/public/hoshino-icon-192.png), [hoshino-icon-512.png](../../Hoshino-Frontend/public/hoshino-icon-512.png) — VectorCraft Hoshino WebUI tab emblem & character medallion icons linked in [index.html](../../Hoshino-Frontend/index.html).
 
 ---
 
@@ -60,5 +61,6 @@ updated: 2026-12-11
 - **Gradle & Manifest**:
   - [settings.gradle.kts](../../android/settings.gradle.kts), [build.gradle.kts](../../android/build.gradle.kts), [gradle.properties](../../android/gradle.properties)
   - [app/build.gradle.kts](../../android/app/build.gradle.kts), [gradle/libs.versions.toml](../../android/gradle/libs.versions.toml), [AndroidManifest.xml](../../android/app/src/main/AndroidManifest.xml)
+  - Android Launcher Icons: [ic_launcher.xml](../../android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml), [ic_launcher_round.xml](../../android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml), `drawable-nodpi/ic_launcher_{background,foreground}.png`, and `mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher{,_round}.png` exported from [designs/hoshino-app-icon.vectorcraft](../../designs/hoshino-app-icon.vectorcraft).
   - [cpp/CMakeLists.txt](../../android/app/src/main/cpp/CMakeLists.txt), [cpp/node_bridge.cpp](../../android/app/src/main/cpp/node_bridge.cpp), [cpp/llama_jni.cpp](../../android/app/src/main/cpp/llama_jni.cpp)
   - [ContainerConfigTest.kt](../../android/app/src/test/java/com/xnsivy/hoshino/container/ContainerConfigTest.kt), [OtaManagerTest.kt](../../android/app/src/test/java/com/xnsivy/hoshino/container/OtaManagerTest.kt), [OfflineLogTriageAndLlmTest.kt](../../android/app/src/test/java/com/xnsivy/hoshino/llm/OfflineLogTriageAndLlmTest.kt)
