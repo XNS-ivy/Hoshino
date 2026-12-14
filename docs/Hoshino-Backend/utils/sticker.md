@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, utils, sticker, ffmpeg, sharp, webp, audio]
 aliases: [StickerEngine, makeSticker, makeAnimatedSticker, makeSoundSticker, writeExif, parseStickerOptions, probeMediaStreams, isAnimatedWebpBuffer, getWebpDimensions]
-updated: 2026-12-11
+updated: 2026-12-14
 ---
 
 # 🧩 WhatsApp Sticker & Compression Engine (`sticker.ts`)
@@ -9,7 +9,7 @@ updated: 2026-12-11
 **Source Code**: [Hoshino-Backend/src/utils/sticker.ts](../../../Hoshino-Backend/src/utils/sticker.ts)
 
 > [!NOTE]
-> Builds static, animated, and sound-enabled WebP WhatsApp stickers with custom EXIF pack metadata, a 6-tier `ffmpeg` compression fallback pipeline (`<= 950 KB` WebP with adaptive FPS and `mpdecimate` + `-vsync vfr`), `ffprobe` stream inspection, and mono 48kHz Ogg/Opus audio extraction (`<= 1 MB`).
+> Builds static, animated, and sound-enabled WebP WhatsApp stickers with custom EXIF pack metadata, a 6-tier `ffmpeg` compression fallback pipeline (`<= 950 KB` WebP with adaptive FPS and `mpdecimate` + `-fps_mode vfr`), `ffprobe` stream inspection, and mono 48kHz Ogg/Opus audio extraction (`<= 1 MB`).
 
 ---
 
@@ -52,7 +52,7 @@ Embeds WhatsApp WebP EXIF metadata (`sticker-pack-name`, `sticker-pack-publisher
 Resizes static image buffer to `512x512` (preserving transparency background `{ r: 0, g: 0, b: 0, alpha: 0 }`) with `fit` & `webp({ quality, lossless })` via `sharp`, then applies `writeExif()`.
 
 ### `makeAnimatedSticker(buffer: Buffer, opt: StickerOptions = {}): Promise<Buffer>`
-Probes clip duration via `probeMediaStreams()` and converts video/GIF buffers to looping animated WebP in `os.tmpdir()` using shared `buildAnimatedWebpWithFallback()` (`defaultDuration = MAX_STICKER_DURATION_SEC = 30s` bounded to actual clip length; adaptive default FPS `15` for `<=10s`, `10` for `<=20s`, `8` for `>20s`; `mpdecimate` + `-vsync vfr` for `>12s` and fallback tiers; 6-tier `<= 950 KB` size guard with 60s per-pass `ffmpeg` timeout, static `makeSticker()` fallback on empty output, and `finally` cleanup).
+Probes clip duration via `probeMediaStreams()` and converts video/GIF buffers to looping animated WebP in `os.tmpdir()` using shared `buildAnimatedWebpWithFallback()` (`defaultDuration = MAX_STICKER_DURATION_SEC = 30s` bounded to actual clip length; adaptive default FPS `15` for `<=10s`, `10` for `<=20s`, `8` for `>20s`; `mpdecimate` + `-fps_mode vfr` for `>12s` and fallback tiers; 6-tier `<= 950 KB` size guard with 60s per-pass `ffmpeg` timeout, static `makeSticker()` fallback on empty output, and `finally` cleanup).
 
 ### `makeSoundSticker(buffer: Buffer, opt: StickerOptions = {}): Promise<SoundStickerMedia>`
 1. Inspects input streams via `probeMediaStreams()` and throws `SoundStickerConversionError` (`NO_VIDEO_TRACK` / `NO_AUDIO_TRACK`) if missing.

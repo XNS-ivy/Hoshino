@@ -55,3 +55,4 @@ updated: 2026-12-11
 - [[tasks/solved/TASK-042-android-pglite-node-portability-and-bundle|TASK-042 — Android Phase 2: `nodejs-mobile` Runtime Shims, `@electric-sql/pglite` DB Adapter & OTA Bundle Builder]] (`2026-12-11`)
 - [[tasks/solved/TASK-043-android-sharp-ui-container-isolation-and-ota|TASK-043 — Android Phase 3: `:container` Process Isolation, Layer-2 Slot A/B OTA Updater & Sakura Sharp Compose UI]] (`2026-12-11`)
 - [[tasks/solved/TASK-044-android-llama-cpp-triage-and-ci-cd|TASK-044 — Android Phase 4: Built-in `llama.cpp` JNI Engine, Offline Log Triage & GitHub Actions Android CI/CD]] (`2026-12-11`)
+- [[tasks/solved/TASK-045-android-consistent-signing-and-backend-ffmpeg-fix|TASK-045 — Persistent Android APK Signing, FFmpeg 9.1 `fps_mode` Fix & Release `ota-v2.5.0` Rebuild]] (`2026-12-14`)

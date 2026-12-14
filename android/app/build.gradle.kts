@@ -1,3 +1,6 @@
+import java.util.Properties
+import org.gradle.api.GradleException
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,6 +8,33 @@ plugins {
 }
 
 val skipNativeBuild = providers.gradleProperty("hoshinoSkipNative").orNull?.toBoolean() == true
+val overrideVersionName = providers.gradleProperty("hoshinoVersionName").orNull?.takeIf { it.isNotBlank() }
+val overrideVersionCode = providers.gradleProperty("hoshinoVersionCode").orNull?.toIntOrNull()
+val requireReleaseSigning = providers.gradleProperty("hoshinoRequireReleaseSigning").orNull?.toBoolean() == true
+
+val releasePropsFile = File(System.getProperty("user.home"), ".android/hoshino-release.properties")
+val localReleaseProps = Properties().apply {
+    if (releasePropsFile.isFile) {
+        releasePropsFile.inputStream().use { load(it) }
+    }
+}
+val releaseStorePath = System.getenv("HOSHINO_KEYSTORE_PATH")
+    ?: providers.gradleProperty("hoshinoKeystorePath").orNull
+    ?: localReleaseProps.getProperty("storeFile")
+val releaseStorePassword = System.getenv("HOSHINO_KEYSTORE_PASSWORD")
+    ?: providers.gradleProperty("hoshinoKeystorePassword").orNull
+    ?: localReleaseProps.getProperty("storePassword")
+val releaseKeyAlias = System.getenv("HOSHINO_KEY_ALIAS")
+    ?: providers.gradleProperty("hoshinoKeyAlias").orNull
+    ?: localReleaseProps.getProperty("keyAlias")
+val releaseKeyPassword = System.getenv("HOSHINO_KEY_PASSWORD")
+    ?: providers.gradleProperty("hoshinoKeyPassword").orNull
+    ?: localReleaseProps.getProperty("keyPassword")
+val hasReleaseSigning = !releaseStorePath.isNullOrBlank() &&
+    file(releaseStorePath).isFile &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
 
 android {
     namespace = "com.xnsivy.hoshino"
@@ -14,8 +44,8 @@ android {
         applicationId = "com.xnsivy.hoshino"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.2.0"
+        versionCode = overrideVersionCode ?: 1
+        versionName = overrideVersionName ?: "2.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -41,6 +71,19 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("hoshinoRelease") {
+                storeFile = file(releaseStorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -48,6 +91,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("hoshinoRelease")
+            } else if (requireReleaseSigning) {
+                throw GradleException(
+                    "Release signing requested (-PhoshinoRequireReleaseSigning=true) but keystore credentials are missing."
+                )
+            }
         }
     }
 

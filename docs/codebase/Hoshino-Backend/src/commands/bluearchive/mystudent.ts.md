@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-12
+updated: 2026-12-14
 ---
 
 # `Hoshino-Backend/src/commands/bluearchive/mystudent.ts`
@@ -13,4 +13,4 @@ updated: 2026-12-12
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `command` | `command` | [L17-L541](../../../../../../Hoshino-Backend/src/commands/bluearchive/mystudent.ts#L17-L541) | `const command: ICommand = {` |
+| `command` | `command` | [L17-L542](../../../../../../Hoshino-Backend/src/commands/bluearchive/mystudent.ts#L17-L542) | `const command: ICommand = {` |

@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-12
+updated: 2026-12-14
 ---
 
 # `Hoshino-Backend/src/services/analytics.ts`
@@ -8,7 +8,7 @@ updated: 2026-12-12
 **Source**: [analytics.ts](../../../../../Hoshino-Backend/src/services/analytics.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 2017
+- **Lines**: 2027
 - **Symbols**: 32
 
 | Symbol | Kind | Lines | Summary / Signature |
@@ -24,24 +24,24 @@ updated: 2026-12-12
 | `AnalyticsEventSummary` | `interface` | [L117-L128](../../../../../Hoshino-Backend/src/services/analytics.ts#L117-L128) | `export interface AnalyticsEventSummary {` |
 | `AnalyticsEventDetail` | `interface` | [L130-L141](../../../../../Hoshino-Backend/src/services/analytics.ts#L130-L141) | `export interface AnalyticsEventDetail {` |
 | `AnalyticsCommandStats` | `interface` | [L143-L176](../../../../../Hoshino-Backend/src/services/analytics.ts#L143-L176) | `export interface AnalyticsCommandStats {` |
-| `AnalyticsBlueArchiveStats` | `interface` | [L178-L199](../../../../../Hoshino-Backend/src/services/analytics.ts#L178-L199) | `export interface AnalyticsBlueArchiveStats {` |
-| `AnalyticsHttpStats` | `interface` | [L201-L223](../../../../../Hoshino-Backend/src/services/analytics.ts#L201-L223) | `export interface AnalyticsHttpStats {` |
-| `AnalyticsUsersRetention` | `interface` | [L225-L265](../../../../../Hoshino-Backend/src/services/analytics.ts#L225-L265) | `export interface AnalyticsUsersRetention {` |
-| `AnalyticsAppRecord` | `interface` | [L267-L277](../../../../../Hoshino-Backend/src/services/analytics.ts#L267-L277) | `export interface AnalyticsAppRecord {` |
-| `BufferedEvent` | `interface` | [L279-L295](../../../../../Hoshino-Backend/src/services/analytics.ts#L279-L295) | `interface BufferedEvent {` |
-| `sanitizeEventName` | `function` | [L303-L310](../../../../../Hoshino-Backend/src/services/analytics.ts#L303-L310) | `function sanitizeEventName(raw: string): string {` |
-| `sanitizeJsonObject` | `function` | [L312-L342](../../../../../Hoshino-Backend/src/services/analytics.ts#L312-L342) | `function sanitizeJsonObject(` |
-| `rangeToHours` | `function` | [L344-L355](../../../../../Hoshino-Backend/src/services/analytics.ts#L344-L355) | `function rangeToHours(range?: AnalyticsRange): number {` |
-| `rangeToDays` | `function` | [L357-L368](../../../../../Hoshino-Backend/src/services/analytics.ts#L357-L368) | `function rangeToDays(range?: AnalyticsRange): number {` |
-| `normalizeFilterValue` | `function` | [L370-L373](../../../../../Hoshino-Backend/src/services/analytics.ts#L370-L373) | `function normalizeFilterValue(val?: string \| null): string \| null {` |
-| `escapeCsvCell` | `function` | [L375-L382](../../../../../Hoshino-Backend/src/services/analytics.ts#L375-L382) | `function escapeCsvCell(val: unknown): string {` |
-| `AnalyticsService` | `class` | [L384-L2014](../../../../../Hoshino-Backend/src/services/analytics.ts#L384-L2014) | `class AnalyticsService {` |
-| `AnalyticsService.constructor` | `method` | [L392-L392](../../../../../Hoshino-Backend/src/services/analytics.ts#L392-L392) | `private constructor() {}` |
-| `AnalyticsService.getInstance` | `method` | [L394-L399](../../../../../Hoshino-Backend/src/services/analytics.ts#L394-L399) | `public static getInstance(): AnalyticsService {` |
-| `AnalyticsService.track` | `method` | [L404-L476](../../../../../Hoshino-Backend/src/services/analytics.ts#L404-L476) | Normalizes an incoming event payload and enqueues it for non-blocking batched DB persistence. |
-| `AnalyticsService.trackBatch` | `method` | [L478-L486](../../../../../Hoshino-Backend/src/services/analytics.ts#L478-L486) | `public trackBatch(inputs: TrackEventInput[]): number {` |
-| `AnalyticsService.flush` | `method` | [L491-L603](../../../../../Hoshino-Backend/src/services/analytics.ts#L491-L603) | Flushes buffered events and user upserts to PostgreSQL safely. |
-| `AnalyticsService.listApps` | `method` | [L1758-L1780](../../../../../Hoshino-Backend/src/services/analytics.ts#L1758-L1780) | ────────────────────────────────────────────────────────────────────────── Measurement Protocol Apps & API Key Management ────────────────────────────────────────────────────────────────────────── |
-| `AnalyticsService.deleteApp` | `method` | [L1858-L1865](../../../../../Hoshino-Backend/src/services/analytics.ts#L1858-L1865) | `public async deleteApp(appId: string): Promise<boolean> {` |
-| `AnalyticsService.pruneOldEvents` | `method` | [L1889-L1901](../../../../../Hoshino-Backend/src/services/analytics.ts#L1889-L1901) | ────────────────────────────────────────────────────────────────────────── Maintenance, Testing & Cleanup ────────────────────────────────────────────────────────────────────────── |
-| `AnalyticsService.emitTestEvents` | `method` | [L1940-L2013](../../../../../Hoshino-Backend/src/services/analytics.ts#L1940-L2013) | Emits a safe bundle of realistic simulated events across platforms to verify the analytics pipeline. |
+| `AnalyticsBlueArchiveStats` | `interface` | [L178-L203](../../../../../Hoshino-Backend/src/services/analytics.ts#L178-L203) | `export interface AnalyticsBlueArchiveStats {` |
+| `AnalyticsHttpStats` | `interface` | [L205-L227](../../../../../Hoshino-Backend/src/services/analytics.ts#L205-L227) | `export interface AnalyticsHttpStats {` |
+| `AnalyticsUsersRetention` | `interface` | [L229-L269](../../../../../Hoshino-Backend/src/services/analytics.ts#L229-L269) | `export interface AnalyticsUsersRetention {` |
+| `AnalyticsAppRecord` | `interface` | [L271-L281](../../../../../Hoshino-Backend/src/services/analytics.ts#L271-L281) | `export interface AnalyticsAppRecord {` |
+| `BufferedEvent` | `interface` | [L283-L299](../../../../../Hoshino-Backend/src/services/analytics.ts#L283-L299) | `interface BufferedEvent {` |
+| `sanitizeEventName` | `function` | [L307-L314](../../../../../Hoshino-Backend/src/services/analytics.ts#L307-L314) | `function sanitizeEventName(raw: string): string {` |
+| `sanitizeJsonObject` | `function` | [L316-L346](../../../../../Hoshino-Backend/src/services/analytics.ts#L316-L346) | `function sanitizeJsonObject(` |
+| `rangeToHours` | `function` | [L348-L359](../../../../../Hoshino-Backend/src/services/analytics.ts#L348-L359) | `function rangeToHours(range?: AnalyticsRange): number {` |
+| `rangeToDays` | `function` | [L361-L372](../../../../../Hoshino-Backend/src/services/analytics.ts#L361-L372) | `function rangeToDays(range?: AnalyticsRange): number {` |
+| `normalizeFilterValue` | `function` | [L374-L377](../../../../../Hoshino-Backend/src/services/analytics.ts#L374-L377) | `function normalizeFilterValue(val?: string \| null): string \| null {` |
+| `escapeCsvCell` | `function` | [L379-L386](../../../../../Hoshino-Backend/src/services/analytics.ts#L379-L386) | `function escapeCsvCell(val: unknown): string {` |
+| `AnalyticsService` | `class` | [L388-L2024](../../../../../Hoshino-Backend/src/services/analytics.ts#L388-L2024) | `class AnalyticsService {` |
+| `AnalyticsService.constructor` | `method` | [L396-L396](../../../../../Hoshino-Backend/src/services/analytics.ts#L396-L396) | `private constructor() {}` |
+| `AnalyticsService.getInstance` | `method` | [L398-L403](../../../../../Hoshino-Backend/src/services/analytics.ts#L398-L403) | `public static getInstance(): AnalyticsService {` |
+| `AnalyticsService.track` | `method` | [L408-L481](../../../../../Hoshino-Backend/src/services/analytics.ts#L408-L481) | Normalizes an incoming event payload and enqueues it for non-blocking batched DB persistence. |
+| `AnalyticsService.trackBatch` | `method` | [L483-L491](../../../../../Hoshino-Backend/src/services/analytics.ts#L483-L491) | `public trackBatch(inputs: TrackEventInput[]): number {` |
+| `AnalyticsService.flush` | `method` | [L496-L608](../../../../../Hoshino-Backend/src/services/analytics.ts#L496-L608) | Flushes buffered events and user upserts to PostgreSQL safely. |
+| `AnalyticsService.listApps` | `method` | [L1768-L1790](../../../../../Hoshino-Backend/src/services/analytics.ts#L1768-L1790) | ────────────────────────────────────────────────────────────────────────── Measurement Protocol Apps & API Key Management ────────────────────────────────────────────────────────────────────────── |
+| `AnalyticsService.deleteApp` | `method` | [L1868-L1875](../../../../../Hoshino-Backend/src/services/analytics.ts#L1868-L1875) | `public async deleteApp(appId: string): Promise<boolean> {` |
+| `AnalyticsService.pruneOldEvents` | `method` | [L1899-L1911](../../../../../Hoshino-Backend/src/services/analytics.ts#L1899-L1911) | ────────────────────────────────────────────────────────────────────────── Maintenance, Testing & Cleanup ────────────────────────────────────────────────────────────────────────── |
+| `AnalyticsService.emitTestEvents` | `method` | [L1950-L2023](../../../../../Hoshino-Backend/src/services/analytics.ts#L1950-L2023) | Emits a safe bundle of realistic simulated events across platforms to verify the analytics pipeline. |

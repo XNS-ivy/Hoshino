@@ -171,11 +171,28 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Run Tests & Build Installable Full-Native APK
+      - name: Run Tests & Build Signed Release APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          HOSHINO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          HOSHINO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          HOSHINO_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          gradle -p android testDebugUnitTest assembleDebug --no-daemon --stacktrace
-          cp android/app/build/outputs/apk/debug/app-debug.apk "android/app/build/outputs/apk/hoshino-android-v${{ needs.build-ota-bundle.outputs.bundle_version }}.apk"
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ] || [ -z "${HOSHINO_KEYSTORE_PASSWORD:-}" ] || [ -z "${HOSHINO_KEY_ALIAS:-}" ] || [ -z "${HOSHINO_KEY_PASSWORD:-}" ]; then
+            echo "Missing ANDROID_KEYSTORE_* GitHub Actions secrets for consistent release APK signing."
+            exit 1
+          fi
+          KEYSTORE_FILE="${RUNNER_TEMP}/hoshino-release.jks"
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 -d > "${KEYSTORE_FILE}"
+          trap 'rm -f "${KEYSTORE_FILE}"' EXIT
+          export HOSHINO_KEYSTORE_PATH="${KEYSTORE_FILE}"
+
+          gradle -p android testDebugUnitTest assembleRelease \
+            -PhoshinoRequireReleaseSigning=true \
+            -PhoshinoVersionName="${{ needs.build-ota-bundle.outputs.bundle_version }}" \
+            --no-daemon --stacktrace
+          cp android/app/build/outputs/apk/release/app-release.apk "android/app/build/outputs/apk/hoshino-android-v${{ needs.build-ota-bundle.outputs.bundle_version }}.apk"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4

@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-12
+updated: 2026-12-14
 ---
 
 # `Hoshino-Backend/src/commands/downloaders/twitter.ts`
@@ -8,9 +8,9 @@ updated: 2026-12-12
 **Source**: [twitter.ts](../../../../../../Hoshino-Backend/src/commands/downloaders/twitter.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 162
+- **Lines**: 159
 - **Symbols**: 1
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `command` | `command` | [L7-L159](../../../../../../Hoshino-Backend/src/commands/downloaders/twitter.ts#L7-L159) | `const command: ICommand = {` |
+| `command` | `command` | [L7-L156](../../../../../../Hoshino-Backend/src/commands/downloaders/twitter.ts#L7-L156) | `const command: ICommand = {` |

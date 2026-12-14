@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, tasks, tracker, roadmap, hoshino]
 aliases: [Task Tracker, Hoshino Task Hub, Project Tasks]
-updated: 2026-12-11
+updated: 2026-12-14
 ---
 
 # 📋 Hoshino Workspace - Task Tracker Hub (`docs/tasks/`)
@@ -85,6 +85,7 @@ flowchart LR
 | `TASK-042` | [[tasks/solved/TASK-042-android-pglite-node-portability-and-bundle\|Android Phase 2 — `nodejs-mobile` Shims, `@electric-sql/pglite` Adapter & OTA Bundle]] | [[architecture/android-version\|Android Version Plan]], [[Hoshino-Backend/utils/androidShim\|androidShim.ts]], [[Hoshino-Backend/utils/dbAdapter\|dbAdapter.ts]], [[Hoshino-Backend/utils/imageProcessor\|imageProcessor.ts]] | 2026-12-11 |
 | `TASK-043` | [[tasks/solved/TASK-043-android-sharp-ui-container-isolation-and-ota\|Android Phase 3 — `:container` Isolation, Layer-2 Slot A/B OTA & Sharp Compose UI]] | [[architecture/android-version\|Android Version Plan]], [[android/README\|Hoshino Android]], [[android/ui/README\|Compose UI]], [designs/android.figcraft](../../designs/android.figcraft) | 2026-12-11 |
 | `TASK-044` | [[tasks/solved/TASK-044-android-llama-cpp-triage-and-ci-cd\|Android Phase 4 — Built-in `llama.cpp` JNI, Offline Triage & Android CI/CD]] | [[architecture/android-version\|Android Version Plan]], [[android/README\|Hoshino Android]], [[android/llm/README\|Local LLM]], [[file_registry/02_DESIGNS_CI_AND_CONFIGS\|File Registry 02]] | 2026-12-11 |
+| `TASK-045` | [[tasks/solved/TASK-045-android-consistent-signing-and-backend-ffmpeg-fix\|Persistent Android APK Signing, FFmpeg 9.1 `fps_mode` Fix & Release `ota-v2.5.0` Rebuild]] | [[android/README\|Android MOC]], [[Hoshino-Backend/utils/sticker\|sticker.ts]], [release-android-ota.yml](../../.github/workflows/release-android-ota.yml) | 2026-12-14 |
 
 ---
 

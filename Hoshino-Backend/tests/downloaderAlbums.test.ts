@@ -616,8 +616,16 @@ describe("TASK-037 Facebook Photo Guard, IG/Twitter Albums & Media Normalization
 		}) as unknown as typeof fetch
 
 		try {
+			const extractorDown = async () => {
+				throw new Error("Simulated offline extractor failure")
+			}
 			const res = await extractInstagramOrThreadsMedia(
 				"https://www.instagram.com/p/TestBlockedPost123/",
+				{
+					ytdlp: extractorDown,
+					igdlFn: extractorDown,
+					aioFn: extractorDown,
+				},
 			)
 			expect(res.source).toBe("instagram")
 			expect(res.caption).toBe("IG Photo Post")
