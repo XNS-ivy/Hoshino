@@ -105,7 +105,6 @@ export const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
 						placeholder="e.g. Hoshino Main Bot"
 						value={name}
 						onChange={(e) => setName(e.target.value)}
-						autoFocus
 					/>
 				</div>
 

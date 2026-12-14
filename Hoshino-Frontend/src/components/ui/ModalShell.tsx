@@ -1,5 +1,6 @@
 import type React from "react"
 import { useEffect, useId, useRef } from "react"
+import { createPortal } from "react-dom"
 import { X } from "lucide-react"
 import {
 	hasActiveModals,
@@ -70,7 +71,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 
 	const sizeClass = `modal-window--${size}`
 
-	return (
+	const modalContent = (
 		<div
 			className={`modal-backdrop ${nested ? "modal-backdrop--nested" : ""}`}
 			role="presentation"
@@ -133,4 +134,6 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 			</div>
 		</div>
 	)
+
+	return typeof document !== "undefined" ? createPortal(modalContent, document.body) : modalContent
 }

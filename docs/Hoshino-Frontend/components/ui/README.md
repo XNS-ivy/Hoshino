@@ -1,7 +1,7 @@
 ---
 tags: [memory, frontend, components, ui, design-system, moc]
 aliases: [Frontend UI Kit MOC, Sharp Parallelogram Kit]
-updated: 2026-12-11
+updated: 2026-12-14
 ---
 
 # 🔷 Frontend Sharp UI Kit (`src/components/ui/`)
@@ -25,4 +25,4 @@ Shared design-system primitives implementing Sharp Parallelogram geometry (`0px`
 | `ThemeToggle.tsx` | Dark ↔ Light mode toggle button synchronized with `Shift+T` | [ThemeToggle.tsx](../../../../Hoshino-Frontend/src/components/ui/ThemeToggle.tsx) |
 | `ToastBanner.tsx` | Fixed bottom-right sharp status notification banner | [ToastBanner.tsx](../../../../Hoshino-Frontend/src/components/ui/ToastBanner.tsx) |
 | `SiteFooter.tsx` | System footer with `FOOTER // HOSHINO SHARP PARALLELOGRAM SYSTEM` & 4 action buttons | [SiteFooter.tsx](../../../../Hoshino-Frontend/src/components/ui/SiteFooter.tsx) |
-| `ModalShell.tsx` | Unified modal dialog on desktop & bottom sheet on mobile (`Escape` & backdrop dismiss, anchored top-right close button + wrapping `headerExtra`) | [ModalShell.tsx](../../../../Hoshino-Frontend/src/components/ui/ModalShell.tsx) |
+| `ModalShell.tsx` | Unified `document.body`-portaled modal dialog with `100dvh`-safe mobile centering, internal body scrolling, `Escape` & backdrop dismiss, top-right close button, and wrapping `headerExtra` | [ModalShell.tsx](../../../../Hoshino-Frontend/src/components/ui/ModalShell.tsx) |
