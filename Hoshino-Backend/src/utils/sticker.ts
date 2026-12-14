@@ -335,7 +335,7 @@ async function buildAnimatedWebpWithFallback(
 			"-an",
 			"-vf",
 			vf,
-			...(useDecimate ? ["-vsync", "vfr"] : []),
+			...(useDecimate ? ["-fps_mode", "vfr"] : []),
 			"-loop",
 			"0",
 			"-q:v",

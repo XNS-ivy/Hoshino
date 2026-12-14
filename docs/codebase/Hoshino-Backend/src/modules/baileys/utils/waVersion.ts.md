@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-12
+updated: 2026-12-14
 ---
 
 # `Hoshino-Backend/src/modules/baileys/utils/waVersion.ts`
@@ -8,7 +8,7 @@ updated: 2026-12-12
 **Source**: [waVersion.ts](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/waVersion.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 200
+- **Lines**: 201
 - **Symbols**: 8
 
 | Symbol | Kind | Lines | Summary / Signature |
@@ -20,4 +20,4 @@ updated: 2026-12-12
 | `loadLastKnownGoodVersion` | `function` | [L46-L61](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/waVersion.ts#L46-L61) | Loads the last-known-good WhatsApp Web version persisted in PostgreSQL. |
 | `persistVerifiedWaVersion` | `function` | [L66-L90](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/waVersion.ts#L66-L90) | Persists a verified working WhatsApp Web version in PostgreSQL as last-known-good fallback. |
 | `fetchWaWebVersionFromHtml` | `function` | [L95-L108](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/waVersion.ts#L95-L108) | Secondary live fallback: extracts 'client_revision' directly from https://web.whatsapp.com/ HTML. |
-| `resolveWaWebVersion` | `function` | [L119-L199](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/waVersion.ts#L119-L199) | Automatically resolves the latest WhatsApp Web protocol version using a multi-source cascade: 1. Live 'https://web.whatsapp.com/sw.js' via 'fetchLatestWaWebVersion' 2. Live 'https://web.whatsapp.com/' HTML 'client_revision' 3. Highest of GitHub 'fetchLatestBai |
+| `resolveWaWebVersion` | `function` | [L119-L200](../../../../../../../Hoshino-Backend/src/modules/baileys/utils/waVersion.ts#L119-L200) | Automatically resolves the latest WhatsApp Web protocol version using a multi-source cascade: 1. Live 'https://web.whatsapp.com/sw.js' via 'fetchLatestWaWebVersion' 2. Live 'https://web.whatsapp.com/' HTML 'client_revision' 3. Highest of GitHub 'fetchLatestBai |

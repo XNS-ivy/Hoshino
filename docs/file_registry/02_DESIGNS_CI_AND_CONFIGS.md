@@ -1,7 +1,7 @@
 ---
 tags: [registry, designs, ci-cd, config, hoshino]
 aliases: [Designs CI and Configs File Registry]
-updated: 2026-12-11
+updated: 2026-12-14
 ---
 
 # Registry 02 — Designs, CI/CD Workflows & Root Configs
@@ -21,14 +21,14 @@ updated: 2026-12-11
 - [deploy.yml](../../.github/workflows/deploy.yml) — Self-hosted VPS runner deploy workflow (pulls `main`, runs authenticated `bun install`, builds frontend, reloads PM2).
 - [sync-private.yml](../../.github/workflows/sync-private.yml) — Auto-merges `main` into `private`.
 - [android-ci.yml](../../.github/workflows/android-ci.yml) — Runs Frontend build + Backend `build:android` OTA bundle dry-run, fetches/caches `nodejs-mobile v18.20.4` (`libnode.so`) & `ggml-org/llama.cpp`, and runs `gradle -p android testDebugUnitTest assembleDebug`.
-- [release-android-ota.yml](../../.github/workflows/release-android-ota.yml) — Publishes `ota-v*` / `android-v*` GitHub Releases with SHA-256 verified `hoshino-ota-bundle.tar.gz`, `manifest.json`, and installable full-native `hoshino-android-v*.apk`.
+- [release-android-ota.yml](../../.github/workflows/release-android-ota.yml) — Publishes `ota-v*` / `android-v*` GitHub Releases with SHA-256 verified `hoshino-ota-bundle.tar.gz`, `manifest.json`, and signed `hoshino-android-v*.apk` (`assembleRelease` using `ANDROID_KEYSTORE_*` GitHub Secrets).
 
 ---
 
 ## 3. Root Files & Legacy Documentation
 - [README.md](../../README.md) — Public repository overview & setup guide.
 - [AGENTS.md](../../AGENTS.md) — Top-level AI agent operational directives.
-- [.gitignore](../../.gitignore) — Excludes `.agents/`, `.cache/`, `Hoshino-Backend/scratch/*`, `Hoshino-Backend/data/`, `.env*`, and Obsidian workspace state.
+- [.gitignore](../../.gitignore) — Excludes `.agents/`, `.cache/`, `Hoshino-Backend/scratch/*`, `Hoshino-Backend/data/`, `.env*`, `*.jks`, `*.keystore`, `keystore.properties`, and Obsidian workspace state.
 - [LICENSE](../../LICENSE) — MIT License.
 - **Legacy Backend Overview (`Hoshino-Backend/docs/`, superseded by `docs/` vault)**:
   - [Hoshino-Backend/docs/architecture.md](../../Hoshino-Backend/docs/architecture.md)

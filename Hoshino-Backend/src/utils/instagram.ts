@@ -426,11 +426,20 @@ async function extractInstagramFromCrawlerHtml(cleanUrl: string): Promise<{
 	return { items: [] }
 }
 
+export interface InstagramExtractorDeps {
+	ytdlp?: typeof extractInstagramWithYtdlp
+	threadsFn?: typeof threads
+	igdlFn?: typeof igdl
+	aioFn?: typeof aio
+	crawlerHtmlFn?: typeof extractInstagramFromCrawlerHtml
+}
+
 /**
  * Extracts public Instagram (Posts, Reels, Carousels) or Threads media URLs cleanly.
  */
 export async function extractInstagramOrThreadsMedia(
 	rawUrl: string,
+	deps?: InstagramExtractorDeps,
 ): Promise<InstagramDownloadResult> {
 	const cleanUrl = normalizeSocialUrl(rawUrl)
 	const threadsPost = isThreadsUrl(cleanUrl)
@@ -438,6 +447,12 @@ export async function extractInstagramOrThreadsMedia(
 	if (!isValidInstagramOrThreadsUrl(cleanUrl)) {
 		throw new Error("Invalid Instagram or Threads URL format.")
 	}
+
+	const runYtdlp = deps?.ytdlp ?? extractInstagramWithYtdlp
+	const runThreads = deps?.threadsFn ?? threads
+	const runIgdl = deps?.igdlFn ?? igdl
+	const runAio = deps?.aioFn ?? aio
+	const runCrawlerHtml = deps?.crawlerHtmlFn ?? extractInstagramFromCrawlerHtml
 
 	const collected: InstagramMediaItem[] = []
 	let caption: string | undefined
@@ -447,7 +462,7 @@ export async function extractInstagramOrThreadsMedia(
 	// 1. For Instagram: try yt-dlp first (automatically uses cookies/instagram-cookie.txt if present)
 	if (!threadsPost) {
 		try {
-			const ytdl = await extractInstagramWithYtdlp(cleanUrl)
+			const ytdl = await runYtdlp(cleanUrl)
 			if (!caption && ytdl.caption) caption = ytdl.caption
 			if (!author && ytdl.author) author = ytdl.author
 			collected.push(...ytdl.items)
@@ -465,7 +480,7 @@ export async function extractInstagramOrThreadsMedia(
 		try {
 			if (threadsPost) {
 				const res = await withTimeout(
-					threads(cleanUrl),
+					runThreads(cleanUrl),
 					20_000,
 					"Threads download lookup timed out after 20s",
 					"DownloaderError",
@@ -518,7 +533,7 @@ export async function extractInstagramOrThreadsMedia(
 				}
 			} else {
 				const res = await withTimeout(
-					igdl(cleanUrl),
+					runIgdl(cleanUrl),
 					20_000,
 					"Instagram download lookup timed out after 20s",
 					"DownloaderError",
@@ -554,7 +569,7 @@ export async function extractInstagramOrThreadsMedia(
 	if (collected.length === 0 || (mayBeCarousel && collected.length <= 1)) {
 		try {
 			const aioRes = (await withTimeout(
-				aio(cleanUrl),
+				runAio(cleanUrl),
 				20_000,
 				"AIO fallback lookup timed out after 20s",
 				"DownloaderError",
@@ -609,7 +624,7 @@ export async function extractInstagramOrThreadsMedia(
 	// 4. Fallback C: Social crawler OpenGraph HTML extraction for Instagram when yt-dlp/btch are rate-limited or photo-blocked
 	if (collected.length === 0 && !threadsPost) {
 		try {
-			const crawlerRes = await extractInstagramFromCrawlerHtml(cleanUrl)
+			const crawlerRes = await runCrawlerHtml(cleanUrl)
 			if (!caption && crawlerRes.caption) caption = crawlerRes.caption
 			collected.push(...crawlerRes.items)
 		} catch (err) {

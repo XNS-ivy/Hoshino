@@ -1,7 +1,7 @@
 ---
 tags: [moc, android, container, jetpack-compose, memory]
 aliases: [Android MOC, Hoshino Android, Android Container]
-updated: 2026-12-11
+updated: 2026-12-14
 ---
 
 # 📱 Hoshino Android Container (`android/`)
@@ -45,7 +45,7 @@ graph TD
 
 | Component / Package | Memory Note | Direct Source Link | Architectural Role |
 | :--- | :--- | :--- | :--- |
-| Gradle, Manifest & NDK | — | [build.gradle.kts](../../android/app/build.gradle.kts), [libs.versions.toml](../../android/gradle/libs.versions.toml), [AndroidManifest.xml](../../android/app/src/main/AndroidManifest.xml), [CMakeLists.txt](../../android/app/src/main/cpp/CMakeLists.txt), [node_bridge.cpp](../../android/app/src/main/cpp/node_bridge.cpp), [llama_jni.cpp](../../android/app/src/main/cpp/llama_jni.cpp) | AGP `8.7.2`, Kotlin `2.1.0`, Compose BOM `2025.04.00`, `compileSdk 35`, `minSdk 26`, `:container` isolation, `libnode.so` `dlopen` bridge & `llama.cpp` JNI (`hoshino_llama_jni`) |
+| Gradle, Manifest & NDK | — | [build.gradle.kts](../../android/app/build.gradle.kts), [libs.versions.toml](../../android/gradle/libs.versions.toml), [AndroidManifest.xml](../../android/app/src/main/AndroidManifest.xml), [CMakeLists.txt](../../android/app/src/main/cpp/CMakeLists.txt), [node_bridge.cpp](../../android/app/src/main/cpp/node_bridge.cpp), [llama_jni.cpp](../../android/app/src/main/cpp/llama_jni.cpp) | AGP `8.7.2`, Kotlin `2.1.0`, Compose BOM `2025.04.00`, `compileSdk 35`, `minSdk 26`, persistent `hoshinoRelease` keystore signing (`isMinifyEnabled = false`), `:container` isolation, `libnode.so` `dlopen` bridge & `llama.cpp` JNI (`hoshino_llama_jni`) |
 | Application & Activity | This MOC | [HoshinoApplication.kt](../../android/app/src/main/java/com/xnsivy/hoshino/HoshinoApplication.kt), [MainActivity.kt](../../android/app/src/main/java/com/xnsivy/hoshino/MainActivity.kt) | Notification channel creation, `onTrimMemory` GGUF unload, edge-to-edge Dark/Light Sharp UI bootstrap & `POST_NOTIFICATIONS` runtime check |
 | Container Core (`container/`) | [[android/container/README\|container/README]] | [container/](../../android/app/src/main/java/com/xnsivy/hoshino/container/) | Config, `:container` IPC (`Messenger` + JNI), Slot A/B OTA updater (`OtaManager`, `TarGzExtractor`), persistent `pgdata/` layout & service supervision |
 | Local LLM & Triage (`llm/`) | [[android/llm/README\|llm/README]] | [llm/](../../android/app/src/main/java/com/xnsivy/hoshino/llm/) | Built-in `llama.cpp` JNI engine (`LlamaEngine` + 5m idle unload), Qwen2.5 GGUF downloader, loopback `127.0.0.1:8081` OpenAI server & `OfflineLogTriageAnalyzer` |
