@@ -9,6 +9,7 @@ import java.io.File
  */
 object NodeContainerJni {
     private const val TAG = "NodeContainerJni"
+    private val ANSI_REGEX = Regex("\\u001B\\[[;\\d]*[ -/]*[@-~]")
 
     @Volatile
     private var bridgeLoaded = false
@@ -39,9 +40,9 @@ object NodeContainerJni {
 
     @JvmStatic
     fun onNativeLogLine(isError: Boolean, line: String) {
-        val trimmed = line.trimEnd()
-        if (trimmed.isNotEmpty()) {
-            logSink?.invoke(isError, trimmed)
+        val cleaned = line.replace(ANSI_REGEX, "").trimEnd()
+        if (cleaned.isNotEmpty()) {
+            logSink?.invoke(isError, cleaned)
         }
     }
 

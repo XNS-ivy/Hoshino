@@ -11,7 +11,7 @@ updated: 2026-12-14
 > Sync after code edits via `bun run .agents/skills/code-search/scripts/search-code.ts --sync`.
 
 - **Total Files Indexed**: 298
-- **Total Symbols Indexed**: 1533
+- **Total Symbols Indexed**: 1535
 - **Vector Cache**: `docs/codebase/.cache/tfidf_vectors.json` *(gitignored)*
 
 ## Backend Source (163 files)
@@ -156,7 +156,7 @@ updated: 2026-12-14
 - [[codebase/Hoshino-Backend/src/types/command.ts|Hoshino-Backend/src/types/command.ts]] — 77 lines, 4 symbols
 - [[codebase/Hoshino-Backend/src/types/node-webpmux.d.ts|Hoshino-Backend/src/types/node-webpmux.d.ts]] — 21 lines, 1 symbols
 - [[codebase/Hoshino-Backend/src/utils/ai.ts|Hoshino-Backend/src/utils/ai.ts]] — 875 lines, 24 symbols
-- [[codebase/Hoshino-Backend/src/utils/androidShim.ts|Hoshino-Backend/src/utils/androidShim.ts]] — 253 lines, 6 symbols
+- [[codebase/Hoshino-Backend/src/utils/androidShim.ts|Hoshino-Backend/src/utils/androidShim.ts]] — 303 lines, 8 symbols
 - [[codebase/Hoshino-Backend/src/utils/cookies.ts|Hoshino-Backend/src/utils/cookies.ts]] — 617 lines, 19 symbols
 - [[codebase/Hoshino-Backend/src/utils/db.ts|Hoshino-Backend/src/utils/db.ts]] — 578 lines, 2 symbols
 - [[codebase/Hoshino-Backend/src/utils/dbAdapter.ts|Hoshino-Backend/src/utils/dbAdapter.ts]] — 290 lines, 17 symbols
@@ -281,7 +281,7 @@ updated: 2026-12-14
 - [[codebase/Hoshino-Backend/tests/groupModeration.test.ts|Hoshino-Backend/tests/groupModeration.test.ts]] — 118 lines, 1 symbols
 - [[codebase/Hoshino-Backend/tests/interactiveMessages.test.ts|Hoshino-Backend/tests/interactiveMessages.test.ts]] — 369 lines, 1 symbols
 - [[codebase/Hoshino-Backend/tests/localLlmAndSystem.test.ts|Hoshino-Backend/tests/localLlmAndSystem.test.ts]] — 276 lines, 1 symbols
-- [[codebase/Hoshino-Backend/tests/pgliteAdapter.test.ts|Hoshino-Backend/tests/pgliteAdapter.test.ts]] — 229 lines, 2 symbols
+- [[codebase/Hoshino-Backend/tests/pgliteAdapter.test.ts|Hoshino-Backend/tests/pgliteAdapter.test.ts]] — 269 lines, 2 symbols
 - [[codebase/Hoshino-Backend/tests/productivityBroadcast.test.ts|Hoshino-Backend/tests/productivityBroadcast.test.ts]] — 103 lines, 1 symbols
 - [[codebase/Hoshino-Backend/tests/securityTelemetry.test.ts|Hoshino-Backend/tests/securityTelemetry.test.ts]] — 144 lines, 1 symbols
 - [[codebase/Hoshino-Backend/tests/socketAutomations.test.ts|Hoshino-Backend/tests/socketAutomations.test.ts]] — 163 lines, 1 symbols
@@ -301,7 +301,7 @@ updated: 2026-12-14
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/ContainerState.kt|android/app/src/main/java/com/xnsivy/hoshino/container/ContainerState.kt]] — 143 lines, 12 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt|android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt]] — 554 lines, 26 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerService.kt|android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerService.kt]] — 430 lines, 16 symbols
-- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/NodeContainerJni.kt|android/app/src/main/java/com/xnsivy/hoshino/container/NodeContainerJni.kt]] — 89 lines, 7 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/NodeContainerJni.kt|android/app/src/main/java/com/xnsivy/hoshino/container/NodeContainerJni.kt]] — 90 lines, 7 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/OtaManager.kt|android/app/src/main/java/com/xnsivy/hoshino/container/OtaManager.kt]] — 393 lines, 7 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/container/SlotManifest.kt|android/app/src/main/java/com/xnsivy/hoshino/container/SlotManifest.kt]] — 261 lines, 18 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/llm/LlamaEngine.kt|android/app/src/main/java/com/xnsivy/hoshino/llm/LlamaEngine.kt]] — 285 lines, 18 symbols

@@ -4,6 +4,41 @@ import fs from "node:fs"
 import { createRequire } from "node:module"
 import path from "node:path"
 
+export type TextDecoderCtor = {
+	new (
+		label?: string,
+		options?: { fatal?: boolean; ignoreBOM?: boolean },
+	): TextDecoder
+	prototype: object
+}
+
+/**
+ * Wraps a `TextDecoder` constructor so `{ fatal: true }` or non-UTF8 ICU labels never throw `ERR_NO_ICU` on `nodejs-mobile`.
+ */
+export function createNonIcuTextDecoderCtor(
+	NativeTextDecoder: TextDecoderCtor,
+): TextDecoderCtor {
+	function SafeTextDecoder(
+		label?: string,
+		options?: { fatal?: boolean; ignoreBOM?: boolean },
+	): TextDecoder {
+		const safeLabel = label?.trim() || "utf-8"
+		const safeOptions = options?.fatal ? { ...options, fatal: false } : options
+		try {
+			return new NativeTextDecoder(safeLabel, safeOptions)
+		} catch {
+			return new NativeTextDecoder(
+				"utf-8",
+				safeOptions?.ignoreBOM !== undefined
+					? { ignoreBOM: safeOptions.ignoreBOM }
+					: undefined,
+			)
+		}
+	}
+	SafeTextDecoder.prototype = NativeTextDecoder.prototype
+	return SafeTextDecoder as unknown as TextDecoderCtor
+}
+
 let shimsInstalled = false
 
 /**
@@ -16,6 +51,7 @@ export function installAndroidRuntimeShims(): void {
 	const g = globalThis as {
 		crypto?: unknown
 		File?: unknown
+		TextDecoder?: unknown
 		URL?: typeof URL & {
 			canParse?: (url: string | URL, base?: string | URL) => boolean
 		}
@@ -34,6 +70,20 @@ export function installAndroidRuntimeShims(): void {
 		}
 		AbortSignal?: typeof AbortSignal & {
 			any?: (signals: AbortSignal[]) => AbortSignal
+		}
+	}
+
+	// nodejs-mobile libnode.so is compiled without ICU (ERR_NO_ICU on TextDecoder(..., { fatal: true }))
+	if (typeof g.TextDecoder === "function") {
+		const NativeTextDecoder = g.TextDecoder as TextDecoderCtor
+		let supportsFatal = true
+		try {
+			new NativeTextDecoder("utf-8", { fatal: true })
+		} catch {
+			supportsFatal = false
+		}
+		if (!supportsFatal) {
+			g.TextDecoder = createNonIcuTextDecoderCtor(NativeTextDecoder)
 		}
 	}
 

@@ -3,10 +3,12 @@ import { mkdtempSync, rmSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import {
+	createNonIcuTextDecoderCtor,
 	getRuntimeVersionLabel,
 	isAndroidContainerMode,
 	resolveDataSubdir,
 	sleepMs,
+	type TextDecoderCtor,
 } from "../src/utils/androidShim"
 import {
 	compileTaggedSql,
@@ -184,6 +186,44 @@ describe("Android Shims & Portable ImageProcessor Fallback", () => {
 		)
 		expect(getRuntimeVersionLabel().length).toBeGreaterThan(3)
 		await sleepMs(5)
+	})
+
+	test("createNonIcuTextDecoderCtor strips fatal option cleanly when ICU throws ERR_NO_ICU", () => {
+		class SimulatedNoIcuTextDecoder {
+			readonly encoding: string
+			readonly fatal: boolean
+			readonly ignoreBOM: boolean
+
+			constructor(
+				label = "utf-8",
+				options?: { fatal?: boolean; ignoreBOM?: boolean },
+			) {
+				if (options?.fatal) {
+					throw new TypeError(
+						'"fatal" option is not supported on Node.js compiled without ICU',
+					)
+				}
+				if (label === "windows-1252") {
+					throw new RangeError("encoding not supported without ICU")
+				}
+				this.encoding = label
+				this.fatal = false
+				this.ignoreBOM = Boolean(options?.ignoreBOM)
+			}
+
+			decode(input?: Uint8Array): string {
+				return new TextDecoder("utf-8").decode(input)
+			}
+		}
+
+		const Wrapped = createNonIcuTextDecoderCtor(
+			SimulatedNoIcuTextDecoder as unknown as TextDecoderCtor,
+		)
+		const dec1 = new Wrapped("utf-8", { ignoreBOM: true, fatal: true })
+		expect(dec1.decode(new Uint8Array([72, 105]))).toBe("Hi")
+
+		const dec2 = new Wrapped("windows-1252", { fatal: true })
+		expect(dec2.decode(new Uint8Array([79, 75]))).toBe("OK")
 	})
 
 	test("imageProcessor handles canvas creation, SVG via resvg-wasm, and resize/JPEG in container fallback mode", async () => {
