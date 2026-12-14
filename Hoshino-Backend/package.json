@@ -37,7 +37,7 @@
     "@hapi/boom": "^10.0.1",
     "@resvg/resvg-wasm": "^2.6.2",
     "audio-decode": "^3.12.0",
-    "baileys": "7.2.0",
+    "baileys": "7.2.2",
     "btch-downloader": "^6.3.6",
     "elysia": "^1.4.30",
     "ffmpeg": "^1.1.3",
