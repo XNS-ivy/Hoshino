@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-12
+updated: 2026-12-16
 ---
 
 # `Hoshino-Backend/src/commands/bluearchive/eleph.ts`
@@ -8,7 +8,7 @@ updated: 2026-12-12
 **Source**: [eleph.ts](../../../../../../Hoshino-Backend/src/commands/bluearchive/eleph.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 201
+- **Lines**: 200
 - **Symbols**: 1
 
 | Symbol | Kind | Lines | Summary / Signature |

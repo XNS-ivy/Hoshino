@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, frontend-source]
-updated: 2026-12-12
+updated: 2026-12-16
 ---
 
 # `Hoshino-Frontend/src/components/settings/ContactSelector.tsx`

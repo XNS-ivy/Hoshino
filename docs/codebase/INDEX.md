@@ -1,7 +1,7 @@
 ---
 tags: [codebase-mirror, index, auto-generated, hoshino]
 aliases: [Codebase Symbol Index, Code Search Index]
-updated: 2026-12-14
+updated: 2026-12-16
 ---
 
 # Hoshino — 1:1 Codebase Symbol Index (`docs/codebase/`)
@@ -217,7 +217,7 @@ updated: 2026-12-14
 - [[codebase/Hoshino-Frontend/src/components/modals/CrashTriageCard.tsx|Hoshino-Frontend/src/components/modals/CrashTriageCard.tsx]] — 213 lines, 2 symbols
 - [[codebase/Hoshino-Frontend/src/components/modals/CrashlyticsIssueDetail.tsx|Hoshino-Frontend/src/components/modals/CrashlyticsIssueDetail.tsx]] — 516 lines, 2 symbols
 - [[codebase/Hoshino-Frontend/src/components/modals/CrashlyticsModal.tsx|Hoshino-Frontend/src/components/modals/CrashlyticsModal.tsx]] — 787 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx|Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx]] — 137 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx|Hoshino-Frontend/src/components/modals/CreateAgentModal.tsx]] — 136 lines, 2 symbols
 - [[codebase/Hoshino-Frontend/src/components/modals/DatabaseModal.tsx|Hoshino-Frontend/src/components/modals/DatabaseModal.tsx]] — 687 lines, 2 symbols
 - [[codebase/Hoshino-Frontend/src/components/modals/DatabaseRetentionPanel.tsx|Hoshino-Frontend/src/components/modals/DatabaseRetentionPanel.tsx]] — 533 lines, 2 symbols
 - [[codebase/Hoshino-Frontend/src/components/modals/DeleteAgentModal.tsx|Hoshino-Frontend/src/components/modals/DeleteAgentModal.tsx]] — 102 lines, 2 symbols
@@ -246,7 +246,7 @@ updated: 2026-12-14
 - [[codebase/Hoshino-Frontend/src/components/ui/BlueprintBackground.tsx|Hoshino-Frontend/src/components/ui/BlueprintBackground.tsx]] — 66 lines, 2 symbols
 - [[codebase/Hoshino-Frontend/src/components/ui/EyebrowTag.tsx|Hoshino-Frontend/src/components/ui/EyebrowTag.tsx]] — 40 lines, 2 symbols
 - [[codebase/Hoshino-Frontend/src/components/ui/HoshinoMark.tsx|Hoshino-Frontend/src/components/ui/HoshinoMark.tsx]] — 66 lines, 2 symbols
-- [[codebase/Hoshino-Frontend/src/components/ui/ModalShell.tsx|Hoshino-Frontend/src/components/ui/ModalShell.tsx]] — 137 lines, 2 symbols
+- [[codebase/Hoshino-Frontend/src/components/ui/ModalShell.tsx|Hoshino-Frontend/src/components/ui/ModalShell.tsx]] — 140 lines, 2 symbols
 - [[codebase/Hoshino-Frontend/src/components/ui/SharpButton.tsx|Hoshino-Frontend/src/components/ui/SharpButton.tsx]] — 46 lines, 2 symbols
 - [[codebase/Hoshino-Frontend/src/components/ui/SharpTabs.tsx|Hoshino-Frontend/src/components/ui/SharpTabs.tsx]] — 40 lines, 2 symbols
 - [[codebase/Hoshino-Frontend/src/components/ui/SharpTag.tsx|Hoshino-Frontend/src/components/ui/SharpTag.tsx]] — 19 lines, 2 symbols
@@ -309,7 +309,7 @@ updated: 2026-12-14
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/llm/LocalLlmHttpServer.kt|android/app/src/main/java/com/xnsivy/hoshino/llm/LocalLlmHttpServer.kt]] — 328 lines, 14 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/llm/ModelDownloadManager.kt|android/app/src/main/java/com/xnsivy/hoshino/llm/ModelDownloadManager.kt]] — 284 lines, 9 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/llm/OfflineLogTriageAnalyzer.kt|android/app/src/main/java/com/xnsivy/hoshino/llm/OfflineLogTriageAnalyzer.kt]] — 205 lines, 7 symbols
-- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/HoshinoAppShell.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/HoshinoAppShell.kt]] — 282 lines, 2 symbols
+- [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/HoshinoAppShell.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/HoshinoAppShell.kt]] — 286 lines, 2 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/components/SharpComponents.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/components/SharpComponents.kt]] — 328 lines, 9 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerLogsScreen.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerLogsScreen.kt]] — 315 lines, 4 symbols
 - [[codebase/android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerScreen.kt|android/app/src/main/java/com/xnsivy/hoshino/ui/screens/ContainerScreen.kt]] — 462 lines, 4 symbols
