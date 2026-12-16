@@ -1,7 +1,7 @@
 ---
 tags: [memory, toolchain, ci-cd, gotchas, hoshino]
 aliases: [Toolchain CI and Gotchas Memory]
-updated: 2026-12-14
+updated: 2026-12-16
 ---
 
 # Toolchain, CI/CD & Known Gotchas (`02`)
@@ -11,8 +11,8 @@ updated: 2026-12-14
 ---
 
 ## 1. Verified Dependency & Runtime Gotchas
-- **Baileys `7.2.2` (`Hoshino-Backend`)**:
-  - Upgraded to `baileys@7.2.2` (`libsignal ^7.0.1`, `protococktail ^3.1058448691.0`, dropped `music-metadata`, optional `sharp`). Patches critical security advisory `GHSA-gr39-hf76-ppfv` (unauthenticated LID-to-PN mapping poisoning via crafted `<call><offer>` stanzas affecting `>= 7.1.1, < 7.2.2`), alongside `7.2.1`/`7.2.2` fixes for group media albums (`#3119`), retry/479 handling (`#3107`, `#3113`), Android reply button/list rendering (`#3102`), and catalog MEX queries (`7.2.1`).
+- **Baileys `7.2.3` (`Hoshino-Backend`)**:
+  - Upgraded to `baileys@7.2.3` (`libsignal ^7.0.1`, `protococktail ^3.1058448691.0`, `baileys-core ^0.6.1`, dropped `music-metadata`, optional `sharp`). Includes all `7.2.2` security/stability patches (critical `GHSA-gr39-hf76-ppfv` unauthenticated LID-to-PN poisoning fix, native `audioStickerMessage` sound stickers `#3105`, Android button/list rendering `#3102`, group albums `#3119`, retry/479 fixes `#3107`/`#3113`, early pairing `Invalid buffer` fix `#3104`) plus `7.2.3` stability fixes: dead keep-alive detection (`DisconnectReason.connectionLost` 408 `#3146`), 1:1 `fromMe` receipt addressing (`#3140`), non-halting offline queue error isolation (`#3148`), decrypted message retention on receipt error (`#3143`), `shouldIgnoreJid` own-device sync fix (`#3145`), bounded phone placeholder-resend guards (`#3142`, `#3149`, `#3156`), edge routing fix (`#3137`), `updateProfileStatus` MEX update (`#3151`), status/channel reactions (`#3150`, `#3141`), pinned chat first-sync fix (`#3152`), `fetchAgent` media download proxy support (`#3154`), and `group-participants.update` `"modify"` action (`#3123`).
   - `getMessage` & `fromMe` Scoping (`#3030` + `GHSA-mchp-4q3r-rw7m`): [[Hoshino-Backend/modules/baileys/socket|socket.ts]] & [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages.ts]] store `messageStore` entries under both `${jid}:${id}` and `fromMe`-scoped `${jid}:${id}:${me|them}` via `storeCachedMessage()` / `getCachedMessage()`, configure explicit `recentMessageCache: { maxMessages: 512, ttlMs: 300_000 }`, enforce matching `expectedFromMe` in `resolveStoredProtoMessage()`, and fall back cleanly to `fromMe: false` for pre-upgrade secrets/polls.
   - **`message-secret` & `PostgresAuth.keys.listIds` (`#3030`)**: [[Hoshino-Backend/modules/baileys/auth|PostgresAuth.keys]] implements `listIds(type)` (`AsyncIterable<string>` via PostgreSQL `LIKE ... ESCAPE '!'` + L1 cache/tombstone reconciliation) and key-only `clear()` so Baileys cleans up per-chat `message-secret` entries cleanly without touching `auth.credentials` or sibling agents.
   - **Native Offline Catch-Up (`#3014`)**: `baileys@7.2.0` natively requests consecutive `<offline_batch>` chunks until `CB:ib,,offline`; the legacy `offlineBatchDrain.ts` helper was retired cleanly to prevent duplicate batch requests.

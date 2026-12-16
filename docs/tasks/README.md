@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, tasks, tracker, roadmap, hoshino]
 aliases: [Task Tracker, Hoshino Task Hub, Project Tasks]
-updated: 2026-12-14
+updated: 2026-12-16
 ---
 
 # 📋 Hoshino Workspace - Task Tracker Hub (`docs/tasks/`)
@@ -89,6 +89,7 @@ flowchart LR
 | `TASK-046` | [[tasks/solved/TASK-046-vectorcraft-hoshino-icons-and-release\|VectorCraft Hoshino App Icon & WebUI Favicon Generation]] | [hoshino-app-icon.vectorcraft](../../designs/hoshino-app-icon.vectorcraft), [hoshino-webui-icon.vectorcraft](../../designs/hoshino-webui-icon.vectorcraft), [[android/README\|Android MOC]], [[Hoshino-Frontend/README\|Frontend MOC]] | 2026-12-14 |
 | `TASK-047` | [[tasks/solved/TASK-047-fix-android-node18-boot-and-container-race\|Fix `slot_b v2.5.0` OTA 60s Probe Timeout (`nodejs-mobile v18.20.4` Compat & `:container` Boot Race)]] | [[Hoshino-Backend/utils/androidShim\|androidShim.ts]], [[android/container/NodeContainerJni\|NodeContainerJni]], [build-android-bundle.ts](../../Hoshino-Backend/scripts/build-android-bundle.ts), [release-android-ota.yml](../../.github/workflows/release-android-ota.yml) | 2026-12-14 |
 | `TASK-048` | [[tasks/solved/TASK-048-fix-android-modal-ime-and-viewport\|Fix Disappearing Modals & IME Viewport Sizing in Android WebView]] | [[Hoshino-Frontend/components/ui/README\|Sharp UI Kit]], [[Hoshino-Frontend/components/modals/CreateAgentModal\|CreateAgentModal]], [[android/ui/README\|Compose UI]] | 2026-12-14 |
+| `TASK-049` | [[tasks/solved/TASK-049-upgrade-baileys-7.2.3-and-deps\|Upgrade `baileys` (`7.2.0` → `7.2.3`) & Critical/Outdated Dependencies]] | [[Hoshino-Backend/modules/baileys/README\|Baileys MOC]], [[Hoshino-Backend/README\|Backend MOC]], [[Hoshino-Frontend/README\|Frontend MOC]] | 2026-12-16 |
 
 ---
 

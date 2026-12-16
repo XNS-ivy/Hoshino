@@ -1,7 +1,7 @@
 ---
 tags: [registry, backend, frontend, android, tests, hoshino]
 aliases: [Backend Frontend Android File Registry]
-updated: 2026-12-14
+updated: 2026-12-16
 ---
 
 # Registry 01 — Backend, Frontend & Android Infrastructure
@@ -13,7 +13,7 @@ updated: 2026-12-14
 ## 1. Hoshino-Backend (`Hoshino-Backend/`)
 - **1:1 Source Mirror (`160` files)**: [[Hoshino-Backend/README|Hoshino Backend MOC]] · [[codebase/INDEX|Codebase Symbol Index]]
 - **Runtime & Tooling Configs**:
-  - [package.json](../../Hoshino-Backend/package.json) — Bun scripts (`dev`, `build`, `build:android`, `typecheck`, `lint`, `pm2:*`), `baileys 7.2.2`, `elysia ^1.4.30`, `@elysiajs/node ^1.4.5`, `@electric-sql/pglite ^0.6.3`, `@resvg/resvg-wasm ^2.6.2`, `typescript ^7.0.2`.
+  - [package.json](../../Hoshino-Backend/package.json) — Bun scripts (`dev`, `build`, `build:android`, `typecheck`, `lint`, `pm2:*`), `baileys 7.2.3`, `jimp ^2.3.1`, `@biomejs/biome 2.6.11`, `elysia ^1.4.30`, `@elysiajs/node ^1.4.5`, `@electric-sql/pglite ^0.6.3`, `@resvg/resvg-wasm ^2.6.2`, `typescript ^7.0.2`.
   - [build-android-bundle.ts](../../Hoshino-Backend/scripts/build-android-bundle.ts) — Android Layer-2 OTA `.tar.gz` bundle packager & SHA-256 `manifest.json` generator.
   - [tsconfig.json](../../Hoshino-Backend/tsconfig.json) — Strict ESNext TypeScript across `src/**/*`, `tests/**/*`, and `scripts/**/*` with path aliases (`@services/*`, `@repositories/*`, `@modules/*`, `@routes/*`, `@utils/*`, `@customTypes/*`).
   - [biome.json](../../Hoshino-Backend/biome.json) — Tabs, double quotes, `semicolons: "asNeeded"`, organized imports.
@@ -44,7 +44,7 @@ updated: 2026-12-14
 ## 2. Hoshino-Frontend (`Hoshino-Frontend/`)
 - **1:1 Source Mirror**: [[Hoshino-Frontend/README|Hoshino Frontend MOC]] · [[codebase/INDEX|Codebase Symbol Index]]
 - **Build, Assets, Styles & Process Configs**:
-  - [package.json](../../Hoshino-Frontend/package.json) — React `^19.2.8`, Vite `^8.4.1`, React Router `^7.18.2`, Oxlint `^1.75.0`, TypeScript `~7.0.2`.
+  - [package.json](../../Hoshino-Frontend/package.json) — React `^19.2.8`, Vite `^8.4.4`, React Router `^7.18.2`, `lucide-react ^1.92.0`, Oxlint `^1.98.0`, TypeScript `~7.0.2`.
   - [index.html](../../Hoshino-Frontend/index.html) — Pre-paint Dark/Light `data-theme` bootstrap script & console title.
   - [vite.config.ts](../../Hoshino-Frontend/vite.config.ts) — Port `3041`, `/api` + WebSocket proxy to `http://localhost:3040`.
   - [.oxlintrc.json](../../Hoshino-Frontend/.oxlintrc.json) — `react`, `typescript`, `oxc` lint plugins.
