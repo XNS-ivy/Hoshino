@@ -183,6 +183,12 @@ export function extractSenderIdentities(
 	const jid = key.remoteJid || ""
 	const isGroup = jid.endsWith("@g.us")
 	const credsMe = sock.authState?.creds?.me
+	const botIdentities = commandRepository.normalizeJidList([
+		sock.user?.id,
+		sock.user?.lid,
+		credsMe?.id,
+		credsMe?.lid,
+	])
 	const directSender = key.fromMe
 		? sock.user?.id ||
 			credsMe?.id ||
@@ -193,40 +199,49 @@ export function extractSenderIdentities(
 			jid
 		: key.participant || rawMsg.participant || jid
 	const altSender = key.fromMe
-		? key.participantAlt || sock.user?.id || credsMe?.id
+		? sock.user?.id || credsMe?.id
 		: isGroup
 			? key.participantAlt
 			: key.remoteJidAlt
 	const senderJid = commandRepository.normalizeJid(altSender || directSender)
 
-	const senderIdentities = commandRepository.normalizeJidList([
-		key.participant,
-		key.participantAlt,
-		rawMsg.participant,
-		isGroup ? undefined : jid,
-		isGroup ? undefined : key.remoteJidAlt,
-		...(key.fromMe
-			? [sock.user?.id, sock.user?.lid, credsMe?.id, credsMe?.lid]
-			: []),
-	])
+	// When fromMe=true, never mix the recipient envelope JID/remoteJidAlt/participant into bot sender identities.
+	const senderIdentities = key.fromMe
+		? botIdentities.length > 0
+			? [...botIdentities]
+			: commandRepository.normalizeJidList([
+					key.participant,
+					key.participantAlt,
+					rawMsg.participant,
+				])
+		: commandRepository.normalizeJidList([
+				key.participant,
+				key.participantAlt,
+				rawMsg.participant,
+				isGroup ? undefined : jid,
+				isGroup ? undefined : key.remoteJidAlt,
+			])
 
 	if (senderJid && !senderIdentities.includes(senderJid)) {
 		senderIdentities.push(senderJid)
 	}
 
-	// Persist LID <-> PN mapping if both forms are present on the message envelope
+	// Persist ONLY strict 1:1 same-entity LID <-> PN pairs (never a Cartesian product across mixed identities).
 	const lidMapping = sock?.signalRepository?.lidMapping
-	if (lidMapping && senderIdentities.length >= 2) {
-		const lids = senderIdentities.filter((id) => id.endsWith("@lid"))
-		const pns = senderIdentities.filter((id) => id.endsWith("@s.whatsapp.net"))
-		if (lids.length > 0 && pns.length > 0) {
-			const pairs: { lid: string; pn: string }[] = []
-			for (const lid of lids) {
-				for (const pn of pns) {
-					pairs.push({ lid, pn })
-				}
-			}
-			Promise.resolve(lidMapping.storeLIDPNMappings(pairs)).catch(() => {})
+	if (lidMapping) {
+		const rawPair: [string | undefined | null, string | undefined | null] =
+			key.fromMe
+				? [sock.user?.id || credsMe?.id, sock.user?.lid || credsMe?.lid]
+				: isGroup
+					? [key.participant, key.participantAlt]
+					: [jid, key.remoteJidAlt]
+		const pairIds = commandRepository.normalizeJidList(rawPair)
+		const lids = pairIds.filter((id) => id.endsWith("@lid"))
+		const pns = pairIds.filter((id) => id.endsWith("@s.whatsapp.net"))
+		if (lids.length === 1 && pns.length === 1 && lids[0] && pns[0]) {
+			Promise.resolve(
+				lidMapping.storeLIDPNMappings([{ lid: lids[0], pn: pns[0] }]),
+			).catch(() => {})
 		}
 	}
 

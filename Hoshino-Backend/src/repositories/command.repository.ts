@@ -269,7 +269,7 @@ export class CommandRepository {
 		userJid: string | string[],
 		reason?: string,
 	): Promise<void> {
-		const cleanJids = this.expandUserJidVariants(userJid)
+		const cleanJids = this.normalizeJidList(userJid)
 		for (const cleanJid of cleanJids) {
 			await sql`
 				INSERT INTO public.agent_blacklists (agent_id, user_jid, reason)
@@ -351,7 +351,7 @@ export class CommandRepository {
 		userJid: string | string[],
 		groupJid = "*",
 	): Promise<void> {
-		const cleanJids = this.expandUserJidVariants(userJid)
+		const cleanJids = this.normalizeJidList(userJid)
 		for (const cleanJid of cleanJids) {
 			await sql`
 				INSERT INTO public.agent_autodeletes (agent_id, jid, user_jid)
