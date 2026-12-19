@@ -233,70 +233,95 @@ export class CommandLoader {
 			false,
 		)
 
-		// Layer 0: Check User Blacklist across all known sender identities (LID & Phone Number)
-		let isBlacklisted = await commandRepository.isBlacklisted(
-			agentId,
-			senderIdentities,
-		)
+		const credsMe = sock.authState?.creds?.me
+		const botIdentities = commandRepository.normalizeJidList([
+			sock.user?.id,
+			sock.user?.lid,
+			credsMe?.id,
+			credsMe?.lid,
+		])
+		const isFromBot =
+			Boolean(key.fromMe) ||
+			senderIdentities.some((id) => botIdentities.includes(id))
 
-		// If not directly matched and Signal LID mapping store is available, check if any blacklisted LID maps to this sender's PN (or vice versa)
-		if (!isBlacklisted && sock.signalRepository?.lidMapping) {
-			const lidMapping = sock.signalRepository.lidMapping
-			try {
-				const blacklistEntries = await commandRepository.getBlacklist(agentId)
-				for (const entry of blacklistEntries) {
-					const cleanEntryJid = commandRepository.normalizeJid(entry.userJid)
-					if (cleanEntryJid.endsWith("@lid")) {
-						const mappedPn = await lidMapping
-							.getPNForLID(cleanEntryJid)
-							.catch(() => null)
-						if (mappedPn) {
-							const cleanPn = commandRepository.normalizeJid(mappedPn)
-							await commandRepository
-								.addBlacklist(agentId, cleanPn, entry.reason || undefined)
-								.catch(() => {})
-							if (senderIdentities.includes(cleanPn)) {
-								isBlacklisted = true
-								break
+		// Layer 0: Check User Blacklist across all known sender identities (read-only; never mutates DB during lookup)
+		if (!isFromBot) {
+			let isBlacklisted = await commandRepository.isBlacklisted(
+				agentId,
+				senderIdentities,
+			)
+
+			// If not directly matched and Signal LID mapping store is available, perform read-only lookup
+			if (!isBlacklisted && sock.signalRepository?.lidMapping) {
+				const lidMapping = sock.signalRepository.lidMapping
+				try {
+					const blacklistEntries = await commandRepository.getBlacklist(agentId)
+					for (const entry of blacklistEntries) {
+						const cleanEntryJid = commandRepository.normalizeJid(entry.userJid)
+						if (cleanEntryJid.endsWith("@lid")) {
+							const mappedPn = await lidMapping
+								.getPNForLID(cleanEntryJid)
+								.catch(() => null)
+							if (mappedPn) {
+								const cleanPn = commandRepository.normalizeJid(mappedPn)
+								if (
+									!botIdentities.includes(cleanPn) &&
+									senderIdentities.includes(cleanPn)
+								) {
+									isBlacklisted = true
+									break
+								}
 							}
-						}
-					} else if (
-						cleanEntryJid.endsWith("@s.whatsapp.net") &&
-						!senderIdentities.some((id) => id.endsWith("@s.whatsapp.net"))
-					) {
-						const mappedLid = await lidMapping
-							.getLIDForPN(cleanEntryJid)
-							.catch(() => null)
-						if (mappedLid) {
-							const cleanLid = commandRepository.normalizeJid(mappedLid)
-							await commandRepository
-								.addBlacklist(agentId, cleanLid, entry.reason || undefined)
-								.catch(() => {})
-							if (senderIdentities.includes(cleanLid)) {
-								isBlacklisted = true
-								break
+						} else if (
+							cleanEntryJid.endsWith("@s.whatsapp.net") &&
+							!senderIdentities.some((id) => id.endsWith("@s.whatsapp.net"))
+						) {
+							const mappedLid = await lidMapping
+								.getLIDForPN(cleanEntryJid)
+								.catch(() => null)
+							if (mappedLid) {
+								const cleanLid = commandRepository.normalizeJid(mappedLid)
+								if (
+									!botIdentities.includes(cleanLid) &&
+									senderIdentities.includes(cleanLid)
+								) {
+									isBlacklisted = true
+									break
+								}
 							}
 						}
 					}
-				}
-			} catch {}
-		}
-
-		if (isBlacklisted) {
-			if (senderIdentities.length > 1) {
-				await commandRepository
-					.addBlacklist(agentId, senderIdentities)
-					.catch(() => {})
+				} catch {}
 			}
-			return
+
+			if (isBlacklisted) {
+				const isSenderOwner = await commandRepository.isOwner(
+					agentId,
+					senderIdentities,
+				)
+				if (isSenderOwner) {
+					logger.warn(
+						"/services/commandLoader.ts",
+						`[${agentId}] Skipped blacklist block for bot owner ${senderJid}`,
+					)
+				} else {
+					return
+				}
+			}
 		}
 
-		// Layer 0: Check User Auto-Delete (scoped per group or global '*') across all sender identities
-		let isAutoDelete = isGroup
-			? await commandRepository.isAutoDelete(agentId, jid, senderIdentities)
-			: false
+		// Layer 0: Check User Auto-Delete (scoped per group or global '*', read-only; never auto-deletes bot or owners)
+		let isAutoDelete =
+			isGroup && !isFromBot
+				? await commandRepository.isAutoDelete(agentId, jid, senderIdentities)
+				: false
 
-		if (isGroup && !isAutoDelete && sock.signalRepository?.lidMapping) {
+		if (
+			isGroup &&
+			!isFromBot &&
+			!isAutoDelete &&
+			sock.signalRepository?.lidMapping
+		) {
 			const lidMapping = sock.signalRepository.lidMapping
 			try {
 				const autoDeleteEntries =
@@ -310,10 +335,10 @@ export class CommandLoader {
 							.catch(() => null)
 						if (mappedPn) {
 							const cleanPn = commandRepository.normalizeJid(mappedPn)
-							await commandRepository
-								.addAutoDelete(agentId, cleanPn, entry.jid)
-								.catch(() => {})
-							if (senderIdentities.includes(cleanPn)) {
+							if (
+								!botIdentities.includes(cleanPn) &&
+								senderIdentities.includes(cleanPn)
+							) {
 								isAutoDelete = true
 								break
 							}
@@ -327,10 +352,10 @@ export class CommandLoader {
 							.catch(() => null)
 						if (mappedLid) {
 							const cleanLid = commandRepository.normalizeJid(mappedLid)
-							await commandRepository
-								.addAutoDelete(agentId, cleanLid, entry.jid)
-								.catch(() => {})
-							if (senderIdentities.includes(cleanLid)) {
+							if (
+								!botIdentities.includes(cleanLid) &&
+								senderIdentities.includes(cleanLid)
+							) {
 								isAutoDelete = true
 								break
 							}
@@ -341,24 +366,30 @@ export class CommandLoader {
 		}
 
 		if (isAutoDelete) {
-			if (senderIdentities.length > 1) {
-				await commandRepository
-					.addAutoDelete(agentId, senderIdentities, jid)
-					.catch(() => {})
-			}
-			try {
-				await sock.sendMessage(jid, { delete: key })
-				logger.info(
-					"/services/commandLoader.ts",
-					`[${agentId}] Auto-deleted message (type: ${detectMessageType(m)}) for target user ${senderJid} in ${jid}`,
-				)
-			} catch (err) {
+			const isSenderOwner = await commandRepository.isOwner(
+				agentId,
+				senderIdentities,
+			)
+			if (isSenderOwner) {
 				logger.warn(
 					"/services/commandLoader.ts",
-					`[${agentId}] Failed auto-deleting message for ${senderJid} in ${jid}: ${err}`,
+					`[${agentId}] Skipped auto-delete for bot owner ${senderJid} in ${jid}`,
 				)
+			} else {
+				try {
+					await sock.sendMessage(jid, { delete: key })
+					logger.info(
+						"/services/commandLoader.ts",
+						`[${agentId}] Auto-deleted message (type: ${detectMessageType(m)}) for target user ${senderJid} in ${jid}`,
+					)
+				} catch (err) {
+					logger.warn(
+						"/services/commandLoader.ts",
+						`[${agentId}] Failed auto-deleting message for ${senderJid} in ${jid}: ${err}`,
+					)
+				}
+				return
 			}
-			return
 		}
 
 		// Layer 1: Check Group Settings & Passive Group Moderation (Anti-Link & Anti-Toxic)

@@ -117,9 +117,15 @@ const command: ICommand = {
 			return
 		}
 
+		const saveIdentities = matchedParticipant
+			? commandRepository.normalizeJidList([
+					...getParticipantIdentities(matchedParticipant),
+				])
+			: commandRepository.normalizeJidList([targetJid])
+
 		await commandRepository.addAutoDelete(
 			ctx.agentId,
-			targetIdentities.length > 0 ? targetIdentities : initialCandidates,
+			saveIdentities.length > 0 ? saveIdentities : [targetJid],
 			ctx.jid,
 		)
 

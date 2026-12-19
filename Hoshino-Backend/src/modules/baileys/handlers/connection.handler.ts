@@ -427,6 +427,21 @@ export async function syncAgentOwnerLids(
 	if (!lidMapping) return
 
 	try {
+		const isConsistentPair = async (
+			pnJid: string,
+			lidJid: string,
+		): Promise<boolean> => {
+			const reversePn = await lidMapping.getPNForLID(lidJid).catch(() => null)
+			if (reversePn && commandRepository.normalizeJid(reversePn) !== pnJid) {
+				return false
+			}
+			const forwardLid = await lidMapping.getLIDForPN(pnJid).catch(() => null)
+			if (forwardLid && commandRepository.normalizeJid(forwardLid) !== lidJid) {
+				return false
+			}
+			return true
+		}
+
 		const existingOwners = await commandRepository.getOwners(agentId)
 		for (const owner of existingOwners) {
 			const cleanOwnerJid = commandRepository.normalizeJid(owner.userJid)
@@ -435,6 +450,13 @@ export async function syncAgentOwnerLids(
 					const lid = await lidMapping.getLIDForPN(cleanOwnerJid)
 					if (lid) {
 						const cleanLid = commandRepository.normalizeJid(lid)
+						if (!(await isConsistentPair(cleanOwnerJid, cleanLid))) {
+							logger.warn(
+								"/modules/baileys/handlers/connection.handler.ts",
+								`[${agentId}] Skipped inconsistent owner mapping PN ${cleanOwnerJid} -> LID ${cleanLid}`,
+							)
+							continue
+						}
 						await commandRepository.addOwner(
 							agentId,
 							cleanLid,
@@ -451,6 +473,13 @@ export async function syncAgentOwnerLids(
 					const pn = await lidMapping.getPNForLID(cleanOwnerJid)
 					if (pn) {
 						const cleanPn = commandRepository.normalizeJid(pn)
+						if (!(await isConsistentPair(cleanPn, cleanOwnerJid))) {
+							logger.warn(
+								"/modules/baileys/handlers/connection.handler.ts",
+								`[${agentId}] Skipped inconsistent owner mapping LID ${cleanOwnerJid} -> PN ${cleanPn}`,
+							)
+							continue
+						}
 						await commandRepository.addOwner(
 							agentId,
 							cleanPn,
@@ -472,6 +501,7 @@ export async function syncAgentOwnerLids(
 					const lid = await lidMapping.getLIDForPN(cleanJid)
 					if (lid) {
 						const cleanLid = commandRepository.normalizeJid(lid)
+						if (!(await isConsistentPair(cleanJid, cleanLid))) continue
 						await commandRepository.addBlacklist(
 							agentId,
 							cleanLid,
@@ -484,6 +514,7 @@ export async function syncAgentOwnerLids(
 					const pn = await lidMapping.getPNForLID(cleanJid)
 					if (pn) {
 						const cleanPn = commandRepository.normalizeJid(pn)
+						if (!(await isConsistentPair(cleanPn, cleanJid))) continue
 						await commandRepository.addBlacklist(
 							agentId,
 							cleanPn,

@@ -385,9 +385,34 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 					null,
 					true,
 				)
+				const credsMe = sock?.authState?.creds?.me
+				const botIds = commandRepository.normalizeJidList([
+					sock?.user?.id,
+					sock?.user?.lid,
+					credsMe?.id,
+					credsMe?.lid,
+				])
+				const candidateIds =
+					resolvedIds.length > 0
+						? resolvedIds
+						: commandRepository.normalizeJidList([body.userJid])
+				if (candidateIds.some((cid) => botIds.includes(cid))) {
+					set.status = 400
+					return {
+						success: false,
+						message: "Bot cannot add itself to auto-delete list",
+					}
+				}
+				if (await commandRepository.isOwner(safeAgentId, candidateIds)) {
+					set.status = 400
+					return {
+						success: false,
+						message: "Cannot add Bot Owner to auto-delete list",
+					}
+				}
 				await commandRepository.addAutoDelete(
 					safeAgentId,
-					resolvedIds.length > 0 ? resolvedIds : body.userJid,
+					candidateIds,
 					body.groupJid || "*",
 				)
 				return { success: true, message: "User added to auto-delete list" }
@@ -907,7 +932,39 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 		async ({ params: { id, jid }, body, set }) => {
 			try {
 				const safeAgentId = socketManager.sanitizeAgentId(id)
-				await commandRepository.addAutoDelete(safeAgentId, body.userJid, jid)
+				const sock = socketManager.getSock(safeAgentId)
+				const resolvedIds = await resolveUserIdentities(
+					sock,
+					[body.userJid],
+					null,
+					true,
+				)
+				const credsMe = sock?.authState?.creds?.me
+				const botIds = commandRepository.normalizeJidList([
+					sock?.user?.id,
+					sock?.user?.lid,
+					credsMe?.id,
+					credsMe?.lid,
+				])
+				const candidateIds =
+					resolvedIds.length > 0
+						? resolvedIds
+						: commandRepository.normalizeJidList([body.userJid])
+				if (candidateIds.some((cid) => botIds.includes(cid))) {
+					set.status = 400
+					return {
+						success: false,
+						message: "Bot cannot add itself to auto-delete list",
+					}
+				}
+				if (await commandRepository.isOwner(safeAgentId, candidateIds)) {
+					set.status = 400
+					return {
+						success: false,
+						message: "Cannot add Bot Owner to auto-delete list",
+					}
+				}
+				await commandRepository.addAutoDelete(safeAgentId, candidateIds, jid)
 				return {
 					success: true,
 					message: "User added to auto-delete list for this group",
