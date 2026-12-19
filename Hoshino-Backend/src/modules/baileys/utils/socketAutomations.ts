@@ -33,6 +33,9 @@ const RECORDING_COMMAND_NAMES = new Set([
 	"spotify",
 	"sp",
 	"spdl",
+	"soundcloud",
+	"sc",
+	"scdl",
 ])
 
 /**

@@ -20,6 +20,7 @@ const PLATFORM_ALIAS_MAP: Record<string, string[]> = {
 	twitter: ["twitter", "x"],
 	tiktok: ["tiktok", "tt"],
 	threads: ["threads", "instagram"],
+	soundcloud: ["soundcloud", "sc"],
 }
 
 export class CookieValidationError extends Error {

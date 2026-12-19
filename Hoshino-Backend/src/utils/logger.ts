@@ -163,7 +163,7 @@ export function inferSemanticErrorName(
 	}
 
 	if (
-		/tiktok|tikwm|facebook|fbdown|youtube|yt-dlp|twitter|pinterest|spotify|instagram|cobalt|download/i.test(
+		/tiktok|tikwm|facebook|fbdown|youtube|yt-dlp|twitter|pinterest|spotify|soundcloud|instagram|cobalt|download/i.test(
 			msg,
 		) ||
 		src.includes("/downloaders/")

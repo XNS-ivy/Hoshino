@@ -20,8 +20,9 @@ updated: 2026-12-19
   - [bunfig.toml](../../Hoshino-Backend/bunfig.toml) — Bun runtime configuration.
   - [ecosystem.config.cjs](../../Hoshino-Backend/ecosystem.config.cjs) — Primary PM2 process definition (`hoshino-backend` + `hoshino-frontend`).
   - [.env.example](../../Hoshino-Backend/.env.example) — Required environment variables template.
-- **Automated Test Suite (`Hoshino-Backend/tests/`, `18` files)**:
+- **Automated Test Suite (`Hoshino-Backend/tests/`, `19` files)**:
   - [autodeleteIdentitySafety.test.ts](../../Hoshino-Backend/tests/autodeleteIdentitySafety.test.ts)
+  - [soundcloudDownloader.test.ts](../../Hoshino-Backend/tests/soundcloudDownloader.test.ts)
   - [baileysRestartDurability.test.ts](../../Hoshino-Backend/tests/baileysRestartDurability.test.ts)
   - [commandMenuPanel.test.ts](../../Hoshino-Backend/tests/commandMenuPanel.test.ts)
   - [cookies.test.ts](../../Hoshino-Backend/tests/cookies.test.ts)
