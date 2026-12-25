@@ -61,3 +61,7 @@ updated: 2026-12-25
 - [[tasks/solved/TASK-048-fix-android-modal-ime-and-viewport|TASK-048 — Fix Disappearing Modals & IME Viewport Sizing in Android WebView]] (`2026-12-14`)
 - [[tasks/solved/TASK-049-upgrade-baileys-7.2.3-and-deps|TASK-049 — Upgrade `baileys` (`7.2.0` → `7.2.3`) & Critical/Outdated Dependencies]] (`2026-12-16`)
 - [[tasks/solved/TASK-050-upgrade-baileys-7.3.0-and-deps|TASK-050 — Upgrade `baileys` (`7.2.3` → `7.3.0`) & Outdated Backend/Frontend Dependencies]] (`2026-12-25`)
+- [[tasks/solved/TASK-051-baileys-7.3-interactive-and-group-features|TASK-051 — Baileys `7.3.0` Interactive Quick-Actions, Group Admin Reports & Dynamic Poll Option]] (`2026-12-25`)
+- [[tasks/solved/TASK-052-ai-utility-commands|TASK-052 — AI & Utility Commands (`.summary`, `.stt`, `.ocr`, `.translate`)]] (`2026-12-25`)
+- [[tasks/solved/TASK-053-group-warnings-and-topchat|TASK-053 — Group Warning System (`.warn`, `.warns`, `.resetwarn`) & `.topchat` Leaderboard]] (`2026-12-25`)
+- [[tasks/solved/TASK-054-ba-quiz-and-downloader-probe|TASK-054 — Blue Archive Quiz (`3x/day`, `60` Pyroxenes) & Reddit/Bilibili Live Probe]] (`2026-12-25`)

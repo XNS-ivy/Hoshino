@@ -193,6 +193,7 @@ jobs:
 
           gradle -p android testDebugUnitTest assembleRelease \
             -PhoshinoRequireReleaseSigning=true \
+            -PhoshinoVersionCode="2" \
             -PhoshinoVersionName="${{ needs.build-ota-bundle.outputs.bundle_version }}" \
             --no-daemon --stacktrace
           cp android/app/build/outputs/apk/release/app-release.apk "android/app/build/outputs/apk/hoshino-android-v${{ needs.build-ota-bundle.outputs.bundle_version }}.apk"

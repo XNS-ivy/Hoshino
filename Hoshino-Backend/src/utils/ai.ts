@@ -23,8 +23,7 @@ export interface AIMediaAttachment {
 }
 
 export type GeminiInputPart =
-	| { text: string }
-	| { inlineData: { mimeType: string; data: string } }
+	{ text: string } | { inlineData: { mimeType: string; data: string } }
 
 interface ChatTurn {
 	role: "user" | "model"
@@ -844,6 +843,18 @@ export async function chatWithGeneralAI(
 	chatMemoryCache.set(cacheKey, history)
 
 	return reply
+}
+
+/**
+ * Executes a single-shot stateless Gemini prompt (with optional media attachments)
+ * without polluting per-user chat memory or invoking SchaleDB context lookups.
+ */
+export async function runGeminiTask(
+	systemInstruction: string,
+	prompt: string,
+	attachments?: AIMediaAttachment[],
+): Promise<string> {
+	return await callGemini(systemInstruction, [], prompt, attachments)
 }
 
 /**

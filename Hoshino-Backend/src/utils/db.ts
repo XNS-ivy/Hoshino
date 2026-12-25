@@ -566,6 +566,32 @@ export async function initAuthDatabase(): Promise<void> {
 			);
 		`
 
+		// 26. Create public.group_warnings table (Per-group moderation warning strikes)
+		await sql`
+			CREATE TABLE IF NOT EXISTS public.group_warnings (
+				agent_id VARCHAR(255) NOT NULL,
+				group_jid VARCHAR(255) NOT NULL,
+				user_jid VARCHAR(255) NOT NULL,
+				warn_count INT NOT NULL DEFAULT 1,
+				reasons JSONB NOT NULL DEFAULT '[]'::jsonb,
+				updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+				PRIMARY KEY (agent_id, group_jid, user_jid)
+			);
+		`
+		await sql`CREATE INDEX IF NOT EXISTS idx_group_warnings_lookup ON public.group_warnings(agent_id, group_jid, warn_count DESC);`
+
+		// 27. Create public.sensei_quiz_daily table (Daily 3x/day Blue Archive quiz limit)
+		await sql`
+			CREATE TABLE IF NOT EXISTS public.sensei_quiz_daily (
+				agent_id VARCHAR(255) NOT NULL,
+				user_jid VARCHAR(255) NOT NULL,
+				day_key VARCHAR(10) NOT NULL,
+				plays_used INT NOT NULL DEFAULT 0,
+				updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+				PRIMARY KEY (agent_id, user_jid, day_key)
+			);
+		`
+
 		logger.system(
 			"/utils/db.ts",
 			"PostgreSQL auth schema, agents, chats, messages, interactive_messages, reminders, afk, group_notes, gacha, momotalk, database_settings, crashlytics, and analytics tables initialized successfully",
