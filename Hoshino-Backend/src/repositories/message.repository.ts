@@ -16,12 +16,7 @@ export type MessageType =
 	| "other"
 
 export type MessageDeliveryStatus =
-	| "sending"
-	| "sent"
-	| "delivered"
-	| "read"
-	| "received"
-	| "failed"
+	"sending" | "sent" | "delivered" | "read" | "received" | "failed"
 
 export interface MessageRecord {
 	id: string
@@ -322,6 +317,42 @@ export class MessageRepository {
 			})[]
 		).map(normalizeMessageRow)
 		return records.reverse()
+	}
+
+	/**
+	 * Aggregates top active non-bot senders in a group chat over the last `days` days.
+	 */
+	public async getGroupTopChatters(
+		agentId: string,
+		groupJid: string,
+		days = 7,
+		limit = 10,
+	): Promise<{ sender: string; pushName: string | null; count: number }[]> {
+		const safeDays = Math.max(1, Math.min(90, Math.floor(days)))
+		const safeLimit = Math.max(1, Math.min(25, Math.floor(limit)))
+		const since = new Date(Date.now() - safeDays * 86_400_000)
+
+		const rows = await sql`
+			SELECT
+				sender,
+				MAX(push_name) as "pushName",
+				COUNT(*)::int as count
+			FROM public.messages
+			WHERE agent_id = ${agentId}
+				AND jid = ${groupJid}
+				AND from_me = false
+				AND sender IS NOT NULL
+				AND sender <> ''
+				AND timestamp >= ${since}
+			GROUP BY sender
+			ORDER BY count DESC
+			LIMIT ${safeLimit}
+		`
+		return (rows as unknown as Record<string, unknown>[]).map((row) => ({
+			sender: String(row.sender || ""),
+			pushName: row.pushName ? String(row.pushName) : null,
+			count: Number(row.count || 0),
+		}))
 	}
 
 	/**

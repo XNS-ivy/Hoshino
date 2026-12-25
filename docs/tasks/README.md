@@ -32,7 +32,8 @@ flowchart LR
 ## 📊 Active & Awaiting-Verification Ledger
 
 ### ⏳ Pending (`pending/`)
-*(No pending tasks queued)*
+- `TASK-051` — [[tasks/pending/TASK-051-bluearchive-momocall-voice-notes|Blue Archive *Momocall* (MomoTalk Voice Notes) Integration]] (`2026-12-25`)
+- `TASK-055` — [[tasks/pending/TASK-055-reddit-bilibili-downloaders-with-cookies|Reddit & Bilibili Media Downloaders (Pending Cookies / Working Extractor)]] (`2026-12-25`)
 
 ### 🔄 In Progress (`in-progress/`)
 *(No active in-progress tasks)*
@@ -91,6 +92,10 @@ flowchart LR
 | `TASK-048` | [[tasks/solved/TASK-048-fix-android-modal-ime-and-viewport\|Fix Disappearing Modals & IME Viewport Sizing in Android WebView]] | [[Hoshino-Frontend/components/ui/README\|Sharp UI Kit]], [[Hoshino-Frontend/components/modals/CreateAgentModal\|CreateAgentModal]], [[android/ui/README\|Compose UI]] | 2026-12-14 |
 | `TASK-049` | [[tasks/solved/TASK-049-upgrade-baileys-7.2.3-and-deps\|Upgrade `baileys` (`7.2.0` → `7.2.3`) & Critical/Outdated Dependencies]] | [[Hoshino-Backend/modules/baileys/README\|Baileys MOC]], [[Hoshino-Backend/README\|Backend MOC]], [[Hoshino-Frontend/README\|Frontend MOC]] | 2026-12-16 |
 | `TASK-050` | [[tasks/solved/TASK-050-upgrade-baileys-7.3.0-and-deps\|Upgrade `baileys` (`7.2.3` → `7.3.0`) & Outdated Backend/Frontend Dependencies]] | [[Hoshino-Backend/modules/baileys/README\|Baileys MOC]], [[Hoshino-Backend/README\|Backend MOC]], [[Hoshino-Frontend/README\|Frontend MOC]] | 2026-12-25 |
+| `TASK-051` | [[tasks/solved/TASK-051-baileys-7.3-interactive-and-group-features\|Baileys `7.3.0` Interactive Quick-Actions, Group Admin Reports & Dynamic Poll Option]] | [[Hoshino-Backend/modules/baileys/utils/commandMenuPanel\|CommandMenuPanel]], [[Hoshino-Backend/commands/bluearchive/daily\|daily]], [[Hoshino-Backend/commands/utility/poll\|poll]] | 2026-12-25 |
+| `TASK-052` | [[tasks/solved/TASK-052-ai-utility-commands\|AI & Utility Commands (`.summary`, `.stt`, `.ocr`, `.translate`)]] | [[Hoshino-Backend/utils/ai\|ai.ts]], [[Hoshino-Backend/repositories/message.repository\|message.repository.ts]] | 2026-12-25 |
+| `TASK-053` | [[tasks/solved/TASK-053-group-warnings-and-topchat\|Group Warning System (`.warn`, `.warns`, `.resetwarn`) & `.topchat` Leaderboard]] | [[Hoshino-Backend/repositories/message.repository\|message.repository.ts]], [[Hoshino-Backend/utils/db\|db.ts]] | 2026-12-25 |
+| `TASK-054` | [[tasks/solved/TASK-054-ba-quiz-and-downloader-probe\|Blue Archive Quiz (`3x/day`, `60` Pyroxenes) & Reddit/Bilibili Live Probe]] | [[Hoshino-Backend/utils/schaledb\|schaledb.ts]], [[Hoshino-Backend/repositories/gacha.repository\|gacha.repository.ts]], [[Hoshino-Backend/utils/db\|db.ts]] | 2026-12-25 |
 
 ---
 

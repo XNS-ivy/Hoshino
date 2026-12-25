@@ -44,8 +44,8 @@ android {
         applicationId = "com.xnsivy.hoshino"
         minSdk = 26
         targetSdk = 35
-        versionCode = overrideVersionCode ?: 1
-        versionName = overrideVersionName ?: "2.5.0"
+        versionCode = overrideVersionCode ?: 2
+        versionName = overrideVersionName ?: "2.7.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

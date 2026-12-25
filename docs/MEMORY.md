@@ -25,7 +25,7 @@ updated: 2026-12-25
 - **Baileys `7.3.0` Android Node 18 Note**: `baileys@7.3.0` adds `engine-requirements.js` (`preinstall`) enforcing Node.js `20+` (or Bun `1.4.4+`); verify Android `nodejs-mobile v18.20.4` bundle compatibility before shipping an OTA release.
 - **Sound Stickers Field `134`**: `WAProto.proto` highest `Message` field remains `114`; verify before upgrading past Baileys `7.0.2` (notably `7.1.x` `protococktail` changes) so [[Hoshino-Backend/modules/baileys/utils/soundSticker|soundSticker.ts]] remains intact.
 - **CI/CD `yt-dlp` Rate Limit**: Keep `YOUTUBE_DL_SKIP_DOWNLOAD="true"` in CI ([ci.yml](../.github/workflows/ci.yml)) and scoped `GITHUB_TOKEN` on VPS `bun install` in CD ([deploy.yml](../.github/workflows/deploy.yml)).
-- **Android Build Host Constraint**: Windows dev host lacks JDK/Android SDK; perform static cross-checks until built in Android Studio.
+- **Android Build Host Status**: Android Studio (`C:\Program Files\Android\Android Studio`), JDK 17 (`JAVA_HOME`), `android-35`, `build-tools 34/35/36`, `cmake 3.22.1`, and `platform-tools` are installed locally (`ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk`); full native APK releases (`libnode.so` + `llama.cpp`) continue to run cleanly in GitHub Actions ([release-android-ota.yml](../.github/workflows/release-android-ota.yml)).
 - **Modularization Backlog**: `18` legacy source files currently exceed 800 lines (tracked in [[memory/02_TOOLCHAIN_CI_AND_GOTCHAS|Toolchain, CI & Gotchas]]); split incrementally when editing those domains.
 
 ---

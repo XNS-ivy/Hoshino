@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, tasks, pending]
 aliases: [Pending Tasks MOC]
-updated: 2026-12-11
+updated: 2026-12-25
 ---
 
 # ⏳ Pending Tasks (`docs/tasks/pending/`)
@@ -11,4 +11,5 @@ updated: 2026-12-11
 > **Parent Hub**: [[tasks/README|Task Tracker Hub]]
 
 ## 📋 Task List
-*(No active pending tasks)*
+- [[tasks/pending/TASK-051-bluearchive-momocall-voice-notes|TASK-051 — Blue Archive *Momocall* (MomoTalk Voice Notes) Integration]] (`2026-12-25`)
+- [[tasks/pending/TASK-055-reddit-bilibili-downloaders-with-cookies|TASK-055 — Reddit & Bilibili Media Downloaders (Pending Cookies / Working Extractor)]] (`2026-12-25`)

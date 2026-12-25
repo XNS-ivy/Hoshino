@@ -21,7 +21,7 @@ const REPO_ROOT = path.resolve(BACKEND_ROOT, "..")
 const FRONTEND_ROOT = path.join(REPO_ROOT, "Hoshino-Frontend")
 
 function parseCliArgs(argv: string[]): BundleCliOptions {
-	let bundleVersion = process.env.HOSHINO_BUNDLE_VERSION?.trim() || "2.5.0"
+	let bundleVersion = process.env.HOSHINO_BUNDLE_VERSION?.trim() || "2.7.0"
 	let minNativeVersion = Number.parseInt(
 		process.env.HOSHINO_MIN_NATIVE_VERSION || "1",
 		10,
