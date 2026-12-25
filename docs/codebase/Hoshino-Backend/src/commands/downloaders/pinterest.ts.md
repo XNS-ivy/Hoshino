@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-16
+updated: 2026-12-25
 ---
 
 # `Hoshino-Backend/src/commands/downloaders/pinterest.ts`

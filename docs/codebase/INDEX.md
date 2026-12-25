@@ -1,7 +1,7 @@
 ---
 tags: [codebase-mirror, index, auto-generated, hoshino]
 aliases: [Codebase Symbol Index, Code Search Index]
-updated: 2026-12-16
+updated: 2026-12-25
 ---
 
 # Hoshino — 1:1 Codebase Symbol Index (`docs/codebase/`)
@@ -10,11 +10,11 @@ updated: 2026-12-16
 > Auto-generated 1:1 symbol and `#Lstart-Lend` line-anchor index complementing the curated narrative notes in [[README|Internal Memory Hub]].
 > Sync after code edits via `bun run .agents/skills/code-search/scripts/search-code.ts --sync`.
 
-- **Total Files Indexed**: 298
-- **Total Symbols Indexed**: 1535
+- **Total Files Indexed**: 302
+- **Total Symbols Indexed**: 1546
 - **Vector Cache**: `docs/codebase/.cache/tfidf_vectors.json` *(gitignored)*
 
-## Backend Source (163 files)
+## Backend Source (165 files)
 
 - [[codebase/Hoshino-Backend/src/commands/bluearchive/daily.ts|Hoshino-Backend/src/commands/bluearchive/daily.ts]] — 41 lines, 1 symbols
 - [[codebase/Hoshino-Backend/src/commands/bluearchive/duel.ts|Hoshino-Backend/src/commands/bluearchive/duel.ts]] — 725 lines, 5 symbols
@@ -34,6 +34,7 @@ updated: 2026-12-16
 - [[codebase/Hoshino-Backend/src/commands/downloaders/facebook.ts|Hoshino-Backend/src/commands/downloaders/facebook.ts]] — 145 lines, 1 symbols
 - [[codebase/Hoshino-Backend/src/commands/downloaders/instagram.ts|Hoshino-Backend/src/commands/downloaders/instagram.ts]] — 91 lines, 1 symbols
 - [[codebase/Hoshino-Backend/src/commands/downloaders/pinterest.ts|Hoshino-Backend/src/commands/downloaders/pinterest.ts]] — 145 lines, 2 symbols
+- [[codebase/Hoshino-Backend/src/commands/downloaders/soundcloud.ts|Hoshino-Backend/src/commands/downloaders/soundcloud.ts]] — 98 lines, 1 symbols
 - [[codebase/Hoshino-Backend/src/commands/downloaders/spotify.ts|Hoshino-Backend/src/commands/downloaders/spotify.ts]] — 126 lines, 3 symbols
 - [[codebase/Hoshino-Backend/src/commands/downloaders/tiktok.ts|Hoshino-Backend/src/commands/downloaders/tiktok.ts]] — 177 lines, 1 symbols
 - [[codebase/Hoshino-Backend/src/commands/downloaders/twitter.ts|Hoshino-Backend/src/commands/downloaders/twitter.ts]] — 159 lines, 1 symbols
@@ -43,7 +44,7 @@ updated: 2026-12-16
 - [[codebase/Hoshino-Backend/src/commands/group/antilink.ts|Hoshino-Backend/src/commands/group/antilink.ts]] — 50 lines, 1 symbols
 - [[codebase/Hoshino-Backend/src/commands/group/antitoxic.ts|Hoshino-Backend/src/commands/group/antitoxic.ts]] — 144 lines, 2 symbols
 - [[codebase/Hoshino-Backend/src/commands/group/approve.ts|Hoshino-Backend/src/commands/group/approve.ts]] — 19 lines, 1 symbols
-- [[codebase/Hoshino-Backend/src/commands/group/autodelete.ts|Hoshino-Backend/src/commands/group/autodelete.ts]] — 137 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/commands/group/autodelete.ts|Hoshino-Backend/src/commands/group/autodelete.ts]] — 143 lines, 1 symbols
 - [[codebase/Hoshino-Backend/src/commands/group/bot.ts|Hoshino-Backend/src/commands/group/bot.ts]] — 47 lines, 1 symbols
 - [[codebase/Hoshino-Backend/src/commands/group/closegroup.ts|Hoshino-Backend/src/commands/group/closegroup.ts]] — 25 lines, 1 symbols
 - [[codebase/Hoshino-Backend/src/commands/group/cooldown.ts|Hoshino-Backend/src/commands/group/cooldown.ts]] — 187 lines, 1 symbols
@@ -111,7 +112,7 @@ updated: 2026-12-16
 - [[codebase/Hoshino-Backend/src/commands/waifuImages/sfw.ts|Hoshino-Backend/src/commands/waifuImages/sfw.ts]] — 154 lines, 1 symbols
 - [[codebase/Hoshino-Backend/src/index.ts|Hoshino-Backend/src/index.ts]] — 263 lines, 4 symbols
 - [[codebase/Hoshino-Backend/src/modules/baileys/auth.ts|Hoshino-Backend/src/modules/baileys/auth.ts]] — 725 lines, 24 symbols
-- [[codebase/Hoshino-Backend/src/modules/baileys/handlers/connection.handler.ts|Hoshino-Backend/src/modules/baileys/handlers/connection.handler.ts]] — 527 lines, 7 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/handlers/connection.handler.ts|Hoshino-Backend/src/modules/baileys/handlers/connection.handler.ts]] — 558 lines, 7 symbols
 - [[codebase/Hoshino-Backend/src/modules/baileys/handlers/group.handler.ts|Hoshino-Backend/src/modules/baileys/handlers/group.handler.ts]] — 198 lines, 6 symbols
 - [[codebase/Hoshino-Backend/src/modules/baileys/handlers/message.handler.ts|Hoshino-Backend/src/modules/baileys/handlers/message.handler.ts]] — 197 lines, 2 symbols
 - [[codebase/Hoshino-Backend/src/modules/baileys/socket.ts|Hoshino-Backend/src/modules/baileys/socket.ts]] — 833 lines, 18 symbols
@@ -126,7 +127,7 @@ updated: 2026-12-16
 - [[codebase/Hoshino-Backend/src/modules/baileys/utils/interactiveMessages.ts|Hoshino-Backend/src/modules/baileys/utils/interactiveMessages.ts]] — 1112 lines, 24 symbols
 - [[codebase/Hoshino-Backend/src/modules/baileys/utils/messageParser.ts|Hoshino-Backend/src/modules/baileys/utils/messageParser.ts]] — 485 lines, 3 symbols
 - [[codebase/Hoshino-Backend/src/modules/baileys/utils/progressMessage.ts|Hoshino-Backend/src/modules/baileys/utils/progressMessage.ts]] — 57 lines, 2 symbols
-- [[codebase/Hoshino-Backend/src/modules/baileys/utils/socketAutomations.ts|Hoshino-Backend/src/modules/baileys/utils/socketAutomations.ts]] — 688 lines, 11 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/utils/socketAutomations.ts|Hoshino-Backend/src/modules/baileys/utils/socketAutomations.ts]] — 691 lines, 11 symbols
 - [[codebase/Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts|Hoshino-Backend/src/modules/baileys/utils/soundSticker.ts]] — 588 lines, 23 symbols
 - [[codebase/Hoshino-Backend/src/modules/baileys/utils/stickerMediaHelper.ts|Hoshino-Backend/src/modules/baileys/utils/stickerMediaHelper.ts]] — 672 lines, 14 symbols
 - [[codebase/Hoshino-Backend/src/modules/baileys/utils/waVersion.ts|Hoshino-Backend/src/modules/baileys/utils/waVersion.ts]] — 201 lines, 8 symbols
@@ -139,7 +140,7 @@ updated: 2026-12-16
 - [[codebase/Hoshino-Backend/src/repositories/migration.repository.ts|Hoshino-Backend/src/repositories/migration.repository.ts]] — 634 lines, 10 symbols
 - [[codebase/Hoshino-Backend/src/repositories/momo.repository.ts|Hoshino-Backend/src/repositories/momo.repository.ts]] — 229 lines, 10 symbols
 - [[codebase/Hoshino-Backend/src/repositories/productivity.repository.ts|Hoshino-Backend/src/repositories/productivity.repository.ts]] — 364 lines, 7 symbols
-- [[codebase/Hoshino-Backend/src/routes/agents.ts|Hoshino-Backend/src/routes/agents.ts]] — 1427 lines, 1 symbols
+- [[codebase/Hoshino-Backend/src/routes/agents.ts|Hoshino-Backend/src/routes/agents.ts]] — 1484 lines, 1 symbols
 - [[codebase/Hoshino-Backend/src/routes/analytics.ts|Hoshino-Backend/src/routes/analytics.ts]] — 543 lines, 2 symbols
 - [[codebase/Hoshino-Backend/src/routes/cookies.ts|Hoshino-Backend/src/routes/cookies.ts]] — 136 lines, 2 symbols
 - [[codebase/Hoshino-Backend/src/routes/crashlytics.ts|Hoshino-Backend/src/routes/crashlytics.ts]] — 341 lines, 1 symbols
@@ -147,17 +148,17 @@ updated: 2026-12-16
 - [[codebase/Hoshino-Backend/src/routes/messages.ts|Hoshino-Backend/src/routes/messages.ts]] — 665 lines, 3 symbols
 - [[codebase/Hoshino-Backend/src/routes/system.ts|Hoshino-Backend/src/routes/system.ts]] — 120 lines, 4 symbols
 - [[codebase/Hoshino-Backend/src/services/analytics.ts|Hoshino-Backend/src/services/analytics.ts]] — 2027 lines, 32 symbols
-- [[codebase/Hoshino-Backend/src/services/commandLoader.ts|Hoshino-Backend/src/services/commandLoader.ts]] — 1174 lines, 7 symbols
-- [[codebase/Hoshino-Backend/src/services/contextBuilder.ts|Hoshino-Backend/src/services/contextBuilder.ts]] — 1146 lines, 11 symbols
+- [[codebase/Hoshino-Backend/src/services/commandLoader.ts|Hoshino-Backend/src/services/commandLoader.ts]] — 1205 lines, 7 symbols
+- [[codebase/Hoshino-Backend/src/services/contextBuilder.ts|Hoshino-Backend/src/services/contextBuilder.ts]] — 1161 lines, 11 symbols
 - [[codebase/Hoshino-Backend/src/services/crashlytics.ts|Hoshino-Backend/src/services/crashlytics.ts]] — 607 lines, 21 symbols
 - [[codebase/Hoshino-Backend/src/services/databaseMaintenance.ts|Hoshino-Backend/src/services/databaseMaintenance.ts]] — 118 lines, 6 symbols
 - [[codebase/Hoshino-Backend/src/services/reminderScheduler.ts|Hoshino-Backend/src/services/reminderScheduler.ts]] — 111 lines, 6 symbols
 - [[codebase/Hoshino-Backend/src/services/wsManager.ts|Hoshino-Backend/src/services/wsManager.ts]] — 77 lines, 6 symbols
 - [[codebase/Hoshino-Backend/src/types/command.ts|Hoshino-Backend/src/types/command.ts]] — 77 lines, 4 symbols
 - [[codebase/Hoshino-Backend/src/types/node-webpmux.d.ts|Hoshino-Backend/src/types/node-webpmux.d.ts]] — 21 lines, 1 symbols
-- [[codebase/Hoshino-Backend/src/utils/ai.ts|Hoshino-Backend/src/utils/ai.ts]] — 875 lines, 24 symbols
+- [[codebase/Hoshino-Backend/src/utils/ai.ts|Hoshino-Backend/src/utils/ai.ts]] — 876 lines, 24 symbols
 - [[codebase/Hoshino-Backend/src/utils/androidShim.ts|Hoshino-Backend/src/utils/androidShim.ts]] — 303 lines, 8 symbols
-- [[codebase/Hoshino-Backend/src/utils/cookies.ts|Hoshino-Backend/src/utils/cookies.ts]] — 617 lines, 19 symbols
+- [[codebase/Hoshino-Backend/src/utils/cookies.ts|Hoshino-Backend/src/utils/cookies.ts]] — 618 lines, 19 symbols
 - [[codebase/Hoshino-Backend/src/utils/db.ts|Hoshino-Backend/src/utils/db.ts]] — 578 lines, 2 symbols
 - [[codebase/Hoshino-Backend/src/utils/dbAdapter.ts|Hoshino-Backend/src/utils/dbAdapter.ts]] — 290 lines, 17 symbols
 - [[codebase/Hoshino-Backend/src/utils/expressions.ts|Hoshino-Backend/src/utils/expressions.ts]] — 977 lines, 21 symbols
@@ -173,6 +174,7 @@ updated: 2026-12-16
 - [[codebase/Hoshino-Backend/src/utils/privacyTriage.ts|Hoshino-Backend/src/utils/privacyTriage.ts]] — 287 lines, 10 symbols
 - [[codebase/Hoshino-Backend/src/utils/quoteSticker.ts|Hoshino-Backend/src/utils/quoteSticker.ts]] — 339 lines, 9 symbols
 - [[codebase/Hoshino-Backend/src/utils/schaledb.ts|Hoshino-Backend/src/utils/schaledb.ts]] — 1131 lines, 31 symbols
+- [[codebase/Hoshino-Backend/src/utils/soundcloud.ts|Hoshino-Backend/src/utils/soundcloud.ts]] — 294 lines, 7 symbols
 - [[codebase/Hoshino-Backend/src/utils/sticker.ts|Hoshino-Backend/src/utils/sticker.ts]] — 613 lines, 17 symbols
 - [[codebase/Hoshino-Backend/src/utils/tiktok.ts|Hoshino-Backend/src/utils/tiktok.ts]] — 226 lines, 6 symbols
 - [[codebase/Hoshino-Backend/src/utils/twitter.ts|Hoshino-Backend/src/utils/twitter.ts]] — 650 lines, 18 symbols
@@ -270,8 +272,9 @@ updated: 2026-12-16
 - [[codebase/Hoshino-Frontend/src/types.ts|Hoshino-Frontend/src/types.ts]] — 799 lines, 64 symbols
 - [[codebase/Hoshino-Frontend/src/utils/clipboard.ts|Hoshino-Frontend/src/utils/clipboard.ts]] — 77 lines, 2 symbols
 
-## Backend Tests (17 files)
+## Backend Tests (19 files)
 
+- [[codebase/Hoshino-Backend/tests/autodeleteIdentitySafety.test.ts|Hoshino-Backend/tests/autodeleteIdentitySafety.test.ts]] — 205 lines, 2 symbols
 - [[codebase/Hoshino-Backend/tests/baileysRestartDurability.test.ts|Hoshino-Backend/tests/baileysRestartDurability.test.ts]] — 995 lines, 8 symbols
 - [[codebase/Hoshino-Backend/tests/commandMenuPanel.test.ts|Hoshino-Backend/tests/commandMenuPanel.test.ts]] — 638 lines, 5 symbols
 - [[codebase/Hoshino-Backend/tests/cookies.test.ts|Hoshino-Backend/tests/cookies.test.ts]] — 133 lines, 1 symbols
@@ -286,6 +289,7 @@ updated: 2026-12-16
 - [[codebase/Hoshino-Backend/tests/securityTelemetry.test.ts|Hoshino-Backend/tests/securityTelemetry.test.ts]] — 144 lines, 1 symbols
 - [[codebase/Hoshino-Backend/tests/socketAutomations.test.ts|Hoshino-Backend/tests/socketAutomations.test.ts]] — 163 lines, 1 symbols
 - [[codebase/Hoshino-Backend/tests/soundSticker.test.ts|Hoshino-Backend/tests/soundSticker.test.ts]] — 308 lines, 1 symbols
+- [[codebase/Hoshino-Backend/tests/soundcloudDownloader.test.ts|Hoshino-Backend/tests/soundcloudDownloader.test.ts]] — 76 lines, 1 symbols
 - [[codebase/Hoshino-Backend/tests/stickerMediaLookup.test.ts|Hoshino-Backend/tests/stickerMediaLookup.test.ts]] — 281 lines, 2 symbols
 - [[codebase/Hoshino-Backend/tests/urgentCrashlyticsFixes.test.ts|Hoshino-Backend/tests/urgentCrashlyticsFixes.test.ts]] — 83 lines, 1 symbols
 - [[codebase/Hoshino-Backend/tests/webConsoleChat.test.ts|Hoshino-Backend/tests/webConsoleChat.test.ts]] — 214 lines, 1 symbols
