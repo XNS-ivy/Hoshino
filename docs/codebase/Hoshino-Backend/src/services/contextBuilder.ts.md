@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-16
+updated: 2026-12-25
 ---
 
 # `Hoshino-Backend/src/services/contextBuilder.ts`
@@ -8,7 +8,7 @@ updated: 2026-12-16
 **Source**: [contextBuilder.ts](../../../../../Hoshino-Backend/src/services/contextBuilder.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 1146
+- **Lines**: 1161
 - **Symbols**: 11
 
 | Symbol | Kind | Lines | Summary / Signature |
@@ -21,6 +21,6 @@ updated: 2026-12-16
 | `findGroupParticipants` | `function` | [L132-L156](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L132-L156) | Finds all matching participants in a group's participant list against a set of candidate user JIDs/LIDs. |
 | `findGroupParticipant` | `function` | [L162-L169](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L162-L169) | Finds a matching participant in a group's participant list against a set of candidate user JIDs/LIDs. Prefers a participant entry with admin privileges if multiple entries match. |
 | `extractSenderIdentities` | `function` | [L174-L181](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L174-L181) | Extracts direct sender, canonical senderJid, and all immediate sender identities from a raw WAMessage. |
-| `resolveUserIdentities` | `function` | [L240-L369](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L240-L369) | Resolves all known identities (both '@lid' and '@s.whatsapp.net') for a user using GroupMetadata participants and Baileys Signal LID mapping store. |
-| `detectMessageType` | `function` | [L371-L390](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L371-L390) | `export function detectMessageType(m: unknown): MessageKind {` |
-| `buildCommandContext` | `function` | [L392-L1145](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L392-L1145) | `export function buildCommandContext(` |
+| `resolveUserIdentities` | `function` | [L255-L384](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L255-L384) | Resolves all known identities (both '@lid' and '@s.whatsapp.net') for a user using GroupMetadata participants and Baileys Signal LID mapping store. |
+| `detectMessageType` | `function` | [L386-L405](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L386-L405) | `export function detectMessageType(m: unknown): MessageKind {` |
+| `buildCommandContext` | `function` | [L407-L1160](../../../../../Hoshino-Backend/src/services/contextBuilder.ts#L407-L1160) | `export function buildCommandContext(` |

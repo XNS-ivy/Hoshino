@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, frontend-source]
-updated: 2026-12-16
+updated: 2026-12-25
 ---
 
 # `Hoshino-Frontend/src/components/ui/HoshinoMark.tsx`

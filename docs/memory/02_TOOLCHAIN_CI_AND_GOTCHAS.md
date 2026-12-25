@@ -1,7 +1,7 @@
 ---
 tags: [memory, toolchain, ci-cd, gotchas, hoshino]
 aliases: [Toolchain CI and Gotchas Memory]
-updated: 2026-12-16
+updated: 2026-12-25
 ---
 
 # Toolchain, CI/CD & Known Gotchas (`02`)
@@ -11,6 +11,8 @@ updated: 2026-12-16
 ---
 
 ## 1. Verified Dependency & Runtime Gotchas
+- **Baileys `7.3.0` (`Hoshino-Backend`, upgraded `2026-12-25` via `TASK-050`)**:
+  - Upgraded from `7.2.3` → **`7.3.0`** (still `protococktail ^3.1058448691.0`, `baileys-core ^0.6.1`, `libsignal ^7.0.1`). Adds native Offer Buttons & cross-device button variants, restored reply buttons & interactive lists (`#3199`, `#3241`, `#3254`), full Bun `1.4.4+` runtime support, poll/event helpers (`#3182`, `#3253`), group admin reports & suspension alerts (`#3132`, `#3194`), `requestLocation` (`#3175`), large-group & LID optimizations (`#2957`, `#3221`), video streaming download (`#3200`), and app-state sync fixes (`#3227`, `#3237`). Adds `engine-requirements.js` (`preinstall` enforcing Node.js `20+` — check Android `nodejs-mobile v18.20.4` OTA bundle separately).
 - **Baileys `7.2.3` (`Hoshino-Backend`)**:
   - Upgraded to `baileys@7.2.3` (`libsignal ^7.0.1`, `protococktail ^3.1058448691.0`, `baileys-core ^0.6.1`, dropped `music-metadata`, optional `sharp`). Includes all `7.2.2` security/stability patches (critical `GHSA-gr39-hf76-ppfv` unauthenticated LID-to-PN poisoning fix, native `audioStickerMessage` sound stickers `#3105`, Android button/list rendering `#3102`, group albums `#3119`, retry/479 fixes `#3107`/`#3113`, early pairing `Invalid buffer` fix `#3104`) plus `7.2.3` stability fixes: dead keep-alive detection (`DisconnectReason.connectionLost` 408 `#3146`), 1:1 `fromMe` receipt addressing (`#3140`), non-halting offline queue error isolation (`#3148`), decrypted message retention on receipt error (`#3143`), `shouldIgnoreJid` own-device sync fix (`#3145`), bounded phone placeholder-resend guards (`#3142`, `#3149`, `#3156`), edge routing fix (`#3137`), `updateProfileStatus` MEX update (`#3151`), status/channel reactions (`#3150`, `#3141`), pinned chat first-sync fix (`#3152`), `fetchAgent` media download proxy support (`#3154`), and `group-participants.update` `"modify"` action (`#3123`).
   - `getMessage` & `fromMe` Scoping (`#3030` + `GHSA-mchp-4q3r-rw7m`): [[Hoshino-Backend/modules/baileys/socket|socket.ts]] & [[Hoshino-Backend/modules/baileys/utils/interactiveMessages|interactiveMessages.ts]] store `messageStore` entries under both `${jid}:${id}` and `fromMe`-scoped `${jid}:${id}:${me|them}` via `storeCachedMessage()` / `getCachedMessage()`, configure explicit `recentMessageCache: { maxMessages: 512, ttlMs: 300_000 }`, enforce matching `expectedFromMe` in `resolveStoredProtoMessage()`, and fall back cleanly to `fromMe: false` for pre-upgrade secrets/polls.

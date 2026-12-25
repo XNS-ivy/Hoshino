@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-16
+updated: 2026-12-25
 ---
 
 # `Hoshino-Backend/src/routes/agents.ts`
@@ -8,7 +8,7 @@ updated: 2026-12-16
 **Source**: [agents.ts](../../../../../Hoshino-Backend/src/routes/agents.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 1427
+- **Lines**: 1484
 - **Symbols**: 1
 
 | Symbol | Kind | Lines | Summary / Signature |

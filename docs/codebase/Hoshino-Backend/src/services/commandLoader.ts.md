@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-16
+updated: 2026-12-25
 ---
 
 # `Hoshino-Backend/src/services/commandLoader.ts`
@@ -8,12 +8,12 @@ updated: 2026-12-16
 **Source**: [commandLoader.ts](../../../../../Hoshino-Backend/src/services/commandLoader.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 1174
+- **Lines**: 1205
 - **Symbols**: 7
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `CommandLoader` | `class` | [L29-L1171](../../../../../Hoshino-Backend/src/services/commandLoader.ts#L29-L1171) | `export class CommandLoader {` |
+| `CommandLoader` | `class` | [L29-L1202](../../../../../Hoshino-Backend/src/services/commandLoader.ts#L29-L1202) | `export class CommandLoader {` |
 | `CommandLoader.constructor` | `method` | [L48-L48](../../../../../Hoshino-Backend/src/services/commandLoader.ts#L48-L48) | `private constructor() {}` |
 | `CommandLoader.getInstance` | `method` | [L50-L55](../../../../../Hoshino-Backend/src/services/commandLoader.ts#L50-L55) | `public static getInstance(): CommandLoader {` |
 | `CommandLoader.init` | `method` | [L118-L141](../../../../../Hoshino-Backend/src/services/commandLoader.ts#L118-L141) | Dynamically loads all commands from src/commands directory. |
