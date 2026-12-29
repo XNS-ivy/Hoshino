@@ -65,3 +65,4 @@ updated: 2026-12-25
 - [[tasks/solved/TASK-052-ai-utility-commands|TASK-052 — AI & Utility Commands (`.summary`, `.stt`, `.ocr`, `.translate`)]] (`2026-12-25`)
 - [[tasks/solved/TASK-053-group-warnings-and-topchat|TASK-053 — Group Warning System (`.warn`, `.warns`, `.resetwarn`) & `.topchat` Leaderboard]] (`2026-12-25`)
 - [[tasks/solved/TASK-054-ba-quiz-and-downloader-probe|TASK-054 — Blue Archive Quiz (`3x/day`, `60` Pyroxenes) & Reddit/Bilibili Live Probe]] (`2026-12-25`)
+- [[tasks/solved/TASK-056-fix-android-ota-probe-timeout-and-restart-race|TASK-056 — Fix Android OTA `v2.7.0` 60s Probe Timeout & `:container` Restart Race (`v2.7.1`)]] (`2026-12-29`)
