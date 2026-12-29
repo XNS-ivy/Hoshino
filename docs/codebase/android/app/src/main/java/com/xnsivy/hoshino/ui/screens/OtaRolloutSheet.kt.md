@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, android-source]
-updated: 2026-12-25
+updated: 2026-12-29
 ---
 
 # `android/app/src/main/java/com/xnsivy/hoshino/ui/screens/OtaRolloutSheet.kt`

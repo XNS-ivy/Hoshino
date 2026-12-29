@@ -1,7 +1,7 @@
 ---
 tags: [android, container, foreground-service, ipc, jni]
 aliases: [HoshinoContainerService]
-updated: 2026-12-11
+updated: 2026-12-29
 ---
 
 # 🛡️ `HoshinoContainerService.kt` — Process-Isolated `:container` Service
@@ -14,6 +14,6 @@ Foreground `dataSync` Android `Service` declared with `android:process=":contain
 
 ## Core Behavior & Methods
 - **IPC (`Messenger` + [[android/container/ContainerIpcContract|ContainerIpcContract]])**: Handles client registration via `handleMessage()`, `onBind()`, and pushes live `notifyStatus()` / `pushLog()` frames through `broadcastIpc()`.
-- **Runtime Execution (`startIsolatedRuntime()`)**: Launches [[android/container/NodeContainerJni|NodeContainerJni]] (`libnode.so` via `node_bridge.cpp`), configures persistent `PARTIAL_WAKE_LOCK` (`acquireWakeLock()` / `releaseWakeLock()`), and promotes a sticky foreground notification (`promoteToForeground()`, `buildNotification()`).
+- **Runtime Execution (`startIsolatedRuntime()`)**: Launches [[android/container/NodeContainerJni|NodeContainerJni]] (`libnode.so` via `node_bridge.cpp`), tracks `runningSlotName` / `runningBundleVersion` to detect and report stale-isolate slot/version mismatches honestly instead of falsely reporting the requested slot as active, configures persistent `PARTIAL_WAKE_LOCK` (`acquireWakeLock()` / `releaseWakeLock()`), and promotes a sticky foreground notification (`promoteToForeground()`, `buildNotification()`).
 - **Graceful Shutdown (`requestGracefulNodeShutdown()`)**: Dispatches authenticated `POST /api/system/shutdown` using `HOSHINO_CONTROL_TOKEN` before tearing down the `:container` OS process so PGlite flushes pending WAL pages cleanly.
 - **Static Control Companions**: `HoshinoContainerService.start(...)` and `HoshinoContainerService.stop(context)` triggered from [[android/container/HoshinoContainerManager|HoshinoContainerManager]].

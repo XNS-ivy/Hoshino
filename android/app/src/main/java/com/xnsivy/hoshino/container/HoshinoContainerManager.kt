@@ -10,6 +10,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Message
 import android.os.Messenger
+import android.os.Process
 import com.xnsivy.hoshino.llm.LlamaJniBridge
 import com.xnsivy.hoshino.llm.LocalLlmHttpServer
 import kotlinx.coroutines.CoroutineScope
@@ -220,85 +221,105 @@ object HoshinoContainerManager {
         context: Context,
         slotOverride: OtaSlot? = null,
         versionOverride: String? = null,
+        skipWarmupPoll: Boolean = false,
     ) {
         val appContext = context.applicationContext
         scope.launch {
-            lifecycleMutex.withLock {
-                if (_state.value.status == ContainerStatus.INITIALIZING && slotOverride == null) {
-                    return@withLock
+            startContainerInternal(
+                appContext = appContext,
+                slotOverride = slotOverride,
+                versionOverride = versionOverride,
+                skipWarmupPoll = skipWarmupPoll,
+            )
+        }
+    }
+
+    private suspend fun startContainerInternal(
+        appContext: Context,
+        slotOverride: OtaSlot? = null,
+        versionOverride: String? = null,
+        skipWarmupPoll: Boolean = false,
+    ) {
+        lifecycleMutex.withLock {
+            if (_state.value.status == ContainerStatus.INITIALIZING && slotOverride == null) {
+                return@withLock
+            }
+
+            val snapshot = ContainerFilesystemLayout.ensureInitialized(appContext)
+            val persisted = ContainerFilesystemLayout.loadOtaPersistedState(appContext)
+            val targetSlot = slotOverride ?: persisted.pendingSlot ?: persisted.activeSlot
+            val targetVersion = versionOverride ?: persisted.pendingVersion ?: persisted.installedVersion
+            val config = _state.value.config
+            activeControlToken = UUID.randomUUID().toString()
+
+            _state.update {
+                it.copy(
+                    status = ContainerStatus.INITIALIZING,
+                    statusMessage = "Booting ${config.runtimeMode.name} (${targetSlot.folderName()})...",
+                    directories = snapshot,
+                )
+            }
+
+            bindServiceIfNeeded(appContext)
+            HoshinoContainerService.start(
+                context = appContext,
+                config = config,
+                activeSlot = targetSlot,
+                bundleVersion = targetVersion,
+                controlToken = activeControlToken,
+            )
+
+            if (skipWarmupPoll) {
+                startHealthMonitorLoop(appContext)
+                return@withLock
+            }
+
+            val probeUrl = config.resolveBackendBaseUrl()
+            // Brief warmup window waiting for loopback/isolated server bind
+            var healthy = false
+            for (attempt in 1..10) {
+                delay(if (attempt == 1) 450L else 600L)
+                if (pollAndApplySystemVersion(appContext, probeUrl)) {
+                    healthy = true
+                    break
                 }
+            }
 
-                val snapshot = ContainerFilesystemLayout.ensureInitialized(appContext)
-                val persisted = ContainerFilesystemLayout.loadOtaPersistedState(appContext)
-                val targetSlot = slotOverride ?: persisted.pendingSlot ?: persisted.activeSlot
-                val targetVersion = versionOverride ?: persisted.pendingVersion ?: persisted.installedVersion
-                val config = _state.value.config
-                activeControlToken = UUID.randomUUID().toString()
-
-                _state.update {
-                    it.copy(
-                        status = ContainerStatus.INITIALIZING,
-                        statusMessage = "Booting ${config.runtimeMode.name} (${targetSlot.folderName()})...",
-                        directories = snapshot,
+            if (healthy) {
+                _state.update { current ->
+                    current.copy(
+                        status = ContainerStatus.RUNNING,
+                        statusMessage = if (config.runtimeMode == ContainerRuntimeMode.REMOTE_HOST) {
+                            "Connected to remote Hoshino host ($probeUrl)"
+                        } else {
+                            "Running (${targetSlot.folderName()} v$targetVersion on :${config.backendPort})"
+                        },
+                        startedAtEpochMs = current.startedAtEpochMs ?: System.currentTimeMillis(),
+                        backendReachable = true,
                     )
                 }
-
-                bindServiceIfNeeded(appContext)
-                HoshinoContainerService.start(
-                    context = appContext,
-                    config = config,
-                    activeSlot = targetSlot,
-                    bundleVersion = targetVersion,
-                    controlToken = activeControlToken,
-                )
-
-                val probeUrl = config.resolveBackendBaseUrl()
-                // Brief warmup window waiting for loopback/isolated server bind
-                var healthy = false
-                for (attempt in 1..10) {
-                    delay(if (attempt == 1) 450L else 600L)
-                    if (pollAndApplySystemVersion(appContext, probeUrl)) {
-                        healthy = true
-                        break
+            } else {
+                val missingDetail = buildString {
+                    append("Waiting for backend on $probeUrl. ")
+                    if (config.runtimeMode == ContainerRuntimeMode.LOCAL_CONTAINER) {
+                        if (!snapshot.runtimeBinaryDetected) append("Missing libnode.so in APK jniLibs. ")
+                        if (!snapshot.backendEntryDetected) append("Missing ${targetSlot.folderName()}/backend/backend.mjs.")
                     }
+                }.trim()
+                _state.update {
+                    it.copy(
+                        status = if (snapshot.runtimeBinaryDetected && snapshot.backendEntryDetected) {
+                            ContainerStatus.INITIALIZING
+                        } else {
+                            ContainerStatus.ERROR
+                        },
+                        statusMessage = missingDetail,
+                        backendReachable = false,
+                    )
                 }
-
-                if (healthy) {
-                    _state.update { current ->
-                        current.copy(
-                            status = ContainerStatus.RUNNING,
-                            statusMessage = if (config.runtimeMode == ContainerRuntimeMode.REMOTE_HOST) {
-                                "Connected to remote Hoshino host ($probeUrl)"
-                            } else {
-                                "Running (${targetSlot.folderName()} v$targetVersion on :${config.backendPort})"
-                            },
-                            startedAtEpochMs = current.startedAtEpochMs ?: System.currentTimeMillis(),
-                            backendReachable = true,
-                        )
-                    }
-                } else {
-                    val missingDetail = buildString {
-                        append("Waiting for backend on $probeUrl. ")
-                        if (config.runtimeMode == ContainerRuntimeMode.LOCAL_CONTAINER) {
-                            if (!snapshot.runtimeBinaryDetected) append("Missing libnode.so in APK jniLibs. ")
-                            if (!snapshot.backendEntryDetected) append("Missing ${targetSlot.folderName()}/backend/backend.mjs.")
-                        }
-                    }.trim()
-                    _state.update {
-                        it.copy(
-                            status = if (snapshot.runtimeBinaryDetected && snapshot.backendEntryDetected) {
-                                ContainerStatus.INITIALIZING
-                            } else {
-                                ContainerStatus.ERROR
-                            },
-                            statusMessage = missingDetail,
-                            backendReachable = false,
-                        )
-                    }
-                }
-
-                startHealthMonitorLoop(appContext)
             }
+
+            startHealthMonitorLoop(appContext)
         }
     }
 
@@ -328,36 +349,61 @@ object HoshinoContainerManager {
     }
 
     /**
-     * Suspends until the old `:container` process exits cleanly, then dispatches a fresh runtime boot.
+     * Suspends until the old `:container` process exits cleanly (force-killing stale PIDs past 6.5s),
+     * then dispatches a fresh runtime boot for the requested slot.
      */
     suspend fun awaitStopAndRestartContainer(
         context: Context,
         slotOverride: OtaSlot? = null,
         versionOverride: String? = null,
+        skipWarmupPoll: Boolean = false,
     ) {
         val appContext = context.applicationContext
         lifecycleMutex.withLock {
             stopInternal(appContext)
-            waitForContainerProcessExit(appContext, timeoutMs = 4_000L)
+            // Backend graceful forceExitTimer is 5s; wait longer before escalating to Process.killProcess
+            val exited = waitForContainerProcessExit(appContext, timeoutMs = 6_500L)
+            if (!exited) {
+                val stalePid = getContainerProcessPid(appContext)
+                if (stalePid != null) {
+                    appendLog(
+                        ContainerLogLevel.WARN,
+                        "Supervisor",
+                        "Graceful :container exit exceeded 6.5s; force-killing stale PID $stalePid before booting ${slotOverride?.folderName() ?: "active slot"}.",
+                    )
+                    runCatching { Process.killProcess(stalePid) }
+                    waitForContainerProcessExit(appContext, timeoutMs = 2_000L)
+                }
+            }
         }
-        startContainer(appContext, slotOverride, versionOverride)
+        startContainerInternal(
+            appContext = appContext,
+            slotOverride = slotOverride,
+            versionOverride = versionOverride,
+            skipWarmupPoll = skipWarmupPoll,
+        )
+    }
+
+    private fun getContainerProcessPid(context: Context): Int? {
+        val targetProc = "${context.packageName}:container"
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        return am?.runningAppProcesses?.firstOrNull { it.processName == targetProc }?.pid
     }
 
     private fun isContainerProcessRunning(context: Context): Boolean {
-        val targetProc = "${context.packageName}:container"
-        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-        return am?.runningAppProcesses?.any { it.processName == targetProc } ?: false
+        return getContainerProcessPid(context) != null
     }
 
-    private suspend fun waitForContainerProcessExit(context: Context, timeoutMs: Long) {
+    private suspend fun waitForContainerProcessExit(context: Context, timeoutMs: Long): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (!isContainerProcessRunning(context)) {
                 delay(150L)
-                return
+                return true
             }
             delay(150L)
         }
+        return !isContainerProcessRunning(context)
     }
 
     fun appendLog(level: ContainerLogLevel, source: String, message: String) {
@@ -385,36 +431,74 @@ object HoshinoContainerManager {
      * Probes `GET <baseUrl>/api/system/version` for live bundle metadata, DB readiness, and local LLM status.
      */
     fun probeSystemVersionSync(baseUrl: String): SystemProbeResult? {
-        return runCatching {
+        return probeSystemVersionDetailed(baseUrl).result
+    }
+
+    /**
+     * Probes `GET <baseUrl>/api/system/version` and returns HTTP status / error diagnostics on failure.
+     */
+    fun probeSystemVersionDetailed(
+        baseUrl: String,
+        connectTimeoutMs: Int = 2_000,
+        readTimeoutMs: Int = 4_000,
+    ): SystemProbeOutcome {
+        return try {
             val url = URL("${baseUrl.trimEnd('/')}/api/system/version")
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
-                connectTimeout = 1500
-                readTimeout = 1500
+                connectTimeout = connectTimeoutMs
+                readTimeout = readTimeoutMs
             }
             try {
                 val code = conn.responseCode
                 if (code !in 200..299) {
-                    return@runCatching null
+                    return SystemProbeOutcome(
+                        httpCode = code,
+                        errorSummary = "HTTP $code",
+                    )
                 }
                 val body = conn.inputStream.bufferedReader().use { it.readText() }
                 val root = JSONObject(body)
-                if (!root.optBoolean("success", false)) return@runCatching null
-                val data = root.optJSONObject("data") ?: return@runCatching null
+                if (!root.optBoolean("success", false)) {
+                    return SystemProbeOutcome(
+                        httpCode = code,
+                        errorSummary = root.optString("message", "success=false").ifBlank { "success=false" },
+                    )
+                }
+                val data = root.optJSONObject("data")
+                    ?: return SystemProbeOutcome(
+                        httpCode = code,
+                        errorSummary = "missing data payload",
+                    )
                 val llm = data.optJSONObject("localLlm")
-                SystemProbeResult(
-                    bundleVersion = data.optString("bundleVersion", "0.2.0"),
-                    activeSlot = data.optString("activeSlot", "slot_a"),
-                    dbConnected = data.optBoolean("dbConnected", false),
-                    frontendBundled = data.optBoolean("frontendBundled", false),
-                    localLlmAvailable = llm?.optBoolean("available", false) ?: false,
-                    localLlmModel = llm?.optString("model", "").orEmpty(),
+                SystemProbeOutcome(
+                    result = SystemProbeResult(
+                        bundleVersion = data.optString("bundleVersion", "0.2.0"),
+                        activeSlot = data.optString("activeSlot", "slot_a"),
+                        dbConnected = data.optBoolean("dbConnected", false),
+                        frontendBundled = data.optBoolean("frontendBundled", false),
+                        localLlmAvailable = llm?.optBoolean("available", false) ?: false,
+                        localLlmModel = llm?.optString("model", "").orEmpty(),
+                    ),
+                    httpCode = code,
                 )
             } finally {
                 conn.disconnect()
             }
-        }.getOrNull()
+        } catch (err: Throwable) {
+            val type = err.javaClass.simpleName
+            val detail = err.message?.takeIf { it.isNotBlank() }
+            SystemProbeOutcome(
+                errorSummary = if (detail != null) "$type: $detail" else type,
+            )
+        }
     }
+
+    data class SystemProbeOutcome(
+        val result: SystemProbeResult? = null,
+        val httpCode: Int? = null,
+        val errorSummary: String? = null,
+    )
 
     data class SystemProbeResult(
         val bundleVersion: String,
@@ -515,6 +599,10 @@ object HoshinoContainerManager {
                 delay(HEALTH_POLL_INTERVAL_MS)
                 val current = _state.value
                 if (current.status == ContainerStatus.STOPPED) break
+                // Avoid stacking concurrent HTTP probes against single-threaded PGlite during OTA cold boot
+                if (current.ota.phase == OtaPhase.SWAPPING || current.ota.phase == OtaPhase.PROBING) {
+                    continue
+                }
 
                 val baseUrl = current.config.resolveBackendBaseUrl()
                 val reachable = pollAndApplySystemVersion(context, baseUrl)

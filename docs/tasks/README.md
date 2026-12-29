@@ -1,7 +1,7 @@
 ---
 tags: [memory, moc, tasks, tracker, roadmap, hoshino]
 aliases: [Task Tracker, Hoshino Task Hub, Project Tasks]
-updated: 2026-12-25
+updated: 2026-12-29
 ---
 
 # 📋 Hoshino Workspace - Task Tracker Hub (`docs/tasks/`)
@@ -36,7 +36,7 @@ flowchart LR
 - `TASK-055` — [[tasks/pending/TASK-055-reddit-bilibili-downloaders-with-cookies|Reddit & Bilibili Media Downloaders (Pending Cookies / Working Extractor)]] (`2026-12-25`)
 
 ### 🔄 In Progress (`in-progress/`)
-*(No active in-progress tasks)*
+- `TASK-056` — [[tasks/in-progress/TASK-056-fix-android-ota-probe-timeout-and-restart-race|Fix Android OTA `v2.7.0` 60s Probe Timeout & `:container` Restart Race (`v2.7.1`)]] (`2026-12-29`)
 
 ### ✅ Solved — Awaiting User Verification (`solved/`)
 

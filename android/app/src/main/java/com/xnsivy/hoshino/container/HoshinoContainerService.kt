@@ -51,6 +51,12 @@ class HoshinoContainerService : Service() {
     @Volatile
     private var remoteUrl: String = ContainerConfig.DEFAULT_REMOTE_URL
 
+    @Volatile
+    private var runningSlotName: String? = null
+
+    @Volatile
+    private var runningBundleVersion: String? = null
+
     private val incomingHandler = object : Handler(Looper.getMainLooper()) {
         override fun handleMessage(msg: Message) {
             when (msg.what) {
@@ -178,11 +184,25 @@ class HoshinoContainerService : Service() {
         }
 
         if (NodeContainerJni.hasNodeStartedInProcess()) {
-            notifyStatus(
-                status = ContainerStatus.RUNNING,
-                message = "Embedded libnode.so active (${activeSlot.folderName()} v$bundleVersion)",
-                nodeActive = true,
-            )
+            val requestedSlot = activeSlot.folderName()
+            val slotMatches = runningSlotName == null || runningSlotName == requestedSlot
+            val versionMatches = runningBundleVersion == null || runningBundleVersion == bundleVersion
+            if (slotMatches && versionMatches) {
+                notifyStatus(
+                    status = ContainerStatus.RUNNING,
+                    message = "Embedded libnode.so active (${runningSlotName ?: requestedSlot} v${runningBundleVersion ?: bundleVersion})",
+                    nodeActive = true,
+                )
+            } else {
+                val mismatchMsg =
+                    "Stale :container isolate still active (${runningSlotName ?: "unknown"} v${runningBundleVersion ?: "unknown"}, requested $requestedSlot v$bundleVersion)"
+                pushLog(ContainerLogLevel.WARN, "ContainerIPC", mismatchMsg)
+                notifyStatus(
+                    status = ContainerStatus.ERROR,
+                    message = mismatchMsg,
+                    nodeActive = true,
+                )
+            }
             return
         }
 
@@ -241,6 +261,9 @@ class HoshinoContainerService : Service() {
             )
         }
 
+        runningSlotName = activeSlot.folderName()
+        runningBundleVersion = bundleVersion
+
         thread(name = "hoshino-node-v8", isDaemon = false) {
             val code = runCatching {
                 NodeContainerJni.startNodeBlocking(libNodeFile, entryFile, envMap)
@@ -248,6 +271,8 @@ class HoshinoContainerService : Service() {
                 pushLog(ContainerLogLevel.ERROR, "NodeJNI", "libnode.so fault: ${err.message}")
                 -99
             }
+            runningSlotName = null
+            runningBundleVersion = null
             pushLog(
                 if (code == 0) ContainerLogLevel.INFO else ContainerLogLevel.ERROR,
                 "NodeJNI",
