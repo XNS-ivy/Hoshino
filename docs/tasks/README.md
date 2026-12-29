@@ -36,7 +36,7 @@ flowchart LR
 - `TASK-055` — [[tasks/pending/TASK-055-reddit-bilibili-downloaders-with-cookies|Reddit & Bilibili Media Downloaders (Pending Cookies / Working Extractor)]] (`2026-12-25`)
 
 ### 🔄 In Progress (`in-progress/`)
-- `TASK-056` — [[tasks/in-progress/TASK-056-fix-android-ota-probe-timeout-and-restart-race|Fix Android OTA `v2.7.0` 60s Probe Timeout & `:container` Restart Race (`v2.7.1`)]] (`2026-12-29`)
+*(No active in-progress tasks)*
 
 ### ✅ Solved — Awaiting User Verification (`solved/`)
 
@@ -96,6 +96,7 @@ flowchart LR
 | `TASK-052` | [[tasks/solved/TASK-052-ai-utility-commands\|AI & Utility Commands (`.summary`, `.stt`, `.ocr`, `.translate`)]] | [[Hoshino-Backend/utils/ai\|ai.ts]], [[Hoshino-Backend/repositories/message.repository\|message.repository.ts]] | 2026-12-25 |
 | `TASK-053` | [[tasks/solved/TASK-053-group-warnings-and-topchat\|Group Warning System (`.warn`, `.warns`, `.resetwarn`) & `.topchat` Leaderboard]] | [[Hoshino-Backend/repositories/message.repository\|message.repository.ts]], [[Hoshino-Backend/utils/db\|db.ts]] | 2026-12-25 |
 | `TASK-054` | [[tasks/solved/TASK-054-ba-quiz-and-downloader-probe\|Blue Archive Quiz (`3x/day`, `60` Pyroxenes) & Reddit/Bilibili Live Probe]] | [[Hoshino-Backend/utils/schaledb\|schaledb.ts]], [[Hoshino-Backend/repositories/gacha.repository\|gacha.repository.ts]], [[Hoshino-Backend/utils/db\|db.ts]] | 2026-12-25 |
+| `TASK-056` | [[tasks/solved/TASK-056-fix-android-ota-probe-timeout-and-restart-race\|Fix Android OTA `v2.7.0` 60s Probe Timeout & `:container` Restart Race (`v2.7.1`)]] | [[android/container/HoshinoContainerManager\|HoshinoContainerManager.kt]], [[android/container/HoshinoContainerService\|HoshinoContainerService.kt]], [[android/container/OtaManager\|OtaManager.kt]] | 2026-12-29 |
 
 ---
 
