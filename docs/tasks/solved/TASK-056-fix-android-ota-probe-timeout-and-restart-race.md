@@ -39,6 +39,14 @@ updated: 2026-12-29
    - Commit `1687f62` pushed to `main` and tagged `ota-v2.7.1`.
    - GitHub Actions run `52450073021` passed (`Package Layer-2 OTA Bundle & Manifest`, `Build Layer-1 Native Android APK` incl. `testDebugUnitTest assembleRelease`, and `Publish GitHub Release`).
 
+## ✅ Follow-Up Root Cause Found Live on `V2322` (`ota-v2.7.2`, `versionCode = 4`)
+- Live ADB `logcat` on the connected `V2322` device exposed the fatal `nodejs-mobile v18.20.4` (non-ICU) parse/link crash hidden under tag `nodejs`:
+  `SyntaxError: Invalid regular expression: /[\p{Cc}\p{Zl}\p{Zp}]/: Invalid property name in character class`
+  (`2` occurrences inside the CI-resolved dependency bundle around `hookStatsRecorder`, crashing V8 before `androidShim.ts` or `app.listen(3040)` executes).
+- Added `sanitizeNonIcuUnicodeRegexes()` in [build-android-bundle.ts](../../../Hoshino-Backend/scripts/build-android-bundle.ts) rewriting `/[\p{Cc}\p{Zl}\p{Zp}]/gu` → `/[\u0000-\u001F\u007F-\u009F\u2028\u2029]/g` with a build-time guard rejecting unhandled `\p{Cc|Zl|Zp}` regex literals.
+- Updated `HoshinoContainerService.onStartCommand()` so `intent == null` (`START_STICKY` respawn after crash) reads persisted OTA state and avoids crash-respawn loops when `pendingSlot != null`.
+- Bumped `versionCode = 4` / `versionName = "2.7.2"` in [build.gradle.kts](../../../android/app/build.gradle.kts), [release-android-ota.yml](../../../.github/workflows/release-android-ota.yml), and [build-android-bundle.ts](../../../Hoshino-Backend/scripts/build-android-bundle.ts).
+
 ## 🛡️ Edge Cases & Guardrails
 - Preserved `minNativeVersion = 1` in the Layer-2 manifest so older APKs remain eligible for OTA checks.
 - Did not touch or commit unrelated pre-existing uncommitted changes in `Hoshino-Backend/src/commands/`.

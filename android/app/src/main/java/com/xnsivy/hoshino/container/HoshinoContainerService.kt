@@ -136,16 +136,28 @@ class HoshinoContainerService : Service() {
                     ContainerConfig.DEFAULT_REMOTE_URL,
                 ) ?: ContainerConfig.DEFAULT_REMOTE_URL
                 val shouldWakeLock = extras?.getBoolean(ContainerIpcContract.EXTRA_WAKE_LOCK, true) ?: true
+                val persisted = if (intent == null) {
+                    ContainerFilesystemLayout.loadOtaPersistedState(applicationContext)
+                } else {
+                    null
+                }
+                if (intent == null && persisted?.pendingSlot != null) {
+                    // Avoid blind crash-respawn loops during an active OTA watchdog probe
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                val defaultSlot = persisted?.activeSlot ?: OtaSlot.SLOT_A
+                val defaultVersion = persisted?.installedVersion ?: "0.2.0"
                 val activeSlot = runCatching {
                     OtaSlot.valueOf(
-                        extras?.getString(ContainerIpcContract.EXTRA_ACTIVE_SLOT, OtaSlot.SLOT_A.name)
-                            ?: OtaSlot.SLOT_A.name,
+                        extras?.getString(ContainerIpcContract.EXTRA_ACTIVE_SLOT, defaultSlot.name)
+                            ?: defaultSlot.name,
                     )
-                }.getOrDefault(OtaSlot.SLOT_A)
+                }.getOrDefault(defaultSlot)
                 val bundleVersion = extras?.getString(
                     ContainerIpcContract.EXTRA_BUNDLE_VERSION,
-                    "0.2.0",
-                ) ?: "0.2.0"
+                    defaultVersion,
+                ) ?: defaultVersion
                 lastControlToken = extras?.getString(ContainerIpcContract.EXTRA_CONTROL_TOKEN).orEmpty()
 
                 promoteToForeground()

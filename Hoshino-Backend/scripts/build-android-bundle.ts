@@ -21,7 +21,7 @@ const REPO_ROOT = path.resolve(BACKEND_ROOT, "..")
 const FRONTEND_ROOT = path.join(REPO_ROOT, "Hoshino-Frontend")
 
 function parseCliArgs(argv: string[]): BundleCliOptions {
-	let bundleVersion = process.env.HOSHINO_BUNDLE_VERSION?.trim() || "2.7.1"
+	let bundleVersion = process.env.HOSHINO_BUNDLE_VERSION?.trim() || "2.7.2"
 	let minNativeVersion = Number.parseInt(
 		process.env.HOSHINO_MIN_NATIVE_VERSION || "1",
 		10,
@@ -180,6 +180,38 @@ async function copyDirRecursive(
 	}
 }
 
+/**
+ * Rewrites literal Unicode property escape regexes unsupported by non-ICU `nodejs-mobile v18.20.4`
+ * (`SyntaxError: Invalid property name in character class` at ESM parse/link time) into equivalent
+ * UTF-16 code-unit ranges, and fails the build if any unhandled literal `\p{...}`/`\P{...}` remains.
+ */
+function sanitizeNonIcuUnicodeRegexes(source: string): {
+	code: string
+	replaced: number
+} {
+	let replaced = 0
+	const sanitized = source.replace(
+		/\/\[\\p\{Cc\}\\p\{Zl\}\\p\{Zp\}\]\//g,
+		() => {
+			replaced++
+			return "/[\\u0000-\\u001F\\u007F-\\u009F\\u2028\\u2029]/"
+		},
+	)
+	const withoutU = sanitized.replace(
+		/(\/\[\\u0000-\\u001F\\u007F-\\u009F\\u2028\\u2029\]\/[dgimsvy]*)u([dgimsvy]*)/g,
+		"$1$2",
+	)
+	const unsafeControl = withoutU.match(
+		/\/\[(?:\\.|[^\]\\\n])*\\[pP]\{(?:Cc|Zl|Zp)\}(?:\\.|[^\]\\\n])*\]\/[dgimsuvy]*/g,
+	)
+	if (unsafeControl && unsafeControl.length > 0) {
+		throw new Error(
+			`Found unhandled non-ICU Unicode property regex literal(s): ${unsafeControl.slice(0, 5).join(", ")}`,
+		)
+	}
+	return { code: withoutU, replaced }
+}
+
 async function main(): Promise<void> {
 	const opts = parseCliArgs(process.argv.slice(2))
 	const bundleRoot = path.join(opts.outDir, "bundle")
@@ -292,7 +324,14 @@ async function main(): Promise<void> {
 			minify: true,
 			charset: "utf8",
 		})
-		await fs.writeFile(rawBundlePath, downleveled.code, "utf8")
+		const { code: nonIcuCode, replaced: regexReplacements } =
+			sanitizeNonIcuUnicodeRegexes(downleveled.code)
+		if (regexReplacements > 0) {
+			console.log(
+				`[build-android-bundle] Rewrote ${regexReplacements} non-ICU Unicode property regex literal(s) for nodejs-mobile v18.20.4`,
+			)
+		}
+		await fs.writeFile(rawBundlePath, nonIcuCode, "utf8")
 	} finally {
 		await fs.unlink(generatedEntry).catch(() => {})
 	}
