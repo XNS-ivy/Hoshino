@@ -15,11 +15,12 @@ import java.net.URL
 
 /**
  * Coordinates Layer-2 GitHub Releases OTA checks, SHA-256 verification, atomic Slot A/B unpacking,
- * and 60-second `/api/system/version` health watchdog auto-rollback.
+ * and 120-second `/api/system/version` health watchdog auto-rollback.
  */
 object OtaManager {
-    private const val WATCHDOG_TIMEOUT_MS = 60_000L
-    private const val WATCHDOG_POLL_MS = 1_000L
+    private const val WATCHDOG_TIMEOUT_MS = 120_000L
+    private const val WATCHDOG_POLL_MS = 2_000L
+    private const val WATCHDOG_READ_TIMEOUT_MS = 5_000
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var activeOtaJob: Job? = null
@@ -195,27 +196,54 @@ object OtaManager {
                     context = appContext,
                     slotOverride = targetSlot,
                     versionOverride = manifest.bundleVersion,
+                    skipWarmupPoll = true,
                 )
 
-                // Step 5: 60s health probe watchdog
+                // Step 5: 120s health probe watchdog
                 HoshinoContainerManager.updateOtaState {
                     it.copy(
                         phase = OtaPhase.PROBING,
                         stepIndex = 5,
                         progressPercent = 90,
-                        statusMessage = "Probing /api/system/version (60s watchdog)...",
+                        statusMessage = "Probing /api/system/version (120s watchdog)...",
                     )
                 }
 
                 val baseUrl = HoshinoContainerManager.state.value.config.resolveBackendBaseUrl()
                 val probeStart = System.currentTimeMillis()
                 var probePassed = false
+                var lastProbeSummary = "no probe response yet"
 
                 while (System.currentTimeMillis() - probeStart < WATCHDOG_TIMEOUT_MS) {
                     delay(WATCHDOG_POLL_MS)
-                    val probe = HoshinoContainerManager.probeSystemVersionSync(baseUrl)
-                    if (probe != null && probe.dbConnected && probe.bundleVersion == manifest.bundleVersion) {
-                        probePassed = true
+                    val outcome = HoshinoContainerManager.probeSystemVersionDetailed(
+                        baseUrl = baseUrl,
+                        connectTimeoutMs = 2_000,
+                        readTimeoutMs = WATCHDOG_READ_TIMEOUT_MS,
+                    )
+                    val probe = outcome.result
+                    val currentSummary = when {
+                        probe != null && probe.dbConnected && probe.bundleVersion == manifest.bundleVersion -> {
+                            probePassed = true
+                            "ready (v${probe.bundleVersion} on ${probe.activeSlot}, db=ok)"
+                        }
+                        probe != null && probe.bundleVersion != manifest.bundleVersion -> {
+                            "version mismatch (got v${probe.bundleVersion} on ${probe.activeSlot}, expected v${manifest.bundleVersion})"
+                        }
+                        probe != null && !probe.dbConnected -> {
+                            "waiting for dbConnected=true (v${probe.bundleVersion} on ${probe.activeSlot})"
+                        }
+                        else -> outcome.errorSummary ?: "probe returned empty"
+                    }
+                    if (currentSummary != lastProbeSummary) {
+                        lastProbeSummary = currentSummary
+                        HoshinoContainerManager.appendLog(
+                            ContainerLogLevel.INFO,
+                            "OtaWatchdog",
+                            "Probe ${targetSlot.folderName()} v${manifest.bundleVersion}: $currentSummary",
+                        )
+                    }
+                    if (probePassed) {
                         break
                     }
                 }
@@ -258,7 +286,7 @@ object OtaManager {
                         failedVersion = manifest.bundleVersion,
                         previousVersion = previousPersisted.installedVersion,
                         previousSha = previousPersisted.installedSha256,
-                        reason = "60s health probe timed out on ${targetSlot.folderName()} v${manifest.bundleVersion}",
+                        reason = "120s health probe timed out on ${targetSlot.folderName()} v${manifest.bundleVersion} (last: $lastProbeSummary)",
                     )
                 }
             } catch (err: Throwable) {
@@ -295,7 +323,7 @@ object OtaManager {
         }
     }
 
-    private fun performRollback(
+    private suspend fun performRollback(
         context: Context,
         rollbackTo: OtaSlot,
         failedVersion: String,
@@ -312,7 +340,7 @@ object OtaManager {
             pendingVersion = null,
         )
         ContainerFilesystemLayout.saveOtaPersistedState(context, rolledBack)
-        HoshinoContainerManager.restartContainer(
+        HoshinoContainerManager.awaitStopAndRestartContainer(
             context = context,
             slotOverride = rollbackTo,
             versionOverride = previousVersion,
