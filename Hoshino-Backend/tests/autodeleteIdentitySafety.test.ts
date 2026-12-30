@@ -2,7 +2,11 @@ import { describe, expect, mock, test } from "bun:test"
 import type { WAMessage, WASocket } from "baileys"
 import { commandRepository } from "../src/repositories/command.repository"
 import { commandLoader } from "../src/services/commandLoader"
-import { extractSenderIdentities } from "../src/services/contextBuilder"
+import {
+	buildCommandContext,
+	extractSenderIdentities,
+	isConsistentLidPnPair,
+} from "../src/services/contextBuilder"
 
 function createMockSock(opts?: {
 	userId?: string
@@ -199,6 +203,152 @@ describe("Auto-Delete & LID Identity Safety", () => {
 			commandRepository.addAutoDelete = origAddAutoDelete
 			commandRepository.isOwner = origIsOwner
 			commandRepository.getGroupSettings = origGetGroupSettings
+		}
+	})
+
+	test("isConsistentLidPnPair requires mutual forward and reverse confirmation", async () => {
+		expect(
+			await isConsistentLidPnPair(
+				{
+					getPNForLID: async () => "6283178474470@s.whatsapp.net",
+					getLIDForPN: async () => "69901314187305@lid",
+				},
+				"6283178474470@s.whatsapp.net",
+				"69901314187305@lid",
+			),
+		).toBe(true)
+
+		// One-way mapping (missing forward lookup) must be rejected
+		expect(
+			await isConsistentLidPnPair(
+				{
+					getPNForLID: async () => "6283178474470@s.whatsapp.net",
+					getLIDForPN: async () => null,
+				},
+				"6283178474470@s.whatsapp.net",
+				"277871566311679@lid",
+			),
+		).toBe(false)
+
+		// Mismatched forward lookup (poisoned cross-map) must be rejected
+		expect(
+			await isConsistentLidPnPair(
+				{
+					getPNForLID: async () => "6283178474470@s.whatsapp.net",
+					getLIDForPN: async () => "69901314187305@lid",
+				},
+				"6283178474470@s.whatsapp.net",
+				"277871566311679@lid",
+			),
+		).toBe(false)
+	})
+
+	test("getOwnerRole stays strictly read-only and blocks poisoned or one-way mappings", async () => {
+		const origGetOwnerRole = commandRepository.getOwnerRole
+		const origGetOwners = commandRepository.getOwners
+		const origAddOwner = commandRepository.addOwner
+		const addOwnerSpy = mock(async () => {})
+
+		commandRepository.getOwnerRole = async (_agentId, userJid) => {
+			const list = Array.isArray(userJid) ? userJid : [userJid]
+			return list.includes("6283178474470@s.whatsapp.net") ? "master" : null
+		}
+		commandRepository.getOwners = async () => [
+			{
+				agentId: "agent_arif",
+				userJid: "6283178474470@s.whatsapp.net",
+				role: "master",
+				createdAt: new Date(),
+			},
+		]
+		commandRepository.addOwner = addOwnerSpy
+
+		try {
+			// Case 1: Poisoned reverse LID -> owner PN must be rejected and never persisted
+			const poisonedSock = createMockSock({
+				userId: "6283178474470:1@s.whatsapp.net",
+				userLid: "69901314187305:1@lid",
+				getPNForLID: async (lid) =>
+					lid === "277871566311679@lid" ? "6283178474470@s.whatsapp.net" : null,
+				getLIDForPN: async (pn) =>
+					pn === "6283178474470@s.whatsapp.net" ? "69901314187305@lid" : null,
+			})
+			const poisonedCtx = buildCommandContext(
+				"agent_arif",
+				poisonedSock,
+				{
+					key: {
+						remoteJid: "120363315347805879@g.us",
+						participant: "277871566311679@lid",
+						fromMe: false,
+						id: "MSG_POISON_OWNER_1",
+					},
+					message: { conversation: ".hoshino" },
+				} as unknown as WAMessage,
+				".",
+				"hoshino",
+				[],
+			)
+			expect(await poisonedCtx.getOwnerRole()).toBeNull()
+			expect(addOwnerSpy).not.toHaveBeenCalled()
+
+			// Case 2: One-way mapping (missing reverse or forward) must be rejected and never persisted
+			const oneWaySock = createMockSock({
+				userId: "6283178474470:1@s.whatsapp.net",
+				userLid: "69901314187305:1@lid",
+				getPNForLID: async () => "6283178474470@s.whatsapp.net",
+				getLIDForPN: async () => null,
+			})
+			const oneWayCtx = buildCommandContext(
+				"agent_arif",
+				oneWaySock,
+				{
+					key: {
+						remoteJid: "120363315347805879@g.us",
+						participant: "277871566311679@lid",
+						fromMe: false,
+						id: "MSG_ONEWAY_OWNER_1",
+					},
+					message: { conversation: ".hoshino" },
+				} as unknown as WAMessage,
+				".",
+				"hoshino",
+				[],
+			)
+			expect(await oneWayCtx.getOwnerRole()).toBeNull()
+			expect(addOwnerSpy).not.toHaveBeenCalled()
+
+			// Case 3: Genuine bidirectional owner mapping succeeds without mutating DB
+			const validSock = createMockSock({
+				userId: "6283178474470:1@s.whatsapp.net",
+				userLid: "69901314187305:1@lid",
+				getPNForLID: async (lid) =>
+					lid === "69901314187305@lid" ? "6283178474470@s.whatsapp.net" : null,
+				getLIDForPN: async (pn) =>
+					pn === "6283178474470@s.whatsapp.net" ? "69901314187305@lid" : null,
+			})
+			const validCtx = buildCommandContext(
+				"agent_arif",
+				validSock,
+				{
+					key: {
+						remoteJid: "120363315347805879@g.us",
+						participant: "69901314187305@lid",
+						fromMe: false,
+						id: "MSG_VALID_OWNER_1",
+					},
+					message: { conversation: ".hoshino" },
+				} as unknown as WAMessage,
+				".",
+				"hoshino",
+				[],
+			)
+			expect(await validCtx.getOwnerRole()).toBe("master")
+			expect(addOwnerSpy).not.toHaveBeenCalled()
+		} finally {
+			commandRepository.getOwnerRole = origGetOwnerRole
+			commandRepository.getOwners = origGetOwners
+			commandRepository.addOwner = origAddOwner
 		}
 	})
 })

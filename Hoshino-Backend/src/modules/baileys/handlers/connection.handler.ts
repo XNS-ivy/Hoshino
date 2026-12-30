@@ -2,6 +2,7 @@ import type { Boom } from "@hapi/boom"
 import { agentRepository } from "@repositories/agent.repository"
 import { commandRepository } from "@repositories/command.repository"
 import { analytics } from "@services/analytics"
+import { isConsistentLidPnPair } from "@services/contextBuilder"
 import { wsManager } from "@services/wsManager"
 import { logger } from "@utils/logger"
 import { type ConnectionState, DisconnectReason, type WASocket } from "baileys"
@@ -427,20 +428,10 @@ export async function syncAgentOwnerLids(
 	if (!lidMapping) return
 
 	try {
-		const isConsistentPair = async (
+		const isConsistentPair = (
 			pnJid: string,
 			lidJid: string,
-		): Promise<boolean> => {
-			const reversePn = await lidMapping.getPNForLID(lidJid).catch(() => null)
-			if (reversePn && commandRepository.normalizeJid(reversePn) !== pnJid) {
-				return false
-			}
-			const forwardLid = await lidMapping.getLIDForPN(pnJid).catch(() => null)
-			if (forwardLid && commandRepository.normalizeJid(forwardLid) !== lidJid) {
-				return false
-			}
-			return true
-		}
+		): Promise<boolean> => isConsistentLidPnPair(lidMapping, pnJid, lidJid)
 
 		const existingOwners = await commandRepository.getOwners(agentId)
 		for (const owner of existingOwners) {
