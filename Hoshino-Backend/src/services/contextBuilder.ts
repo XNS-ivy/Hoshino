@@ -43,6 +43,28 @@ export interface LidPnLookup {
 }
 
 /**
+ * Bounds an async lookup (e.g. Baileys USync or groupMetadata) with a hard timeout
+ * and clears the timer on completion so hung network calls never stall commands.
+ */
+export async function withTimeout<T>(
+	promise: Promise<T>,
+	timeoutMs: number,
+	fallback: T,
+): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined
+	try {
+		return await Promise.race([
+			promise,
+			new Promise<T>((resolve) => {
+				timer = setTimeout(() => resolve(fallback), timeoutMs)
+			}),
+		])
+	} finally {
+		if (timer) clearTimeout(timer)
+	}
+}
+
+/**
  * Verifies that a PN <-> LID pair is mutually consistent in Baileys' lidMapping store.
  * Requires both forward (PN -> LID) and reverse (LID -> PN) lookups to confirm the exact same pair.
  */
@@ -430,9 +452,18 @@ export async function resolveUserIdentities(
 					}
 				} catch {}
 			}
-			if (!resolvedLid && lidMapping && includeUSyncPnLookup) {
+			if (
+				!resolvedLid &&
+				lidMapping &&
+				includeUSyncPnLookup &&
+				!(pnUser && identities.has(`${pnUser}@lid`))
+			) {
 				try {
-					const candidateLid = await lidMapping.getLIDForPN(id)
+					const candidateLid = await withTimeout(
+						lidMapping.getLIDForPN(id),
+						4_000,
+						null,
+					)
 					if (candidateLid) {
 						const cleanLid = commandRepository.normalizeJid(candidateLid)
 						if (
@@ -568,7 +599,7 @@ export function buildCommandContext(
 		}
 
 		try {
-			const meta = await sock.groupMetadata(jid)
+			const meta = await withTimeout(sock.groupMetadata(jid), 8_000, null)
 			if (meta) {
 				setCachedGroupMetadata(jid, meta, sock)
 			}

@@ -403,7 +403,15 @@ const command: ICommand = {
 			}
 		} catch (error) {
 			const errMsg = error instanceof Error ? error.message : String(error)
-			logger.error("/commands/bluearchive/hoshino.ts", `AI Error: ${errMsg}`)
+			const isUpstreamTimeout =
+				errMsg.includes("timed out") ||
+				errMsg.includes("TimeoutError") ||
+				errMsg.includes("AbortError")
+			if (isUpstreamTimeout) {
+				logger.warn("/commands/bluearchive/hoshino.ts", `AI Timeout: ${errMsg}`)
+			} else {
+				logger.error("/commands/bluearchive/hoshino.ts", `AI Error: ${errMsg}`)
+			}
 
 			if (errMsg.includes("GEMINI_API_KEY")) {
 				await progress.fail(

@@ -47,23 +47,36 @@ const command: ICommand = {
 
 		const groupMeta = await ctx.getGroupMetadata()
 		const targetDigits = targetJid.split("@")[0]?.replace(/[^0-9]/g, "") || ""
-		const initialCandidates = [
+		const initialCandidates = commandRepository.normalizeJidList([
 			targetJid,
-			...(targetDigits.length >= 6
+			...(targetDigits.length >= 6 && !targetJid.endsWith("@lid")
 				? [`${targetDigits}@lid`, `${targetDigits}@s.whatsapp.net`]
 				: []),
-		]
+		])
 
-		const targetIdentities = await resolveUserIdentities(
+		// Resolve locally first (cache + groupMetadata + auth.keys) to avoid hanging on USync
+		let targetIdentities = await resolveUserIdentities(
 			ctx.sock,
 			initialCandidates,
 			groupMeta,
-			true,
+			false,
 		)
-		const matchedParticipant = findGroupParticipant(
+		let matchedParticipant = findGroupParticipant(
 			groupMeta?.participants,
 			targetIdentities,
 		)
+		if (!matchedParticipant && !targetJid.endsWith("@lid")) {
+			targetIdentities = await resolveUserIdentities(
+				ctx.sock,
+				targetIdentities,
+				groupMeta,
+				true,
+			)
+			matchedParticipant = findGroupParticipant(
+				groupMeta?.participants,
+				targetIdentities,
+			)
+		}
 		if (matchedParticipant) {
 			for (const pid of getParticipantIdentities(matchedParticipant)) {
 				if (!targetIdentities.includes(pid)) {

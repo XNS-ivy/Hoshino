@@ -1,4 +1,6 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { isExpectedUnavailableMediaError } from "@modules/baileys/socket"
+import { resolveDownloadableMediaMessage } from "@modules/baileys/utils/soundSticker"
 import { logger } from "@utils/logger"
 import {
 	getWebpDimensions,
@@ -68,8 +70,18 @@ const command: ICommand = {
 				return
 			}
 
+			const resolvedMedia = resolveDownloadableMediaMessage(
+				targetMsg as WAMessage,
+			)
+			if (!resolvedMedia) {
+				await ctx.reply(
+					`❌ This message does not contain downloadable media. If you replied to an album, please reply to a single photo or video inside it.`,
+				)
+				return
+			}
+
 			const mediaBuffer = (await downloadMediaMessage(
-				targetMsg,
+				resolvedMedia.targetMsg,
 				"buffer",
 				{},
 				{
@@ -113,6 +125,16 @@ const command: ICommand = {
 				{ quoted: ctx.rawMsg },
 			)
 		} catch (error) {
+			if (isExpectedUnavailableMediaError(error)) {
+				logger.warn(
+					"/commands/utility/sticker.ts",
+					`Unavailable media for sticker request by ${ctx.senderJid}: ${error}`,
+				)
+				await ctx.reply(
+					"❌ Media is no longer available or cannot be downloaded. Please resend the image/video and try again.",
+				)
+				return
+			}
 			logger.error(
 				"/commands/utility/sticker.ts",
 				`Failed to create sticker for ${ctx.senderJid}`,
