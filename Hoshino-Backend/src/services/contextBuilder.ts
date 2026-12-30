@@ -37,6 +37,36 @@ export function setCachedGroupMetadata(
 	}
 }
 
+export interface LidPnLookup {
+	getPNForLID(lid: string): Promise<string | null | undefined>
+	getLIDForPN(pn: string): Promise<string | null | undefined>
+}
+
+/**
+ * Verifies that a PN <-> LID pair is mutually consistent in Baileys' lidMapping store.
+ * Requires both forward (PN -> LID) and reverse (LID -> PN) lookups to confirm the exact same pair.
+ */
+export async function isConsistentLidPnPair(
+	lidMapping: LidPnLookup,
+	pnJid: string,
+	lidJid: string,
+): Promise<boolean> {
+	const cleanPn = commandRepository.normalizeJid(pnJid)
+	const cleanLid = commandRepository.normalizeJid(lidJid)
+	if (!cleanPn.endsWith("@s.whatsapp.net") || !cleanLid.endsWith("@lid")) {
+		return false
+	}
+	const [reversePn, forwardLid] = await Promise.all([
+		lidMapping.getPNForLID(cleanLid).catch(() => null),
+		lidMapping.getLIDForPN(cleanPn).catch(() => null),
+	])
+	if (!reversePn || !forwardLid) return false
+	return (
+		commandRepository.normalizeJid(reversePn) === cleanPn &&
+		commandRepository.normalizeJid(forwardLid) === cleanLid
+	)
+}
+
 /**
  * Invalidates cached group metadata for a specific group JID.
  */
@@ -295,33 +325,56 @@ export async function resolveUserIdentities(
 		enrichFromGroupMeta(groupMeta)
 	}
 
-	// 2. Enrich from Baileys Signal Store LID <-> PN mapping
+	// 2. Enrich from Baileys Signal Store LID <-> PN mapping (strictly bidirectional)
 	const lidMapping = sock?.signalRepository?.lidMapping
 	const authKeys = sock?.authState?.keys
+	const isConsistentAuthKeyPair = async (
+		pnUser: string,
+		lidUser: string,
+	): Promise<boolean> => {
+		if (!authKeys || !pnUser || !lidUser) return false
+		try {
+			const revKey = `${lidUser}_reverse`
+			const [fwdStored, revStored] = await Promise.all([
+				authKeys.get("lid-mapping", [pnUser]),
+				authKeys.get("lid-mapping", [revKey]),
+			])
+			return fwdStored?.[pnUser] === lidUser && revStored?.[revKey] === pnUser
+		} catch {
+			return false
+		}
+	}
 	for (const id of Array.from(identities)) {
 		if (id.endsWith("@lid")) {
+			const lidUser = id.split("@")[0]
 			if (lidMapping) {
 				try {
 					const pn = await lidMapping.getPNForLID(id)
 					if (pn) {
 						const cleanPn = commandRepository.normalizeJid(pn)
-						if (cleanPn) identities.add(cleanPn)
+						if (
+							cleanPn &&
+							(await isConsistentLidPnPair(lidMapping, cleanPn, id))
+						) {
+							identities.add(cleanPn)
+						}
 					}
 				} catch {}
 			}
-			if (authKeys) {
+			if (authKeys && lidUser) {
 				try {
-					const lidUser = id.split("@")[0]
-					if (lidUser) {
-						const revKey = `${lidUser}_reverse`
-						const stored = await authKeys.get("lid-mapping", [revKey])
-						const pnUser = stored?.[revKey]
-						if (typeof pnUser === "string" && pnUser) {
-							const cleanPn = commandRepository.normalizeJid(
-								`${pnUser}@s.whatsapp.net`,
-							)
-							if (cleanPn) identities.add(cleanPn)
-						}
+					const revKey = `${lidUser}_reverse`
+					const stored = await authKeys.get("lid-mapping", [revKey])
+					const pnUser = stored?.[revKey]
+					if (
+						typeof pnUser === "string" &&
+						pnUser &&
+						(await isConsistentAuthKeyPair(pnUser, lidUser))
+					) {
+						const cleanPn = commandRepository.normalizeJid(
+							`${pnUser}@s.whatsapp.net`,
+						)
+						if (cleanPn) identities.add(cleanPn)
 					}
 				} catch {}
 			}
@@ -332,7 +385,11 @@ export async function resolveUserIdentities(
 				try {
 					const stored = await authKeys.get("lid-mapping", [pnUser])
 					const lidUser = stored?.[pnUser]
-					if (typeof lidUser === "string" && lidUser) {
+					if (
+						typeof lidUser === "string" &&
+						lidUser &&
+						(await isConsistentAuthKeyPair(pnUser, lidUser))
+					) {
 						resolvedLid = `${lidUser}@lid`
 					}
 				} catch {}
@@ -343,7 +400,11 @@ export async function resolveUserIdentities(
 						const revKey = `${pnUser}_reverse`
 						const storedRev = await authKeys.get("lid-mapping", [revKey])
 						const mappedPnUser = storedRev?.[revKey]
-						if (typeof mappedPnUser === "string" && mappedPnUser) {
+						if (
+							typeof mappedPnUser === "string" &&
+							mappedPnUser &&
+							(await isConsistentAuthKeyPair(mappedPnUser, pnUser))
+						) {
 							identities.add(`${pnUser}@lid`)
 							const cleanPn = commandRepository.normalizeJid(
 								`${mappedPnUser}@s.whatsapp.net`,
@@ -355,17 +416,32 @@ export async function resolveUserIdentities(
 			}
 			if (lidMapping && pnUser) {
 				try {
-					const reversePn = await lidMapping.getPNForLID(`${pnUser}@lid`)
+					const bareLid = `${pnUser}@lid`
+					const reversePn = await lidMapping.getPNForLID(bareLid)
 					if (reversePn) {
-						identities.add(`${pnUser}@lid`)
 						const cleanPn = commandRepository.normalizeJid(reversePn)
-						if (cleanPn) identities.add(cleanPn)
+						if (
+							cleanPn &&
+							(await isConsistentLidPnPair(lidMapping, cleanPn, bareLid))
+						) {
+							identities.add(bareLid)
+							identities.add(cleanPn)
+						}
 					}
 				} catch {}
 			}
 			if (!resolvedLid && lidMapping && includeUSyncPnLookup) {
 				try {
-					resolvedLid = await lidMapping.getLIDForPN(id)
+					const candidateLid = await lidMapping.getLIDForPN(id)
+					if (candidateLid) {
+						const cleanLid = commandRepository.normalizeJid(candidateLid)
+						if (
+							cleanLid &&
+							(await isConsistentLidPnPair(lidMapping, id, cleanLid))
+						) {
+							resolvedLid = cleanLid
+						}
+					}
 				} catch {}
 			}
 			if (resolvedLid) {
@@ -551,17 +627,21 @@ export function buildCommandContext(
 			}
 		}
 
-		// 2. If not matched, try resolving LID <-> Phone Number via Baileys Signal Store
+		// 2. If not matched, try read-only bidirectional LID <-> PN resolution via Baileys Signal Store
+		// Never mutate public.agent_owners during message-time permission checks.
 		if (!matchedRole && sock.signalRepository?.lidMapping) {
 			const lidMapping = sock.signalRepository.lidMapping
 
-			// 2a. Reverse check: if any sender identity is a LID, resolve to Phone Number (PN)
+			// 2a. Reverse check: if any sender identity is a LID, resolve to PN and confirm both directions
 			for (const id of [...senderIdentities]) {
 				if (id.endsWith("@lid")) {
 					try {
 						const pn = await lidMapping.getPNForLID(id)
 						if (pn) {
 							const cleanPn = commandRepository.normalizeJid(pn)
+							if (!(await isConsistentLidPnPair(lidMapping, cleanPn, id))) {
+								continue
+							}
 							if (!senderIdentities.includes(cleanPn)) {
 								senderIdentities.push(cleanPn)
 							}
@@ -571,10 +651,6 @@ export function buildCommandContext(
 							)
 							if (role) {
 								matchedRole = role
-								// Auto-persist owner's LID in database for future zero-cost instant checks
-								await commandRepository
-									.addOwner(agentId, id, role)
-									.catch(() => {})
 								break
 							}
 						}
@@ -582,7 +658,7 @@ export function buildCommandContext(
 				}
 			}
 
-			// 2b. Forward check: resolve registered owners' phone numbers to LIDs via USync
+			// 2b. Forward check: resolve registered owners' PN <-> LID with strict bidirectional confirmation
 			if (!matchedRole) {
 				try {
 					const registeredOwners = await commandRepository.getOwners(agentId)
@@ -593,14 +669,15 @@ export function buildCommandContext(
 								const ownerLid = await lidMapping.getLIDForPN(cleanOwnerJid)
 								if (ownerLid) {
 									const cleanOwnerLid = commandRepository.normalizeJid(ownerLid)
-									// Auto-persist owner's LID in database
-									await commandRepository
-										.addOwner(
-											agentId,
+									if (
+										!(await isConsistentLidPnPair(
+											lidMapping,
+											cleanOwnerJid,
 											cleanOwnerLid,
-											(owner.role as "master" | "owner") || "owner",
-										)
-										.catch(() => {})
+										))
+									) {
+										continue
+									}
 
 									if (senderIdentities.includes(cleanOwnerLid)) {
 										matchedRole =
@@ -619,14 +696,15 @@ export function buildCommandContext(
 								const ownerPn = await lidMapping.getPNForLID(cleanOwnerJid)
 								if (ownerPn) {
 									const cleanOwnerPn = commandRepository.normalizeJid(ownerPn)
-									// Auto-persist owner's PN in database
-									await commandRepository
-										.addOwner(
-											agentId,
+									if (
+										!(await isConsistentLidPnPair(
+											lidMapping,
 											cleanOwnerPn,
-											(owner.role as "master" | "owner") || "owner",
-										)
-										.catch(() => {})
+											cleanOwnerJid,
+										))
+									) {
+										continue
+									}
 
 									if (senderIdentities.includes(cleanOwnerPn)) {
 										matchedRole =

@@ -6,7 +6,10 @@ import { gachaRepository } from "@repositories/gacha.repository"
 import { messageRepository } from "@repositories/message.repository"
 import { momoRepository } from "@repositories/momo.repository"
 import { commandLoader } from "@services/commandLoader"
-import { resolveUserIdentities } from "@services/contextBuilder"
+import {
+	isConsistentLidPnPair,
+	resolveUserIdentities,
+} from "@services/contextBuilder"
 import { Elysia, t } from "elysia"
 
 export const agentRoutes = new Elysia({ prefix: "/api/agents" })
@@ -185,7 +188,7 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 				const cleanJid = commandRepository.normalizeJid(body.userJid)
 				await commandRepository.addOwner(safeAgentId, cleanJid, role)
 
-				// Auto-map counterpart (PN -> LID or LID -> PN) if agent socket is online
+				// Auto-map counterpart (PN -> LID or LID -> PN) only when bidirectionally consistent
 				const sock = socketManager.getSock(safeAgentId)
 				const lidMapping = sock?.signalRepository?.lidMapping
 				if (lidMapping) {
@@ -194,7 +197,11 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 							const lid = await lidMapping.getLIDForPN(cleanJid)
 							if (lid) {
 								const cleanLid = commandRepository.normalizeJid(lid)
-								await commandRepository.addOwner(safeAgentId, cleanLid, role)
+								if (
+									await isConsistentLidPnPair(lidMapping, cleanJid, cleanLid)
+								) {
+									await commandRepository.addOwner(safeAgentId, cleanLid, role)
+								}
 							}
 						} catch {}
 					} else if (cleanJid.endsWith("@lid")) {
@@ -202,7 +209,11 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 							const pn = await lidMapping.getPNForLID(cleanJid)
 							if (pn) {
 								const cleanPn = commandRepository.normalizeJid(pn)
-								await commandRepository.addOwner(safeAgentId, cleanPn, role)
+								if (
+									await isConsistentLidPnPair(lidMapping, cleanPn, cleanJid)
+								) {
+									await commandRepository.addOwner(safeAgentId, cleanPn, role)
+								}
 							}
 						} catch {}
 					}
