@@ -48,6 +48,7 @@ export interface GroupSettingsItem {
 	goodbyeEnabled: boolean
 	antiLinkEnabled?: boolean
 	antiToxicEnabled?: boolean
+	antiDeleteEnabled?: boolean
 	customPrefix?: string | null
 	customizedCommandsCount?: number
 	cooldownEnabled?: boolean

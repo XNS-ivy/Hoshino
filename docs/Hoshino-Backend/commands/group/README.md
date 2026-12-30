@@ -13,6 +13,7 @@ updated: 2026-12-09
 ## 📑 Command Modules
 - [[Hoshino-Backend/commands/group/add|add (`add.ts`)]]
 - [[Hoshino-Backend/commands/group/addnote|addnote (`addnote.ts`)]]
+- [[Hoshino-Backend/commands/group/antidelete|antidelete (`antidelete.ts`)]]
 - [[Hoshino-Backend/commands/group/antilink|antilink (`antilink.ts`)]]
 - [[Hoshino-Backend/commands/group/antitoxic|antitoxic (`antitoxic.ts`)]]
 - [[Hoshino-Backend/commands/group/approve|approve (`approve.ts`)]]

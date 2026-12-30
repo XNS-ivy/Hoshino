@@ -196,6 +196,7 @@ export async function initAuthDatabase(): Promise<void> {
 				welcome_enabled BOOLEAN DEFAULT false,
 				goodbye_enabled BOOLEAN DEFAULT false,
 				anti_link_enabled BOOLEAN DEFAULT false,
+				anti_delete_enabled BOOLEAN DEFAULT false,
 				anti_viewonce_enabled BOOLEAN DEFAULT false,
 				custom_prefix VARCHAR(10),
 				cooldown_enabled BOOLEAN DEFAULT true,
@@ -209,6 +210,7 @@ export async function initAuthDatabase(): Promise<void> {
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS cooldown_window_minutes INT;`
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS cooldown_quota INT;`
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS anti_link_enabled BOOLEAN DEFAULT false;`
+		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS anti_delete_enabled BOOLEAN DEFAULT false;`
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS anti_viewonce_enabled BOOLEAN DEFAULT false;`
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS anti_toxic_enabled BOOLEAN DEFAULT false;`
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS toxic_words TEXT[] DEFAULT '{}';`

@@ -12,6 +12,7 @@ import type {
 } from "baileys"
 import { WAMessageStatus } from "baileys"
 import NodeCache from "node-cache"
+import { markBotInitiatedDelete } from "./antiDelete"
 
 export type PanelUpdateMode = "hybrid" | "new"
 
@@ -302,6 +303,7 @@ async function revokePreviousPanelSafely(
 	if (!prevKey.id || prevKey.fromMe === false) return false
 
 	try {
+		markBotInitiatedDelete(ctx.agentId, prevKey.id)
 		await ctx.sock.sendMessage(ctx.jid, { delete: prevKey })
 	} catch (error) {
 		logger.debug(
