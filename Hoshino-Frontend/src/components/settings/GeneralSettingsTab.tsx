@@ -6,6 +6,7 @@ import {
 	Save,
 	ShieldAlert,
 	Sliders,
+	Sparkles,
 } from "lucide-react"
 import { API_BASE_URL } from "../../services/api"
 import type { AgentGeneralSettings } from "../../types"
@@ -33,6 +34,13 @@ const DEFAULT_GENERAL_SETTINGS: AgentGeneralSettings = {
 	antiCallAutoBlacklist: false,
 	autoReadStatus: false,
 	autoReactStatusEmoji: null,
+	aiAutoReplyEnabled: false,
+	aiAutoReplyDmEnabled: false,
+	aiReplyMode: "concise",
+	aiReactionStickerEnabled: false,
+	aiSplitMessagesEnabled: true,
+	aiCooldownSeconds: 4,
+	aiTimezone: "Asia/Jakarta",
 }
 
 /** Per-agent command prefix, greeting templates, behavior switches, and anti-spam cooldown editor. */
@@ -165,7 +173,13 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 		(settings.cooldownWarningThreshold ?? 5) !==
 			(savedSettings.cooldownWarningThreshold ?? 5) ||
 		(settings.cooldownBlacklistThreshold ?? 5) !==
-			(savedSettings.cooldownBlacklistThreshold ?? 5)
+			(savedSettings.cooldownBlacklistThreshold ?? 5) ||
+		(settings.aiCooldownSeconds ?? 4) !==
+			(savedSettings.aiCooldownSeconds ?? 4) ||
+		(settings.aiTimezone ?? "Asia/Jakarta") !==
+			(savedSettings.aiTimezone ?? "Asia/Jakarta") ||
+		(settings.aiReplyMode ?? "concise") !==
+			(savedSettings.aiReplyMode ?? "concise")
 
 	if (loading) {
 		return (
@@ -705,6 +719,209 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 						</div>
 					</div>
 				)}
+			</div>
+
+			{/* Full-Throttle Hoshino AI */}
+			<div className="settings-section-card">
+				<div
+					style={{
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "space-between",
+						gap: "12px",
+					}}
+				>
+					<div>
+						<h4
+							style={{
+								fontSize: "15px",
+								fontWeight: 700,
+								display: "flex",
+								alignItems: "center",
+								gap: "8px",
+								color: "var(--color-text-main)",
+							}}
+						>
+							<Sparkles size={17} color="var(--color-primary-pink)" />{" "}
+							Full-Throttle Hoshino AI (Master Switch)
+						</h4>
+						<span
+							style={{
+								fontSize: "12px",
+								color: "var(--color-text-muted)",
+								marginTop: "4px",
+								display: "block",
+							}}
+						>
+							Enables passive mention/reply Hoshino persona across enabled
+							groups. Auto-disables &amp; snapshots .ai/.hoshino per active
+							group until turned OFF.
+						</span>
+					</div>
+					<button
+						type="button"
+						role="switch"
+						aria-checked={settings.aiAutoReplyEnabled ?? false}
+						disabled={savingSwitchKey === "aiAutoReplyEnabled"}
+						onClick={() => {
+							const next = !(settings.aiAutoReplyEnabled ?? false)
+							void persistSwitchPatch(
+								{ aiAutoReplyEnabled: next },
+								"aiAutoReplyEnabled",
+								`Full-Throttle Hoshino AI ${next ? "enabled" : "disabled"}`,
+							)
+						}}
+						className={`tactical-switch ${(settings.aiAutoReplyEnabled ?? false) ? "tactical-switch--on" : "tactical-switch--off"}`}
+					>
+						{(settings.aiAutoReplyEnabled ?? false) ? "ON" : "OFF"}
+					</button>
+				</div>
+
+				<div
+					className="sharp-subcard settings-field-grid"
+					style={{ padding: "14px", gap: "12px" }}
+				>
+					<label
+						style={{
+							display: "flex",
+							alignItems: "center",
+							gap: "8px",
+							fontSize: "12.5px",
+							color: "var(--color-text-main)",
+							cursor: "pointer",
+						}}
+					>
+						<input
+							type="checkbox"
+							checked={Boolean(settings.aiAutoReplyDmEnabled)}
+							disabled={savingSwitchKey === "aiAutoReplyDmEnabled"}
+							onChange={(e) => {
+								const next = e.target.checked
+								void persistSwitchPatch(
+									{ aiAutoReplyDmEnabled: next },
+									"aiAutoReplyDmEnabled",
+									`DM Auto-Reply ${next ? "enabled" : "disabled"}`,
+								)
+							}}
+						/>
+						Auto-Reply in Direct Messages (no tag)
+					</label>
+
+					<label
+						style={{
+							display: "flex",
+							alignItems: "center",
+							gap: "8px",
+							fontSize: "12.5px",
+							color: "var(--color-text-main)",
+							cursor: "pointer",
+						}}
+					>
+						<input
+							type="checkbox"
+							checked={settings.aiSplitMessagesEnabled ?? true}
+							disabled={savingSwitchKey === "aiSplitMessagesEnabled"}
+							onChange={(e) => {
+								const next = e.target.checked
+								void persistSwitchPatch(
+									{ aiSplitMessagesEnabled: next },
+									"aiSplitMessagesEnabled",
+									`Smart bubble splitting ${next ? "enabled" : "disabled"}`,
+								)
+							}}
+						/>
+						Smart Bubble Split + Typing Delay
+					</label>
+
+					<label
+						style={{
+							display: "flex",
+							alignItems: "center",
+							gap: "8px",
+							fontSize: "12.5px",
+							color: "var(--color-text-main)",
+							cursor: "pointer",
+						}}
+					>
+						<input
+							type="checkbox"
+							checked={Boolean(settings.aiReactionStickerEnabled)}
+							disabled={savingSwitchKey === "aiReactionStickerEnabled"}
+							onChange={(e) => {
+								const next = e.target.checked
+								void persistSwitchPatch(
+									{ aiReactionStickerEnabled: next },
+									"aiReactionStickerEnabled",
+									`Reaction stickers ${next ? "enabled" : "disabled"}`,
+								)
+							}}
+						/>
+						Expression Reaction Stickers
+					</label>
+
+					<div className="modal-field">
+						<label htmlFor="ai-reply-mode" className="modal-field__label">
+							Default Output Mode
+						</label>
+						<select
+							id="ai-reply-mode"
+							className="sharp-input"
+							value={settings.aiReplyMode ?? "concise"}
+							onChange={(e) =>
+								setSettings((prev) => ({
+									...prev,
+									aiReplyMode:
+										e.target.value === "normal" ? "normal" : "concise",
+								}))
+							}
+						>
+							<option value="concise">Concise (Ringkas)</option>
+							<option value="normal">Normal (Lengkap)</option>
+						</select>
+					</div>
+
+					<div className="modal-field">
+						<label htmlFor="ai-cooldown-sec" className="modal-field__label">
+							Soft Cooldown (Seconds)
+						</label>
+						<input
+							id="ai-cooldown-sec"
+							type="number"
+							min={0}
+							max={60}
+							className="sharp-input"
+							value={settings.aiCooldownSeconds ?? 4}
+							onChange={(e) =>
+								setSettings((prev) => ({
+									...prev,
+									aiCooldownSeconds: Math.max(
+										0,
+										Math.min(60, Number.parseInt(e.target.value, 10) || 0),
+									),
+								}))
+							}
+						/>
+					</div>
+
+					<div className="modal-field">
+						<label htmlFor="ai-timezone" className="modal-field__label">
+							Time Environment (IANA TZ)
+						</label>
+						<input
+							id="ai-timezone"
+							type="text"
+							className="sharp-input"
+							placeholder="Asia/Jakarta"
+							value={settings.aiTimezone ?? "Asia/Jakarta"}
+							onChange={(e) =>
+								setSettings((prev) => ({
+									...prev,
+									aiTimezone: e.target.value,
+								}))
+							}
+						/>
+					</div>
+				</div>
 			</div>
 
 			<div

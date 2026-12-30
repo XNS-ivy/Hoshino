@@ -3,6 +3,8 @@ import { initAuthDatabase, sql } from "@utils/db"
 import { logger } from "@utils/logger"
 import NodeCache from "node-cache"
 
+export type AiReplyMode = "concise" | "normal"
+
 export interface AgentDbRecord {
 	id: string
 	name: string
@@ -24,6 +26,13 @@ export interface AgentDbRecord {
 	antiCallAutoBlacklist?: boolean
 	autoReadStatus?: boolean
 	autoReactStatusEmoji?: string | null
+	aiAutoReplyEnabled?: boolean
+	aiAutoReplyDmEnabled?: boolean
+	aiReplyMode?: AiReplyMode
+	aiReactionStickerEnabled?: boolean
+	aiSplitMessagesEnabled?: boolean
+	aiCooldownSeconds?: number
+	aiTimezone?: string
 	createdAt: Date
 	updatedAt: Date
 }
@@ -109,6 +118,13 @@ export class AgentRepository {
 			antiCallAutoBlacklist?: boolean
 			autoReadStatus?: boolean
 			autoReactStatusEmoji?: string | null
+			aiAutoReplyEnabled?: boolean
+			aiAutoReplyDmEnabled?: boolean
+			aiReplyMode?: AiReplyMode
+			aiReactionStickerEnabled?: boolean
+			aiSplitMessagesEnabled?: boolean
+			aiCooldownSeconds?: number
+			aiTimezone?: string
 		},
 	): Promise<AgentDbRecord | null> {
 		await this.initDatabase()
@@ -179,6 +195,38 @@ export class AgentRepository {
 			data.autoReactStatusEmoji !== undefined
 				? data.autoReactStatusEmoji?.trim() || null
 				: (current.autoReactStatusEmoji ?? null)
+		const aiAutoReplyEnabled =
+			data.aiAutoReplyEnabled !== undefined
+				? data.aiAutoReplyEnabled
+				: (current.aiAutoReplyEnabled ?? false)
+		const aiAutoReplyDmEnabled =
+			data.aiAutoReplyDmEnabled !== undefined
+				? data.aiAutoReplyDmEnabled
+				: (current.aiAutoReplyDmEnabled ?? false)
+		const aiReplyMode: AiReplyMode =
+			data.aiReplyMode !== undefined
+				? data.aiReplyMode === "normal"
+					? "normal"
+					: "concise"
+				: current.aiReplyMode === "normal"
+					? "normal"
+					: "concise"
+		const aiReactionStickerEnabled =
+			data.aiReactionStickerEnabled !== undefined
+				? data.aiReactionStickerEnabled
+				: (current.aiReactionStickerEnabled ?? false)
+		const aiSplitMessagesEnabled =
+			data.aiSplitMessagesEnabled !== undefined
+				? data.aiSplitMessagesEnabled
+				: (current.aiSplitMessagesEnabled ?? true)
+		const aiCooldownSeconds =
+			data.aiCooldownSeconds !== undefined
+				? Math.max(0, Math.min(60, Math.floor(data.aiCooldownSeconds)))
+				: (current.aiCooldownSeconds ?? 4)
+		const aiTimezone =
+			data.aiTimezone !== undefined
+				? data.aiTimezone.trim() || "Asia/Jakarta"
+				: current.aiTimezone || "Asia/Jakarta"
 
 		const rows = await sql`
 			UPDATE public.agents
@@ -199,6 +247,13 @@ export class AgentRepository {
 				anti_call_auto_blacklist = ${antiCallAutoBlacklist},
 				auto_read_status = ${autoReadStatus},
 				auto_react_status_emoji = ${autoReactStatusEmoji},
+				ai_auto_reply_enabled = ${aiAutoReplyEnabled},
+				ai_auto_reply_dm_enabled = ${aiAutoReplyDmEnabled},
+				ai_reply_mode = ${aiReplyMode},
+				ai_reaction_sticker_enabled = ${aiReactionStickerEnabled},
+				ai_split_messages_enabled = ${aiSplitMessagesEnabled},
+				ai_cooldown_seconds = ${aiCooldownSeconds},
+				ai_timezone = ${aiTimezone},
 				updated_at = CURRENT_TIMESTAMP
 			WHERE id = ${agentId}
 			RETURNING
@@ -222,6 +277,13 @@ export class AgentRepository {
 				anti_call_auto_blacklist as "antiCallAutoBlacklist",
 				auto_read_status as "autoReadStatus",
 				auto_react_status_emoji as "autoReactStatusEmoji",
+				COALESCE(ai_auto_reply_enabled, false) as "aiAutoReplyEnabled",
+				COALESCE(ai_auto_reply_dm_enabled, false) as "aiAutoReplyDmEnabled",
+				COALESCE(ai_reply_mode, 'concise') as "aiReplyMode",
+				COALESCE(ai_reaction_sticker_enabled, false) as "aiReactionStickerEnabled",
+				COALESCE(ai_split_messages_enabled, true) as "aiSplitMessagesEnabled",
+				COALESCE(ai_cooldown_seconds, 4) as "aiCooldownSeconds",
+				COALESCE(ai_timezone, 'Asia/Jakarta') as "aiTimezone",
 				created_at as "createdAt",
 				updated_at as "updatedAt"
 		`
@@ -302,6 +364,13 @@ export class AgentRepository {
 				anti_call_auto_blacklist as "antiCallAutoBlacklist",
 				auto_read_status as "autoReadStatus",
 				auto_react_status_emoji as "autoReactStatusEmoji",
+				COALESCE(ai_auto_reply_enabled, false) as "aiAutoReplyEnabled",
+				COALESCE(ai_auto_reply_dm_enabled, false) as "aiAutoReplyDmEnabled",
+				COALESCE(ai_reply_mode, 'concise') as "aiReplyMode",
+				COALESCE(ai_reaction_sticker_enabled, false) as "aiReactionStickerEnabled",
+				COALESCE(ai_split_messages_enabled, true) as "aiSplitMessagesEnabled",
+				COALESCE(ai_cooldown_seconds, 4) as "aiCooldownSeconds",
+				COALESCE(ai_timezone, 'Asia/Jakarta') as "aiTimezone",
 				created_at as "createdAt", 
 				updated_at as "updatedAt"
 			FROM public.agents
@@ -337,6 +406,13 @@ export class AgentRepository {
 				anti_call_auto_blacklist as "antiCallAutoBlacklist",
 				auto_read_status as "autoReadStatus",
 				auto_react_status_emoji as "autoReactStatusEmoji",
+				COALESCE(ai_auto_reply_enabled, false) as "aiAutoReplyEnabled",
+				COALESCE(ai_auto_reply_dm_enabled, false) as "aiAutoReplyDmEnabled",
+				COALESCE(ai_reply_mode, 'concise') as "aiReplyMode",
+				COALESCE(ai_reaction_sticker_enabled, false) as "aiReactionStickerEnabled",
+				COALESCE(ai_split_messages_enabled, true) as "aiSplitMessagesEnabled",
+				COALESCE(ai_cooldown_seconds, 4) as "aiCooldownSeconds",
+				COALESCE(ai_timezone, 'Asia/Jakarta') as "aiTimezone",
 				created_at as "createdAt", 
 				updated_at as "updatedAt"
 			FROM public.agents

@@ -13,6 +13,21 @@ export function toPgTextArrayLiteral(values: readonly string[]): string {
 	return `{${escaped.join(",")}}`
 }
 
+export type AiCmdSnapshotState = "enabled" | "disabled" | "absent"
+export type AiCmdSnapshot = Record<string, AiCmdSnapshotState>
+
+export const AI_PRIMARY_COMMANDS = ["ai", "hoshino"] as const
+export const AI_AUTO_DISABLED_COMMANDS = [
+	"ai",
+	"ask",
+	"gemini",
+	"gpt",
+	"hoshino",
+	"ojisan",
+	"oji-san",
+	"takanashi",
+] as const
+
 export interface GroupSettings {
 	agentId: string
 	jid: string
@@ -30,6 +45,9 @@ export interface GroupSettings {
 	cooldownEnabled?: boolean
 	cooldownWindowMinutes?: number | null
 	cooldownQuota?: number | null
+	aiAutoReplyEnabled?: boolean
+	aiReplyMode?: "concise" | "normal" | null
+	aiDisabledCmdSnapshot?: AiCmdSnapshot | null
 	customizedCommandsCount?: number
 }
 
@@ -408,7 +426,10 @@ export class CommandRepository {
 				custom_prefix as "customPrefix",
 				COALESCE(cooldown_enabled, true) as "cooldownEnabled",
 				cooldown_window_minutes as "cooldownWindowMinutes",
-				cooldown_quota as "cooldownQuota"
+				cooldown_quota as "cooldownQuota",
+				COALESCE(ai_auto_reply_enabled, false) as "aiAutoReplyEnabled",
+				ai_reply_mode as "aiReplyMode",
+				ai_disabled_cmd_snapshot as "aiDisabledCmdSnapshot"
 			FROM public.agent_group_settings
 			WHERE agent_id = ${agentId} AND jid = ${groupJid}
 		`
@@ -429,6 +450,9 @@ export class CommandRepository {
 				cooldownEnabled: true,
 				cooldownWindowMinutes: null,
 				cooldownQuota: null,
+				aiAutoReplyEnabled: false,
+				aiReplyMode: null,
+				aiDisabledCmdSnapshot: null,
 			}
 		}
 		return rows[0] as unknown as GroupSettings
@@ -463,6 +487,9 @@ export class CommandRepository {
 				COALESCE(s.cooldown_enabled, true) as "cooldownEnabled",
 				s.cooldown_window_minutes as "cooldownWindowMinutes",
 				s.cooldown_quota as "cooldownQuota",
+				COALESCE(s.ai_auto_reply_enabled, false) as "aiAutoReplyEnabled",
+				s.ai_reply_mode as "aiReplyMode",
+				s.ai_disabled_cmd_snapshot as "aiDisabledCmdSnapshot",
 				COALESCE((
 					SELECT COUNT(*)::int
 					FROM public.agent_group_commands gc
@@ -529,19 +556,32 @@ export class CommandRepository {
 			settings.cooldownQuota !== undefined
 				? settings.cooldownQuota
 				: current.cooldownQuota
+		const aiAutoReplyEnabled =
+			settings.aiAutoReplyEnabled !== undefined
+				? settings.aiAutoReplyEnabled
+				: (current.aiAutoReplyEnabled ?? false)
+		const aiReplyMode: "concise" | "normal" | null =
+			settings.aiReplyMode !== undefined
+				? settings.aiReplyMode === "concise" ||
+					settings.aiReplyMode === "normal"
+					? settings.aiReplyMode
+					: null
+				: (current.aiReplyMode ?? null)
 
 		await sql`
 			INSERT INTO public.agent_group_settings (
 				agent_id, jid, bot_enabled, welcome_enabled, goodbye_enabled,
 				anti_link_enabled, anti_toxic_enabled, anti_delete_enabled, toxic_words,
 				welcome_template, goodbye_template, custom_prefix,
-				cooldown_enabled, cooldown_window_minutes, cooldown_quota, updated_at
+				cooldown_enabled, cooldown_window_minutes, cooldown_quota,
+				ai_auto_reply_enabled, ai_reply_mode, updated_at
 			)
 			VALUES (
 				${agentId}, ${groupJid}, ${botEnabled}, ${welcomeEnabled}, ${goodbyeEnabled},
 				${antiLinkEnabled}, ${antiToxicEnabled}, ${antiDeleteEnabled}, ${toxicWordsLiteral}::text[],
 				${welcomeTemplate}, ${goodbyeTemplate}, ${customPrefix},
-				${cooldownEnabled}, ${cooldownWindowMinutes ?? null}, ${cooldownQuota ?? null}, CURRENT_TIMESTAMP
+				${cooldownEnabled}, ${cooldownWindowMinutes ?? null}, ${cooldownQuota ?? null},
+				${aiAutoReplyEnabled}, ${aiReplyMode}, CURRENT_TIMESTAMP
 			)
 			ON CONFLICT (agent_id, jid)
 			DO UPDATE SET
@@ -558,6 +598,8 @@ export class CommandRepository {
 				cooldown_enabled = EXCLUDED.cooldown_enabled,
 				cooldown_window_minutes = EXCLUDED.cooldown_window_minutes,
 				cooldown_quota = EXCLUDED.cooldown_quota,
+				ai_auto_reply_enabled = EXCLUDED.ai_auto_reply_enabled,
+				ai_reply_mode = EXCLUDED.ai_reply_mode,
 				updated_at = CURRENT_TIMESTAMP;
 		`
 
@@ -577,7 +619,174 @@ export class CommandRepository {
 			cooldownEnabled,
 			cooldownWindowMinutes,
 			cooldownQuota,
+			aiAutoReplyEnabled,
+			aiReplyMode,
+			aiDisabledCmdSnapshot: current.aiDisabledCmdSnapshot ?? null,
 		}
+	}
+
+	/**
+	 * Snapshots current per-group `.ai` and `.hoshino` (plus aliases) toggle states into
+	 * `agent_group_settings.ai_disabled_cmd_snapshot` and disables primary commands so
+	 * Full-Throttle AI owns non-command interactions without losing prior manual toggles.
+	 * No-ops if a snapshot already exists to avoid overwriting original state.
+	 */
+	public async snapshotAndDisableAiCommands(
+		agentId: string,
+		groupJid: string,
+	): Promise<boolean> {
+		const existing = await this.getGroupSettings(agentId, groupJid)
+		if (existing.aiDisabledCmdSnapshot) {
+			return false
+		}
+
+		const targetNames = [...AI_AUTO_DISABLED_COMMANDS]
+		const rows = await sql`
+			SELECT command_name as "commandName", status
+			FROM public.agent_group_commands
+			WHERE agent_id = ${agentId}
+			  AND jid = ${groupJid}
+			  AND command_name IN ${sql(targetNames)}
+		`
+		const rowMap = new Map<string, "enabled" | "disabled">()
+		for (const r of rows as unknown as {
+			commandName: string
+			status: string
+		}[]) {
+			if (r.status === "enabled" || r.status === "disabled") {
+				rowMap.set(r.commandName.toLowerCase(), r.status)
+			}
+		}
+
+		const snapshot: AiCmdSnapshot = {}
+		for (const name of targetNames) {
+			snapshot[name] = rowMap.get(name) ?? "absent"
+		}
+
+		await sql`
+			INSERT INTO public.agent_group_settings (agent_id, jid, ai_disabled_cmd_snapshot, updated_at)
+			VALUES (${agentId}, ${groupJid}, ${JSON.stringify(snapshot)}::jsonb, CURRENT_TIMESTAMP)
+			ON CONFLICT (agent_id, jid)
+			DO UPDATE SET
+				ai_disabled_cmd_snapshot = EXCLUDED.ai_disabled_cmd_snapshot,
+				updated_at = CURRENT_TIMESTAMP;
+		`
+
+		for (const primary of AI_PRIMARY_COMMANDS) {
+			await sql`
+				INSERT INTO public.agent_group_commands (agent_id, jid, command_name, status, updated_at)
+				VALUES (${agentId}, ${groupJid}, ${primary}, 'disabled', CURRENT_TIMESTAMP)
+				ON CONFLICT (agent_id, jid, command_name)
+				DO UPDATE SET status = 'disabled', updated_at = CURRENT_TIMESTAMP;
+			`
+		}
+
+		return true
+	}
+
+	/**
+	 * Restores previously snapshotted per-group `.ai` and `.hoshino` toggle states
+	 * and clears `ai_disabled_cmd_snapshot`. No-ops when no snapshot is stored.
+	 */
+	public async restoreAiCommandsSnapshot(
+		agentId: string,
+		groupJid: string,
+	): Promise<boolean> {
+		const existing = await this.getGroupSettings(agentId, groupJid)
+		const rawSnapshot = existing.aiDisabledCmdSnapshot
+		if (!rawSnapshot || typeof rawSnapshot !== "object") {
+			return false
+		}
+
+		const snapshot: AiCmdSnapshot =
+			typeof rawSnapshot === "string"
+				? (JSON.parse(rawSnapshot) as AiCmdSnapshot)
+				: rawSnapshot
+
+		for (const [cmdName, state] of Object.entries(snapshot)) {
+			const cleanName = cmdName.toLowerCase()
+			if (state === "absent") {
+				await sql`
+					DELETE FROM public.agent_group_commands
+					WHERE agent_id = ${agentId} AND jid = ${groupJid} AND command_name = ${cleanName};
+				`
+			} else if (state === "enabled" || state === "disabled") {
+				await sql`
+					INSERT INTO public.agent_group_commands (agent_id, jid, command_name, status, updated_at)
+					VALUES (${agentId}, ${groupJid}, ${cleanName}, ${state}, CURRENT_TIMESTAMP)
+					ON CONFLICT (agent_id, jid, command_name)
+					DO UPDATE SET status = EXCLUDED.status, updated_at = CURRENT_TIMESTAMP;
+				`
+			}
+		}
+
+		await sql`
+			UPDATE public.agent_group_settings
+			SET ai_disabled_cmd_snapshot = NULL, updated_at = CURRENT_TIMESTAMP
+			WHERE agent_id = ${agentId} AND jid = ${groupJid};
+		`
+
+		return true
+	}
+
+	/**
+	 * Synchronizes `.ai`/`.hoshino` auto-disable snapshot for a single group based on
+	 * effective Full-Throttle state (`agentMasterEnabled && group.botEnabled && group.aiAutoReplyEnabled`).
+	 */
+	public async syncGroupAiCommandOverrides(
+		agentId: string,
+		groupJid: string,
+		agentMasterEnabled: boolean,
+	): Promise<boolean> {
+		if (!groupJid.endsWith("@g.us")) return false
+		const group = await this.getGroupSettings(agentId, groupJid)
+		const effective = Boolean(
+			agentMasterEnabled && group.botEnabled && group.aiAutoReplyEnabled,
+		)
+		if (effective) {
+			return await this.snapshotAndDisableAiCommands(agentId, groupJid)
+		}
+		return await this.restoreAiCommandsSnapshot(agentId, groupJid)
+	}
+
+	/**
+	 * Synchronizes `.ai`/`.hoshino` auto-disable snapshots across all groups of an agent
+	 * when the agent-level Full-Throttle master switch changes.
+	 */
+	public async syncAgentAiCommandOverrides(
+		agentId: string,
+		agentMasterEnabled: boolean,
+	): Promise<number> {
+		const rows = await sql`
+			SELECT
+				jid,
+				COALESCE(bot_enabled, false) as "botEnabled",
+				COALESCE(ai_auto_reply_enabled, false) as "aiAutoReplyEnabled",
+				ai_disabled_cmd_snapshot as "aiDisabledCmdSnapshot"
+			FROM public.agent_group_settings
+			WHERE agent_id = ${agentId}
+			  AND jid LIKE '%@g.us'
+			  AND (ai_auto_reply_enabled = true OR ai_disabled_cmd_snapshot IS NOT NULL)
+		`
+		let changed = 0
+		for (const row of rows as unknown as {
+			jid: string
+			botEnabled: boolean
+			aiAutoReplyEnabled: boolean
+			aiDisabledCmdSnapshot: unknown
+		}[]) {
+			const effective = Boolean(
+				agentMasterEnabled && row.botEnabled && row.aiAutoReplyEnabled,
+			)
+			if (effective) {
+				if (await this.snapshotAndDisableAiCommands(agentId, row.jid)) {
+					changed++
+				}
+			} else if (await this.restoreAiCommandsSnapshot(agentId, row.jid)) {
+				changed++
+			}
+		}
+		return changed
 	}
 
 	/**

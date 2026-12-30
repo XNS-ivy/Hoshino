@@ -1,19 +1,21 @@
 import {
+	buildCompactCommandCatalog,
+	buildLocalSchaleContext,
+	type CommandSummaryEntry,
+} from "@utils/aiKnowledge"
+import {
 	inferMoodFromReplyText,
 	normalizeStudentMood,
 	type StudentMood,
 } from "@utils/expressions"
-import { logger } from "@utils/logger"
 import {
-	formatArmorType,
-	formatBulletType,
-	formatSquadType,
-	getSchaleRaids,
-	getSchaleStudents,
-	getStudentMatchScore,
-	type SchaleRaidBossInfo,
-	type SchaleStudent,
-} from "@utils/schaledb"
+	buildHoshinoPersonaInstruction,
+	getRecentSignatures,
+	type HoshinoReplyMode,
+	recordUsedSignature,
+	resolveTimeEnvironment,
+} from "@utils/hoshinoPersona"
+import { logger } from "@utils/logger"
 import NodeCache from "node-cache"
 
 export interface AIMediaAttachment {
@@ -34,7 +36,17 @@ export interface AIChatOptions {
 	agentId?: string
 	prefix?: string
 	contextInfo?: string
+	quotedContext?: string
+	quotedTextForRag?: string
 	attachments?: AIMediaAttachment[]
+	responseMode?: HoshinoReplyMode
+	passiveMode?: boolean
+	allowBubbleSplit?: boolean
+	maxBubbles?: number
+	timezone?: string
+	chatScopeKey?: string
+	commandSummaries?: readonly CommandSummaryEntry[]
+	skipMemory?: boolean
 }
 
 export interface HoshinoCommandAction {
@@ -51,255 +63,15 @@ export interface HoshinoAgentResponse {
 // In-memory conversation history cache (keeps last 10 turns per user, 20 min TTL)
 const chatMemoryCache = new NodeCache({ stdTTL: 1200, checkperiod: 60 })
 
-const STOPWORDS = new Set([
-	"siapa",
-	"itu",
-	"apa",
-	"yang",
-	"di",
-	"ke",
-	"dari",
-	"dan",
-	"atau",
-	"dengan",
-	"untuk",
-	"pada",
-	"adalah",
-	"ini",
-	"dong",
-	"ya",
-	"kak",
-	"sensei",
-	"hoshino",
-	"ojisan",
-	"oji",
-	"san",
-	"takanashi",
-	"tolong",
-	"coba",
-	"jelaskan",
-	"ceritakan",
-	"ceritain",
-	"tentang",
-	"info",
-	"data",
-	"murid",
-	"student",
-	"karakter",
-	"blue",
-	"archive",
-	"kivotos",
-	"bagaimana",
-	"gimana",
-	"kenapa",
-	"mengapa",
-	"kapan",
-	"berapa",
-	"punya",
-	"aku",
-	"saya",
-	"kamu",
-	"dia",
-	"mereka",
-	"kita",
-	"kami",
-	"bisa",
-	"mau",
-	"ingin",
-	"minta",
-	"buat",
-	"bikin",
-	"bikinin",
-	"cari",
-	"carikan",
-	"cariin",
-	"kick",
-	"keluarin",
-	"hapus",
-	"delete",
-	"gacha",
-	"pull",
-	"daily",
-	"raid",
-	"boss",
-	"duel",
-	"upgrade",
-	"level",
-	"skill",
-	"sticker",
-	"stiker",
-	"lagu",
-	"play",
-	"the",
-	"is",
-	"who",
-	"what",
-	"about",
-	"tell",
-	"me",
-])
-
 /**
- * Queries the local SchaleDB JSON cache (`data/schaledb/students.json` and `raids.json`)
- * to ground the AI in verified facts about any student, school, or raid boss mentioned in the prompt.
+ * Queries the local SchaleDB JSON caches (`students.json`, `raids.json`, `items.json`, `equipment.json`)
+ * to ground the AI in verified facts about any student, school, raid boss, item, or gear mentioned.
  */
 export async function buildSchaleKnowledgeContext(
 	prompt: string,
+	options?: { quotedText?: string; concise?: boolean },
 ): Promise<string> {
-	try {
-		const cleanPrompt = prompt
-			.toLowerCase()
-			.replace(/[^a-z0-9\s()_-]/g, " ")
-			.replace(/\s+/g, " ")
-			.trim()
-		if (!cleanPrompt) return ""
-
-		const words = cleanPrompt
-			.split(" ")
-			.filter((w) => w.length >= 3 && !STOPWORDS.has(w))
-
-		const [students, raidsData] = await Promise.all([
-			getSchaleStudents(),
-			getSchaleRaids().catch(() => null),
-		])
-
-		const lines: string[] = []
-
-		// 1. Match specific students mentioned in the prompt from local data/schaledb/students.json
-		if (words.length > 0 && students.length > 0) {
-			const candidateQueries = new Set<string>(words)
-			for (let i = 0; i < words.length - 1; i++) {
-				candidateQueries.add(`${words[i]} ${words[i + 1]}`)
-			}
-
-			const studentScores = new Map<number, number>()
-			for (const s of students) {
-				let bestScore = 0
-				for (const q of candidateQueries) {
-					const score = getStudentMatchScore(
-						s.Name,
-						q,
-						s.DevName,
-						s.FamilyName,
-						s.PersonalName,
-					)
-					if (score > bestScore) bestScore = score
-				}
-				// Only include strong/exact word matches (score >= 5000)
-				if (bestScore >= 5000) {
-					studentScores.set(s.Id, bestScore)
-				}
-			}
-
-			const matchedStudents = students
-				.filter((s: SchaleStudent) => studentScores.has(s.Id))
-				.sort(
-					(a: SchaleStudent, b: SchaleStudent) =>
-						(studentScores.get(b.Id) || 0) - (studentScores.get(a.Id) || 0),
-				)
-				.slice(0, 5)
-
-			if (matchedStudents.length > 0) {
-				lines.push(
-					`📚 DATA FAKTUAL MURID DARI LOCAL SCHALEDB JSON (data/schaledb/students.json):`,
-				)
-				for (const s of matchedStudents) {
-					const fullName = [s.FamilyName, s.PersonalName]
-						.filter(Boolean)
-						.join(" ")
-					const exSkill = s.Skills?.Ex
-					const exDesc = exSkill?.Desc
-						? exSkill.Desc.replace(/<[^>]+>/g, "").slice(0, 220)
-						: "-"
-					lines.push(
-						`  • Nama: ${s.Name}${fullName && fullName !== s.Name ? ` (Nama Lengkap: ${fullName})` : ""} [ID: ${s.Id}, Bintang: ${s.StarGrade}★]`,
-					)
-					lines.push(
-						`    - Sekolah: ${s.School || "Kivotos"} | Klub: ${s.Club || "General"} | Umur: ${s.CharacterAge || "-"} | Ultah: ${s.BirthDay || "-"} | Tinggi: ${s.CharHeightMetric || "-"}`,
-					)
-					lines.push(
-						`    - Role: ${formatSquadType(s.SquadType)} (${s.TacticRole || "-"}, ${s.Position || "-"}) | Senjata: ${s.WeaponType || "-"} | Attack: ${formatBulletType(s.BulletType)} | Armor: ${formatArmorType(s.ArmorType)}`,
-					)
-					lines.push(
-						`    - Hobi: ${s.Hobby || "-"} | Pengisi Suara (CV): ${s.CharacterVoice || "-"}`,
-					)
-					if (s.ProfileIntroduction) {
-						lines.push(
-							`    - Bio Resmi SchaleDB: "${s.ProfileIntroduction.replace(/\s+/g, " ").trim()}"`,
-						)
-					}
-					if (exSkill?.Name) {
-						lines.push(`    - EX Skill: "${exSkill.Name}" — ${exDesc}`)
-					}
-				}
-			}
-
-			// 2. Match School roster queries if a Kivotos Academy name is mentioned
-			const schools = [
-				"Abydos",
-				"Gehenna",
-				"Trinity",
-				"Millennium",
-				"Hyakkiyako",
-				"Shanhaijing",
-				"RedWinter",
-				"Valkyrie",
-				"SRT",
-				"Arius",
-				"Highlander",
-			]
-			for (const school of schools) {
-				if (cleanPrompt.includes(school.toLowerCase())) {
-					const schoolMembers = students
-						.filter(
-							(s: SchaleStudent) =>
-								s.School?.toLowerCase() === school.toLowerCase(),
-						)
-						.map((s: SchaleStudent) => s.Name)
-					if (schoolMembers.length > 0) {
-						lines.push(
-							`🏫 Daftar Murid Akademi ${school} di SchaleDB (${schoolMembers.length} murid): ${schoolMembers.slice(0, 35).join(", ")}`,
-						)
-					}
-				}
-			}
-		}
-
-		// 3. Match Raid Bosses from local data/schaledb/raids.json
-		if (raidsData?.Raid?.length && words.length > 0) {
-			const matchedBosses = raidsData.Raid.filter((b: SchaleRaidBossInfo) => {
-				const bName = b.Name.toLowerCase()
-				const bPath = (b.PathName || "").toLowerCase()
-				return words.some(
-					(w) => w.length >= 3 && (bName.includes(w) || bPath.includes(w)),
-				)
-			}).slice(0, 3)
-
-			if (matchedBosses.length > 0) {
-				lines.push(
-					`👾 DATA FAKTUAL RAID BOSS DARI LOCAL SCHALEDB JSON (data/schaledb/raids.json):`,
-				)
-				for (const b of matchedBosses) {
-					lines.push(
-						`  • Boss: ${b.Name} (Faksi: ${b.Faction || "Unknown"}) | Armor: ${formatArmorType(b.ArmorType)} | Serangan Normal: ${formatBulletType(b.BulletType)} | Serangan Insane+: ${formatBulletType(b.BulletTypeInsane)} | Terrain: ${(b.Terrain || []).join(", ")}`,
-					)
-					if (b.Profile) {
-						lines.push(
-							`    - Deskripsi Boss: "${b.Profile.replace(/\s+/g, " ").trim()}"`,
-						)
-					}
-				}
-			}
-		}
-
-		return lines.join("\n")
-	} catch (err) {
-		logger.warn(
-			"/utils/ai.ts",
-			`Failed building SchaleDB knowledge context: ${err}`,
-		)
-		return ""
-	}
+	return await buildLocalSchaleContext(prompt, options)
 }
 
 /**
@@ -443,6 +215,18 @@ interface GeminiModelSpec {
 
 const GEMINI_MODELS: GeminiModelSpec[] = [
 	{
+		name: "gemini-3-flash-preview",
+		maxOutputTokens: 16384,
+	},
+	{
+		name: "gemini-3.5-flash-lite",
+		maxOutputTokens: 16384,
+	},
+	{
+		name: "gemini-3.1-flash-lite-preview",
+		maxOutputTokens: 16384,
+	},
+	{
 		name: "gemini-3.6-flash",
 		maxOutputTokens: 16384,
 	},
@@ -459,19 +243,11 @@ const GEMINI_MODELS: GeminiModelSpec[] = [
 		maxOutputTokens: 16384,
 	},
 	{
-		name: "gemini-3.5-flash-lite",
-		maxOutputTokens: 16384,
-	},
-	{
 		name: "gemini-3.1-flash-lite",
 		maxOutputTokens: 16384,
 	},
 	{
 		name: "gemini-flash-latest",
-		maxOutputTokens: 16384,
-	},
-	{
-		name: "gemini-3-flash-preview",
 		maxOutputTokens: 16384,
 	},
 ]
@@ -588,6 +364,7 @@ async function callGemini(
 	history: ChatTurn[],
 	newMessage: string,
 	attachments?: AIMediaAttachment[],
+	config?: { responseMode?: HoshinoReplyMode },
 ): Promise<string> {
 	const apiKey = process.env.GEMINI_API_KEY
 	if (!apiKey) {
@@ -596,6 +373,7 @@ async function callGemini(
 		)
 	}
 
+	const isConcise = config?.responseMode === "concise"
 	const activeParts = buildGeminiUserParts(newMessage, attachments)
 	const contents: ChatTurn[] = [
 		...history,
@@ -605,7 +383,7 @@ async function callGemini(
 		},
 	]
 
-	const requestTimeoutMs = attachments?.length ? 20_000 : 10_000
+	const requestTimeoutMs = attachments?.length ? 20_000 : 7_000
 
 	let lastError: Error | null = null
 
@@ -614,13 +392,15 @@ async function callGemini(
 
 		try {
 			const generationConfig: Record<string, unknown> = {
-				temperature: 0.75,
-				maxOutputTokens: modelSpec.maxOutputTokens,
+				temperature: isConcise ? 0.65 : 0.75,
+				// Reserve generous headroom because Gemini 3 models count hidden thinking tokens inside maxOutputTokens;
+				// concise length is enforced by the system prompt rather than hard token truncation.
+				maxOutputTokens: isConcise ? 4096 : modelSpec.maxOutputTokens,
 			}
 
 			if (modelSpec.supportsThinkingConfig) {
 				generationConfig.thinkingConfig = {
-					thinkingBudget: 1024,
+					thinkingBudget: isConcise ? 256 : 1024,
 				}
 			}
 
@@ -644,8 +424,8 @@ async function callGemini(
 
 				if (text) {
 					modelCooldownUntil.delete(modelSpec.name)
-					// If the response was cut off due to MAX_TOKENS, request a seamless continuation once
-					if (finishReason === "MAX_TOKENS" && text.length > 0) {
+					// Only request seamless continuation in normal mode (concise replies stay tight by design)
+					if (!isConcise && finishReason === "MAX_TOKENS" && text.length > 0) {
 						try {
 							const contRes = await fetch(url, {
 								method: "POST",
@@ -746,50 +526,96 @@ export function parseHoshinoAgentResponse(
 }
 
 /**
- * Chat with Hoshino AI Persona (Blue Archive), automatically grounding with local SchaleDB JSON
- * and parsing any autonomous command action.
+ * Chat with Hoshino AI Persona (Blue Archive), supporting full-throttle passive mentions,
+ * concise WhatsApp replies, curated signature noises with anti-repetition, dynamic local
+ * SchaleDB & command grounding, and isolated quoted-message context.
  */
 export async function chatWithHoshinoAgent(
 	userJid: string,
 	prompt: string,
 	options?: AIChatOptions,
 ): Promise<HoshinoAgentResponse> {
-	const scope = options?.agentId ? `${options.agentId}:${userJid}` : userJid
+	const scope =
+		options?.chatScopeKey ||
+		(options?.agentId ? `${options.agentId}:${userJid}` : userJid)
 	const cacheKey = `hoshino:${scope}`
-	const history = chatMemoryCache.get<ChatTurn[]>(cacheKey) || []
+	const history = options?.skipMemory
+		? []
+		: chatMemoryCache.get<ChatTurn[]>(cacheKey) || []
 
-	const schaleContext = await buildSchaleKnowledgeContext(prompt)
-	const combinedContext = [options?.contextInfo, schaleContext]
-		.filter(Boolean)
-		.join("\n\n")
+	const responseMode: HoshinoReplyMode = options?.responseMode ?? "normal"
+	const schaleContext = await buildSchaleKnowledgeContext(prompt, {
+		quotedText: options?.quotedTextForRag,
+		concise: responseMode === "concise",
+	})
 
-	const systemInstruction = getHoshinoSystemInstruction(
-		options?.prefix || "!",
-		combinedContext,
-	)
+	const commandCatalogText = options?.commandSummaries?.length
+		? buildCompactCommandCatalog(options.commandSummaries)
+		: undefined
+
+	const systemInstruction = options?.passiveMode
+		? buildHoshinoPersonaInstruction({
+				prefix: options?.prefix || ".",
+				mode: responseMode,
+				passiveMode: true,
+				allowBubbleSplit: options?.allowBubbleSplit,
+				maxBubbles: options?.maxBubbles,
+				recentSignatures: getRecentSignatures(scope),
+				timeEnv: resolveTimeEnvironment(options?.timezone),
+				commandCatalogText,
+				contextInfo: options?.contextInfo,
+				knowledgeContext: schaleContext || undefined,
+				quotedContext: options?.quotedContext,
+			})
+		: getHoshinoSystemInstruction(
+				options?.prefix || "!",
+				[options?.contextInfo, schaleContext].filter(Boolean).join("\n\n"),
+			)
 
 	const rawReply = await callGemini(
 		systemInstruction,
 		history,
 		prompt,
 		options?.attachments,
+		{ responseMode },
 	)
 	const parsed = parseHoshinoAgentResponse(rawReply)
-
-	// Save compact text marker (without base64 blobs) to conversation memory
-	const memoryText = options?.attachments?.length
-		? `[Media attached: ${options.attachments.map((a) => a.label || a.mimeType).join(", ")}] ${prompt}`
-		: prompt
-	history.push({ role: "user", parts: [{ text: memoryText }] })
-	history.push({ role: "model", parts: [{ text: parsed.reply || rawReply }] })
-
-	// Keep last 10 turns (5 user, 5 model)
-	if (history.length > 10) {
-		history.splice(0, history.length - 10)
+	if (parsed.reply) {
+		parsed.reply = parsed.reply.replace(/\n{3,}/g, "\n\n").trim()
+		recordUsedSignature(scope, parsed.reply)
 	}
-	chatMemoryCache.set(cacheKey, history)
+
+	if (!options?.skipMemory) {
+		// Save compact text marker (without base64 blobs) to conversation memory
+		const memoryText = options?.attachments?.length
+			? `[Media attached: ${options.attachments.map((a) => a.label || a.mimeType).join(", ")}] ${prompt}`
+			: prompt
+		history.push({ role: "user", parts: [{ text: memoryText }] })
+		history.push({ role: "model", parts: [{ text: parsed.reply || rawReply }] })
+
+		// Keep last 10 turns (5 user, 5 model)
+		if (history.length > 10) {
+			history.splice(0, history.length - 10)
+		}
+		chatMemoryCache.set(cacheKey, history)
+	}
 
 	return parsed
+}
+
+/**
+ * Convenience wrapper for Full-Throttle passive mentions & replies using the concise Hoshino persona.
+ */
+export async function chatWithHoshinoPassive(
+	userJid: string,
+	prompt: string,
+	options?: Omit<AIChatOptions, "passiveMode">,
+): Promise<HoshinoAgentResponse> {
+	return await chatWithHoshinoAgent(userJid, prompt, {
+		...options,
+		passiveMode: true,
+		responseMode: options?.responseMode ?? "concise",
+	})
 }
 
 /**

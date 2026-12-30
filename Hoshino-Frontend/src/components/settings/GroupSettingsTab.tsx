@@ -492,6 +492,14 @@ export const GroupSettingsTab: React.FC<GroupSettingsTabProps> = ({
 													title:
 														"Recover deleted text/metadata and re-send cached media (or warn if uncached)",
 												},
+												{
+													key: "aiAutoReplyEnabled" as const,
+													label: "AI Chat (Full-Throttle)",
+													checked: Boolean(group.aiAutoReplyEnabled),
+													activeColor: "var(--color-primary-cyan, #22d3ee)",
+													title:
+														"Enable Hoshino Full-Throttle AI mention/reply auto-reply (requires Agent master switch ON; auto-disables .ai/.hoshino with snapshot)",
+												},
 											].map((toggle) => (
 												<label
 													key={toggle.key}
@@ -519,6 +527,33 @@ export const GroupSettingsTab: React.FC<GroupSettingsTabProps> = ({
 													{toggle.label}
 												</label>
 											))}
+
+											{group.jid.endsWith("@g.us") && (
+												<select
+													aria-label="Group AI reply mode"
+													className="sharp-input"
+													value={group.aiReplyMode ?? ""}
+													onChange={(e) =>
+														void onUpdateGroupSettings(group.jid, {
+															aiReplyMode:
+																e.target.value === "concise" ||
+																e.target.value === "normal"
+																	? e.target.value
+																	: null,
+														})
+													}
+													style={{
+														padding: "2px 6px",
+														fontSize: "11px",
+														height: "24px",
+													}}
+													title="Override AI output length for this group"
+												>
+													<option value="">AI: Default</option>
+													<option value="concise">AI: Concise</option>
+													<option value="normal">AI: Normal</option>
+												</select>
+											)}
 										</div>
 									</div>
 								</div>

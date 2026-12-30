@@ -217,6 +217,13 @@ export interface AgentGeneralSettings {
 	antiCallAutoBlacklist?: boolean
 	autoReadStatus?: boolean
 	autoReactStatusEmoji?: string | null
+	aiAutoReplyEnabled?: boolean
+	aiAutoReplyDmEnabled?: boolean
+	aiReplyMode?: "concise" | "normal"
+	aiReactionStickerEnabled?: boolean
+	aiSplitMessagesEnabled?: boolean
+	aiCooldownSeconds?: number
+	aiTimezone?: string
 }
 
 export interface AgentBlueArchiveSettings {

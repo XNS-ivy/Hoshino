@@ -282,6 +282,13 @@ export class MigrationRepository {
 						cooldown_quota = src.cooldown_quota,
 						cooldown_warning_threshold = src.cooldown_warning_threshold,
 						cooldown_blacklist_threshold = src.cooldown_blacklist_threshold,
+						ai_auto_reply_enabled = src.ai_auto_reply_enabled,
+						ai_auto_reply_dm_enabled = src.ai_auto_reply_dm_enabled,
+						ai_reply_mode = src.ai_reply_mode,
+						ai_reaction_sticker_enabled = src.ai_reaction_sticker_enabled,
+						ai_split_messages_enabled = src.ai_split_messages_enabled,
+						ai_cooldown_seconds = src.ai_cooldown_seconds,
+						ai_timezone = src.ai_timezone,
 						updated_at = CURRENT_TIMESTAMP
 					FROM public.agents AS src
 					WHERE src.id = ${sourceAgentId} AND dst.id = ${targetAgentId}
@@ -381,13 +388,15 @@ export class MigrationRepository {
 							agent_id, jid, bot_enabled, welcome_enabled, goodbye_enabled,
 							anti_link_enabled, anti_delete_enabled, anti_viewonce_enabled,
 							custom_prefix, cooldown_enabled, cooldown_window_minutes,
-							cooldown_quota, updated_at
+							cooldown_quota, ai_auto_reply_enabled, ai_reply_mode,
+							ai_disabled_cmd_snapshot, updated_at
 						)
 						SELECT
 							${targetAgentId}, jid, bot_enabled, welcome_enabled, goodbye_enabled,
 							anti_link_enabled, anti_delete_enabled, anti_viewonce_enabled,
 							custom_prefix, cooldown_enabled, cooldown_window_minutes,
-							cooldown_quota, updated_at
+							cooldown_quota, ai_auto_reply_enabled, ai_reply_mode,
+							ai_disabled_cmd_snapshot, updated_at
 						FROM public.agent_group_settings
 						WHERE agent_id = ${sourceAgentId}
 						ON CONFLICT (agent_id, jid) DO NOTHING
