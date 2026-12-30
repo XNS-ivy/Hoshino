@@ -3,6 +3,7 @@ import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import type { CommandContext, ICommand } from "@customTypes/command"
 import { handlePassiveAfk } from "@modules/baileys/utils/afkHelper"
+import { maybeHandlePassiveAiMention } from "@modules/baileys/utils/aiMentionTrigger"
 import { markBotInitiatedDelete } from "@modules/baileys/utils/antiDelete"
 import {
 	extractMessageText,
@@ -452,7 +453,23 @@ export class CommandLoader {
 		}
 
 		if (!body) return
-		if (!matchedPrefix) return // Not a command message
+		if (!matchedPrefix) {
+			// Full-Throttle passive AI mention/reply router (never blocks command path)
+			void maybeHandlePassiveAiMention({
+				agentId,
+				sock,
+				rawMsg,
+				jid,
+				isGroup,
+				isFromBot,
+				senderJid,
+				botIdentities,
+				groupSettings,
+				activePrefix,
+				body,
+			})
+			return
+		}
 
 		const textAfterPrefix = body.slice(matchedPrefix.length).trim()
 		const parts = textAfterPrefix.split(/\s+/)
@@ -460,6 +477,28 @@ export class CommandLoader {
 		let args = parts
 
 		if (!commandName) return
+
+		// In DM chats with Full-Throttle DM active, silence explicit .ai / .hoshino commands
+		// without mutating global agent_command_toggles (so non-Full-Throttle groups keep them).
+		if (
+			!isGroup &&
+			!isFromBot &&
+			[
+				"ai",
+				"ask",
+				"gemini",
+				"gpt",
+				"hoshino",
+				"ojisan",
+				"oji-san",
+				"takanashi",
+			].includes(commandName)
+		) {
+			const agentCfg = await this.getAgentCooldownConfig(agentId)
+			if (agentCfg?.aiAutoReplyEnabled && agentCfg?.aiAutoReplyDmEnabled) {
+				return
+			}
+		}
 
 		// Security Shield 4: Limit arguments length (max 50 args)
 		if (args.length > 50) {

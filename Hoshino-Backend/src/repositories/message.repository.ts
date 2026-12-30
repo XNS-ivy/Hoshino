@@ -415,6 +415,41 @@ export class MessageRepository {
 	}
 
 	/**
+	 * Walks backward along `content.quoted.stanzaId` links in PostgreSQL to reconstruct
+	 * a reply thread ordered oldest-to-newest, guarding against cycles and oversized chains.
+	 */
+	public async getReplyChain(
+		agentId: string,
+		startMessageId: string,
+		maxHops = 5,
+	): Promise<MessageRecord[]> {
+		const safeHops = Math.max(1, Math.min(10, Math.floor(maxHops)))
+		const chain: MessageRecord[] = []
+		const visited = new Set<string>()
+		let currentId: string | undefined = startMessageId.trim()
+
+		while (currentId && chain.length < safeHops && !visited.has(currentId)) {
+			visited.add(currentId)
+			const msg = await this.getMessageById(agentId, currentId)
+			if (!msg) break
+			chain.push(msg)
+
+			const quoted = msg.content?.quoted as
+				| { stanzaId?: unknown; id?: unknown }
+				| undefined
+			const nextId =
+				typeof quoted?.stanzaId === "string"
+					? quoted.stanzaId
+					: typeof quoted?.id === "string"
+						? quoted.id
+						: undefined
+			currentId = nextId?.trim() || undefined
+		}
+
+		return chain.reverse()
+	}
+
+	/**
 	 * Merges updated content/status into an existing message record and returns the updated row.
 	 */
 	public async patchMessageContent(

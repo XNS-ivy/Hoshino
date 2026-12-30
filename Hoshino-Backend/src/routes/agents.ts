@@ -659,6 +659,17 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 					jid,
 					body,
 				)
+				if (
+					body.aiAutoReplyEnabled !== undefined ||
+					body.botEnabled !== undefined
+				) {
+					const agent = await agentRepository.findAgentById(safeAgentId)
+					await commandRepository.syncGroupAiCommandOverrides(
+						safeAgentId,
+						jid,
+						Boolean(agent?.aiAutoReplyEnabled),
+					)
+				}
 				return { success: true, data: updated }
 			} catch (error) {
 				set.status = 500
@@ -683,6 +694,10 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 				cooldownEnabled: t.Optional(t.Boolean()),
 				cooldownWindowMinutes: t.Optional(t.Nullable(t.Integer())),
 				cooldownQuota: t.Optional(t.Nullable(t.Integer())),
+				aiAutoReplyEnabled: t.Optional(t.Boolean()),
+				aiReplyMode: t.Optional(
+					t.Nullable(t.Union([t.Literal("concise"), t.Literal("normal")])),
+				),
 			}),
 		},
 	)
@@ -1343,6 +1358,13 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 					antiCallAutoBlacklist: agent.antiCallAutoBlacklist ?? false,
 					autoReadStatus: agent.autoReadStatus ?? false,
 					autoReactStatusEmoji: agent.autoReactStatusEmoji ?? null,
+					aiAutoReplyEnabled: agent.aiAutoReplyEnabled ?? false,
+					aiAutoReplyDmEnabled: agent.aiAutoReplyDmEnabled ?? false,
+					aiReplyMode: agent.aiReplyMode === "normal" ? "normal" : "concise",
+					aiReactionStickerEnabled: agent.aiReactionStickerEnabled ?? false,
+					aiSplitMessagesEnabled: agent.aiSplitMessagesEnabled ?? true,
+					aiCooldownSeconds: agent.aiCooldownSeconds ?? 4,
+					aiTimezone: agent.aiTimezone || "Asia/Jakarta",
 				},
 			}
 		} catch (error) {
@@ -1361,6 +1383,12 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 			try {
 				const safeAgentId = socketManager.sanitizeAgentId(id)
 				const updated = await agentRepository.updateAgent(safeAgentId, body)
+				if (body.aiAutoReplyEnabled !== undefined) {
+					await commandRepository.syncAgentAiCommandOverrides(
+						safeAgentId,
+						body.aiAutoReplyEnabled,
+					)
+				}
 				return {
 					success: true,
 					data: updated,
@@ -1394,6 +1422,15 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 				antiCallAutoBlacklist: t.Optional(t.Boolean()),
 				autoReadStatus: t.Optional(t.Boolean()),
 				autoReactStatusEmoji: t.Optional(t.Nullable(t.String())),
+				aiAutoReplyEnabled: t.Optional(t.Boolean()),
+				aiAutoReplyDmEnabled: t.Optional(t.Boolean()),
+				aiReplyMode: t.Optional(
+					t.Union([t.Literal("concise"), t.Literal("normal")]),
+				),
+				aiReactionStickerEnabled: t.Optional(t.Boolean()),
+				aiSplitMessagesEnabled: t.Optional(t.Boolean()),
+				aiCooldownSeconds: t.Optional(t.Integer()),
+				aiTimezone: t.Optional(t.String()),
 			}),
 		},
 	)

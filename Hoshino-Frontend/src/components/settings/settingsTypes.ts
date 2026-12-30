@@ -54,6 +54,8 @@ export interface GroupSettingsItem {
 	cooldownEnabled?: boolean
 	cooldownWindowMinutes?: number | null
 	cooldownQuota?: number | null
+	aiAutoReplyEnabled?: boolean
+	aiReplyMode?: "concise" | "normal" | null
 }
 
 export interface AutoDeleteItem {

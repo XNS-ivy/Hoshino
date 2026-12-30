@@ -96,6 +96,13 @@ export async function initAuthDatabase(): Promise<void> {
 		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS anti_call_auto_blacklist BOOLEAN DEFAULT false;`
 		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS auto_read_status BOOLEAN DEFAULT false;`
 		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS auto_react_status_emoji VARCHAR(16);`
+		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS ai_auto_reply_enabled BOOLEAN DEFAULT false;`
+		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS ai_auto_reply_dm_enabled BOOLEAN DEFAULT false;`
+		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS ai_reply_mode VARCHAR(16) DEFAULT 'concise';`
+		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS ai_reaction_sticker_enabled BOOLEAN DEFAULT false;`
+		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS ai_split_messages_enabled BOOLEAN DEFAULT true;`
+		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS ai_cooldown_seconds INT DEFAULT 4;`
+		await sql`ALTER TABLE public.agents ADD COLUMN IF NOT EXISTS ai_timezone VARCHAR(64) DEFAULT 'Asia/Jakarta';`
 
 		// 6. Create public.chats table
 		await sql`
@@ -216,6 +223,9 @@ export async function initAuthDatabase(): Promise<void> {
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS toxic_words TEXT[] DEFAULT '{}';`
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS welcome_template TEXT;`
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS goodbye_template TEXT;`
+		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS ai_auto_reply_enabled BOOLEAN DEFAULT false;`
+		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS ai_reply_mode VARCHAR(16);`
+		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS ai_disabled_cmd_snapshot JSONB;`
 
 		// 13. Create public.agent_command_toggles table
 		await sql`
