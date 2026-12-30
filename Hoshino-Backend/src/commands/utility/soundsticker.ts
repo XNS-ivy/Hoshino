@@ -1,6 +1,10 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { isExpectedUnavailableMediaError } from "@modules/baileys/socket"
 import { createProgressReporter } from "@modules/baileys/utils/progressMessage"
-import { sendSoundSticker } from "@modules/baileys/utils/soundSticker"
+import {
+	resolveDownloadableMediaMessage,
+	sendSoundSticker,
+} from "@modules/baileys/utils/soundSticker"
 import { logger } from "@utils/logger"
 import {
 	makeSoundSticker,
@@ -10,8 +14,7 @@ import {
 import { downloadMediaMessage, type proto, type WAMessage } from "baileys"
 
 type TargetMediaMessage =
-	| WAMessage
-	| { key: WAMessage["key"]; message: WAMessage["message"] }
+	WAMessage | { key: WAMessage["key"]; message: WAMessage["message"] }
 
 async function resolveVideoTarget(
 	ctx: CommandContext,
@@ -70,13 +73,23 @@ const command: ICommand = {
 				return
 			}
 
+			const resolvedMedia = resolveDownloadableMediaMessage(
+				targetMsg as WAMessage,
+			)
+			if (!resolvedMedia) {
+				await ctx.reply(
+					`❌ This message does not contain a downloadable video. If you replied to an album, please reply to a single video inside it.`,
+				)
+				return
+			}
+
 			const progress = await createProgressReporter(
 				ctx,
 				"⏳ *Converting video to WhatsApp Sound Sticker...*",
 			)
 
 			const mediaBuffer = (await downloadMediaMessage(
-				targetMsg,
+				resolvedMedia.targetMsg,
 				"buffer",
 				{},
 				{
@@ -119,6 +132,17 @@ const command: ICommand = {
 					return
 				}
 				await ctx.reply(`❌ ${error.message}`)
+				return
+			}
+
+			if (isExpectedUnavailableMediaError(error)) {
+				logger.warn(
+					"/commands/utility/soundsticker.ts",
+					`Unavailable video for sound sticker request by ${ctx.senderJid}: ${error}`,
+				)
+				await ctx.reply(
+					"❌ Video is no longer available or cannot be downloaded. Please resend the video and try again.",
+				)
 				return
 			}
 

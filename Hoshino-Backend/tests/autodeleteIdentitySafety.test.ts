@@ -6,6 +6,8 @@ import {
 	buildCommandContext,
 	extractSenderIdentities,
 	isConsistentLidPnPair,
+	resolveUserIdentities,
+	withTimeout,
 } from "../src/services/contextBuilder"
 
 function createMockSock(opts?: {
@@ -350,5 +352,29 @@ describe("Auto-Delete & LID Identity Safety", () => {
 			commandRepository.getOwners = origGetOwners
 			commandRepository.addOwner = origAddOwner
 		}
+	})
+
+	test("withTimeout resolves fallback and resolveUserIdentities skips USync for known LIDs", async () => {
+		const fallback = await withTimeout(
+			new Promise<string>(() => {}),
+			20,
+			"timed-out",
+		)
+		expect(fallback).toBe("timed-out")
+
+		const getLIDForPNSpy = mock(async () => "178409284091930@lid")
+		const sock = createMockSock({
+			getLIDForPN: getLIDForPNSpy,
+			getPNForLID: async () => null,
+		})
+
+		// Bare LID digits supplied alongside @s.whatsapp.net must skip USync getLIDForPN
+		await resolveUserIdentities(
+			sock,
+			["178409284091930@lid", "178409284091930@s.whatsapp.net"],
+			null,
+			true,
+		)
+		expect(getLIDForPNSpy).not.toHaveBeenCalled()
 	})
 })

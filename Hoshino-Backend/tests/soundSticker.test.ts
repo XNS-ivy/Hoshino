@@ -200,6 +200,15 @@ describe("Sound Sticker Wire Codec & Media Pipeline", () => {
 				message: { audioStickerMessage: { message: {} } },
 			}),
 		).toBeNull()
+		// Issue #288: albumMessage header containers carry no downloadable media
+		expect(
+			resolveDownloadableMediaMessage({
+				key: { remoteJid: "123@g.us", id: "ALBUM-1", fromMe: false },
+				message: {
+					albumMessage: { expectedImageCount: 3, expectedVideoCount: 0 },
+				},
+			}),
+		).toBeNull()
 
 		// messageParser recognizes unhydrated audioStickerMessage as sticker
 		const parsed = parseIncomingMessage({

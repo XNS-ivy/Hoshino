@@ -5,6 +5,7 @@ import {
 	getParticipantIdentities,
 	resolveUserIdentities,
 	setCachedGroupMetadata,
+	withTimeout,
 } from "@services/contextBuilder"
 
 const command: ICommand = {
@@ -50,18 +51,19 @@ const command: ICommand = {
 		let groupMeta = await ctx.getGroupMetadata()
 		const credsMe = ctx.sock.authState?.creds?.me
 		const targetDigits = targetJid.split("@")[0]?.replace(/[^0-9]/g, "") || ""
-		const initialCandidates = [
+		const initialCandidates = commandRepository.normalizeJidList([
 			targetJid,
-			...(targetDigits.length >= 6
+			...(targetDigits.length >= 6 && !targetJid.endsWith("@lid")
 				? [`${targetDigits}@lid`, `${targetDigits}@s.whatsapp.net`]
 				: []),
-		]
+		])
 
+		// Resolve locally first to avoid hanging on slow WhatsApp USync lookups
 		let targetIdentities = await resolveUserIdentities(
 			ctx.sock,
 			initialCandidates,
 			groupMeta,
-			true,
+			false,
 		)
 		let matchedParticipant = findGroupParticipant(
 			groupMeta?.participants,
@@ -70,7 +72,11 @@ const command: ICommand = {
 
 		if (!matchedParticipant) {
 			try {
-				const freshMeta = await ctx.sock.groupMetadata(ctx.jid)
+				const freshMeta = await withTimeout(
+					ctx.sock.groupMetadata(ctx.jid),
+					8_000,
+					null,
+				)
 				if (freshMeta) {
 					setCachedGroupMetadata(ctx.jid, freshMeta, ctx.sock)
 					groupMeta = freshMeta
@@ -78,7 +84,7 @@ const command: ICommand = {
 						ctx.sock,
 						initialCandidates,
 						groupMeta,
-						true,
+						false,
 					)
 					matchedParticipant = findGroupParticipant(
 						groupMeta.participants,
@@ -86,6 +92,19 @@ const command: ICommand = {
 					)
 				}
 			} catch {}
+		}
+
+		if (!matchedParticipant && !targetJid.endsWith("@lid")) {
+			targetIdentities = await resolveUserIdentities(
+				ctx.sock,
+				targetIdentities,
+				groupMeta,
+				true,
+			)
+			matchedParticipant = findGroupParticipant(
+				groupMeta?.participants,
+				targetIdentities,
+			)
 		}
 
 		if (matchedParticipant) {
@@ -100,7 +119,7 @@ const command: ICommand = {
 			ctx.sock,
 			[ctx.sock.user?.id, ctx.sock.user?.lid, credsMe?.id, credsMe?.lid],
 			groupMeta,
-			true,
+			false,
 		)
 
 		if (targetIdentities.some((id) => botIdentities.includes(id))) {
