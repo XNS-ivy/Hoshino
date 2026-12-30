@@ -22,6 +22,7 @@ export interface GroupSettings {
 	goodbyeEnabled: boolean
 	antiLinkEnabled?: boolean
 	antiToxicEnabled?: boolean
+	antiDeleteEnabled?: boolean
 	toxicWords?: string[]
 	welcomeTemplate?: string | null
 	goodbyeTemplate?: string | null
@@ -400,6 +401,7 @@ export class CommandRepository {
 				goodbye_enabled as "goodbyeEnabled", 
 				COALESCE(anti_link_enabled, false) as "antiLinkEnabled",
 				COALESCE(anti_toxic_enabled, false) as "antiToxicEnabled",
+				COALESCE(anti_delete_enabled, false) as "antiDeleteEnabled",
 				COALESCE(toxic_words, '{}'::text[]) as "toxicWords",
 				welcome_template as "welcomeTemplate",
 				goodbye_template as "goodbyeTemplate",
@@ -419,6 +421,7 @@ export class CommandRepository {
 				goodbyeEnabled: false,
 				antiLinkEnabled: false,
 				antiToxicEnabled: false,
+				antiDeleteEnabled: false,
 				toxicWords: [],
 				welcomeTemplate: null,
 				goodbyeTemplate: null,
@@ -439,7 +442,7 @@ export class CommandRepository {
 			WITH group_jids AS (
 				SELECT jid, name as subject, updated_at FROM public.chats WHERE agent_id = ${agentId} AND jid LIKE '%@g.us'
 				UNION
-				SELECT jid, NULL as subject, updated_at FROM public.agent_group_settings WHERE agent_id = ${agentId} AND jid LIKE '%@g.us'
+				SELECT jid, NULL as subject, updated_at FROM public.agent_group_settings WHERE agent_id = ${agentId} AND (jid LIKE '%@g.us' OR COALESCE(anti_delete_enabled, false) = true)
 				UNION
 				SELECT jid, NULL as subject, updated_at FROM public.agent_group_commands WHERE agent_id = ${agentId} AND jid LIKE '%@g.us'
 			)
@@ -452,6 +455,7 @@ export class CommandRepository {
 				COALESCE(s.goodbye_enabled, false) as "goodbyeEnabled",
 				COALESCE(s.anti_link_enabled, false) as "antiLinkEnabled",
 				COALESCE(s.anti_toxic_enabled, false) as "antiToxicEnabled",
+				COALESCE(s.anti_delete_enabled, false) as "antiDeleteEnabled",
 				COALESCE(s.toxic_words, '{}'::text[]) as "toxicWords",
 				s.welcome_template as "welcomeTemplate",
 				s.goodbye_template as "goodbyeTemplate",
@@ -488,6 +492,8 @@ export class CommandRepository {
 			settings.antiLinkEnabled ?? current.antiLinkEnabled ?? false
 		const antiToxicEnabled =
 			settings.antiToxicEnabled ?? current.antiToxicEnabled ?? false
+		const antiDeleteEnabled =
+			settings.antiDeleteEnabled ?? current.antiDeleteEnabled ?? false
 		const toxicWords =
 			settings.toxicWords !== undefined
 				? Array.from(
@@ -527,13 +533,13 @@ export class CommandRepository {
 		await sql`
 			INSERT INTO public.agent_group_settings (
 				agent_id, jid, bot_enabled, welcome_enabled, goodbye_enabled,
-				anti_link_enabled, anti_toxic_enabled, toxic_words,
+				anti_link_enabled, anti_toxic_enabled, anti_delete_enabled, toxic_words,
 				welcome_template, goodbye_template, custom_prefix,
 				cooldown_enabled, cooldown_window_minutes, cooldown_quota, updated_at
 			)
 			VALUES (
 				${agentId}, ${groupJid}, ${botEnabled}, ${welcomeEnabled}, ${goodbyeEnabled},
-				${antiLinkEnabled}, ${antiToxicEnabled}, ${toxicWordsLiteral}::text[],
+				${antiLinkEnabled}, ${antiToxicEnabled}, ${antiDeleteEnabled}, ${toxicWordsLiteral}::text[],
 				${welcomeTemplate}, ${goodbyeTemplate}, ${customPrefix},
 				${cooldownEnabled}, ${cooldownWindowMinutes ?? null}, ${cooldownQuota ?? null}, CURRENT_TIMESTAMP
 			)
@@ -544,6 +550,7 @@ export class CommandRepository {
 				goodbye_enabled = EXCLUDED.goodbye_enabled,
 				anti_link_enabled = EXCLUDED.anti_link_enabled,
 				anti_toxic_enabled = EXCLUDED.anti_toxic_enabled,
+				anti_delete_enabled = EXCLUDED.anti_delete_enabled,
 				toxic_words = EXCLUDED.toxic_words,
 				welcome_template = EXCLUDED.welcome_template,
 				goodbye_template = EXCLUDED.goodbye_template,
@@ -562,6 +569,7 @@ export class CommandRepository {
 			goodbyeEnabled,
 			antiLinkEnabled,
 			antiToxicEnabled,
+			antiDeleteEnabled,
 			toxicWords,
 			welcomeTemplate,
 			goodbyeTemplate,

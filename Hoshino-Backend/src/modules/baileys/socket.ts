@@ -32,6 +32,7 @@ import {
 } from "./handlers/group.handler"
 import { handleMessagesUpsert } from "./handlers/message.handler"
 import type { AgentSession } from "./types"
+import { handleAntiDeleteEvent } from "./utils/antiDelete"
 import { createBaileysLogger } from "./utils/baileysLogger"
 import { normalizeIncomingMuteEndTime } from "./utils/chatConsoleHelper"
 import { resolveGroupSubject } from "./utils/groupHelper"
@@ -455,12 +456,26 @@ export class SocketManager {
 				await this.runEventSection(safeAgentId, "messages.delete", async () => {
 					for (const delKey of deletedKeys) {
 						if (!delKey.id) continue
+						if (delKey.remoteJid) {
+							await handleAntiDeleteEvent({
+								agentId: safeAgentId,
+								sock,
+								chatJid: delKey.remoteJid,
+								msgId: delKey.id,
+								messageStore,
+							})
+						}
 						const updated = await messageRepository.patchMessageContent(
 							safeAgentId,
 							delKey.id,
 							(current) => ({
 								content: {
 									...current.content,
+									...(current.content.originalText === undefined &&
+									typeof current.content.text === "string" &&
+									current.content.deleted !== true
+										? { originalText: current.content.text }
+										: {}),
 									deleted: true,
 									text: "This message was deleted",
 								},

@@ -27,6 +27,7 @@ import {
 	type WAMessageUpdate,
 	type WASocket,
 } from "baileys"
+import { handleAntiDeleteEvent } from "./antiDelete"
 import { handleInteractiveSendNackFallback } from "./commandMenuPanel"
 import { handleGroupModeration } from "./groupModeration"
 
@@ -666,14 +667,26 @@ export async function handleMessagesUpdateEvents(
 			}
 		}
 
-		// Sync revoked (deleted for everyone) messages in PostgreSQL & broadcast live update
+		// Sync revoked (deleted for everyone) messages: run hybrid Anti-Delete before overwriting DB row
 		if (update.messageStubType === WAMessageStubType.REVOKE) {
+			await handleAntiDeleteEvent({
+				agentId,
+				sock: ctx.sock,
+				chatJid,
+				msgId,
+				messageStore,
+			})
 			const updatedRecord = await messageRepository.patchMessageContent(
 				agentId,
 				msgId,
 				(current) => ({
 					content: {
 						...current.content,
+						...(current.content.originalText === undefined &&
+						typeof current.content.text === "string" &&
+						current.content.deleted !== true
+							? { originalText: current.content.text }
+							: {}),
 						deleted: true,
 						text: "This message was deleted",
 					},

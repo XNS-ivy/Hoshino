@@ -1,5 +1,6 @@
 import { node as nodeAdapter } from "@elysiajs/node"
 import { socketManager } from "@modules/baileys/socket"
+import { markBotInitiatedDelete } from "@modules/baileys/utils/antiDelete"
 import {
 	buildLastMessageListForChat,
 	buildOutgoingMessageContent,
@@ -239,6 +240,7 @@ export const messageRoutes = new Elysia({
 							"Revoking for everyone is only allowed on your own outgoing messages",
 						)
 					}
+					markBotInitiatedDelete(safeAgentId, targetKey.id)
 					await sock.sendMessage(normalizedJid, { delete: targetKey })
 					updatedRecord = await messageRepository.patchMessageContent(
 						safeAgentId,

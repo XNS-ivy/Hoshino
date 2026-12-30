@@ -3,6 +3,7 @@ import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import type { CommandContext, ICommand } from "@customTypes/command"
 import { handlePassiveAfk } from "@modules/baileys/utils/afkHelper"
+import { markBotInitiatedDelete } from "@modules/baileys/utils/antiDelete"
 import {
 	extractMessageText,
 	handleGroupModeration,
@@ -377,6 +378,7 @@ export class CommandLoader {
 				)
 			} else {
 				try {
+					markBotInitiatedDelete(agentId, key.id)
 					await sock.sendMessage(jid, { delete: key })
 					logger.info(
 						"/services/commandLoader.ts",

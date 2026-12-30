@@ -8,6 +8,7 @@ import {
 	type WAMessage,
 	type WASocket,
 } from "baileys"
+import { markBotInitiatedDelete } from "./antiDelete"
 
 const EXTERNAL_LINK_PATTERN =
 	/(?:https?:\/\/[^\s]+|www\.[^\s]+|chat\.whatsapp\.com\/[A-Za-z0-9]+|whatsapp\.com\/channel\/[A-Za-z0-9]+|wa\.me\/[0-9+]+|t\.me\/[A-Za-z0-9_]+)/i
@@ -219,6 +220,7 @@ export async function handleGroupModeration(
 		if (!ownerRole && !isAdmin) {
 			if (isBotAdmin) {
 				try {
+					markBotInitiatedDelete(agentId, rawMsg.key.id)
 					await sock.sendMessage(jid, { delete: rawMsg.key })
 					const cleanSender = commandRepository.normalizeJid(senderJid)
 					const tagNum = cleanSender.split("@")[0] || "member"
@@ -260,6 +262,7 @@ export async function handleGroupModeration(
 			if (!ownerRole && !isAdmin) {
 				if (isBotAdmin) {
 					try {
+						markBotInitiatedDelete(agentId, rawMsg.key.id)
 						await sock.sendMessage(jid, { delete: rawMsg.key })
 						const cleanSender = commandRepository.normalizeJid(senderJid)
 						const tagNum = cleanSender.split("@")[0] || "member"

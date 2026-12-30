@@ -1,4 +1,5 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
+import { markBotInitiatedDelete } from "@modules/baileys/utils/antiDelete"
 import { commandRepository } from "@repositories/command.repository"
 import { resolveUserIdentities } from "@services/contextBuilder"
 
@@ -56,6 +57,7 @@ const command: ICommand = {
 			}
 
 			// Delete target quoted message
+			markBotInitiatedDelete(ctx.agentId, targetId)
 			await ctx.sock.sendMessage(ctx.jid, {
 				delete: {
 					remoteJid: ctx.jid,
@@ -67,6 +69,7 @@ const command: ICommand = {
 
 			// Delete command trigger message if bot has admin rights or sender is bot itself
 			if (isBotAdmin || ctx.rawMsg.key.fromMe) {
+				markBotInitiatedDelete(ctx.agentId, ctx.rawMsg.key.id)
 				await ctx.sock.sendMessage(ctx.jid, {
 					delete: ctx.rawMsg.key,
 				})

@@ -49,7 +49,11 @@ export const GroupSettingsTab: React.FC<GroupSettingsTabProps> = ({
 		if (!jid.includes("@")) {
 			jid = `${jid}@g.us`
 		}
-		await onUpdateGroupSettings(jid, { botEnabled: true })
+		const isGroup = jid.endsWith("@g.us")
+		await onUpdateGroupSettings(
+			jid,
+			isGroup ? { botEnabled: true } : { antiDeleteEnabled: true },
+		)
 		setNewGroupJid("")
 		onRefreshGroups?.()
 	}
@@ -479,6 +483,14 @@ export const GroupSettingsTab: React.FC<GroupSettingsTabProps> = ({
 													activeColor: "var(--color-status-red)",
 													title:
 														"Automatically delete non-admin messages containing blocked toxic words",
+												},
+												{
+													key: "antiDeleteEnabled" as const,
+													label: "Anti-Delete",
+													checked: Boolean(group.antiDeleteEnabled),
+													activeColor: "var(--color-primary-pink)",
+													title:
+														"Recover deleted text/metadata and re-send cached media (or warn if uncached)",
 												},
 											].map((toggle) => (
 												<label
