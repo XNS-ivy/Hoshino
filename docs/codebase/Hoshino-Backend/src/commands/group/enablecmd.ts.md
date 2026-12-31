@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-25
+updated: 2026-12-31
 ---
 
 # `Hoshino-Backend/src/commands/group/enablecmd.ts`
@@ -8,9 +8,9 @@ updated: 2026-12-25
 **Source**: [enablecmd.ts](../../../../../../Hoshino-Backend/src/commands/group/enablecmd.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 69
+- **Lines**: 99
 - **Symbols**: 1
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `command` | `command` | [L6-L66](../../../../../../Hoshino-Backend/src/commands/group/enablecmd.ts#L6-L66) | `const command: ICommand = {` |
+| `command` | `command` | [L6-L96](../../../../../../Hoshino-Backend/src/commands/group/enablecmd.ts#L6-L96) | `const command: ICommand = {` |

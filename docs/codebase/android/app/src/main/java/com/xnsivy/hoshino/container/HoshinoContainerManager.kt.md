@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, android-source]
-updated: 2026-12-29
+updated: 2026-12-31
 ---
 
 # `android/app/src/main/java/com/xnsivy/hoshino/container/HoshinoContainerManager.kt`

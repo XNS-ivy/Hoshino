@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-25
+updated: 2026-12-31
 ---
 
 # `Hoshino-Backend/src/repositories/migration.repository.ts`
@@ -8,7 +8,7 @@ updated: 2026-12-25
 **Source**: [migration.repository.ts](../../../../../Hoshino-Backend/src/repositories/migration.repository.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 634
+- **Lines**: 643
 - **Symbols**: 10
 
 | Symbol | Kind | Lines | Summary / Signature |
@@ -20,6 +20,6 @@ updated: 2026-12-25
 | `MigrationPreview` | `interface` | [L42-L55](../../../../../Hoshino-Backend/src/repositories/migration.repository.ts#L42-L55) | `export interface MigrationPreview {` |
 | `MigrateAgentOptions` | `interface` | [L57-L63](../../../../../Hoshino-Backend/src/repositories/migration.repository.ts#L57-L63) | `export interface MigrateAgentOptions {` |
 | `MigrateAgentResult` | `interface` | [L65-L74](../../../../../Hoshino-Backend/src/repositories/migration.repository.ts#L65-L74) | `export interface MigrateAgentResult {` |
-| `MigrationRepository` | `class` | [L76-L631](../../../../../Hoshino-Backend/src/repositories/migration.repository.ts#L76-L631) | `export class MigrationRepository {` |
+| `MigrationRepository` | `class` | [L76-L640](../../../../../Hoshino-Backend/src/repositories/migration.repository.ts#L76-L640) | `export class MigrationRepository {` |
 | `MigrationRepository.constructor` | `method` | [L79-L79](../../../../../Hoshino-Backend/src/repositories/migration.repository.ts#L79-L79) | `private constructor() {}` |
 | `MigrationRepository.getInstance` | `method` | [L81-L86](../../../../../Hoshino-Backend/src/repositories/migration.repository.ts#L81-L86) | `public static getInstance(): MigrationRepository {` |

@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-25
+updated: 2026-12-31
 ---
 
 # `Hoshino-Backend/src/commands/group/autodelete.ts`
@@ -8,9 +8,9 @@ updated: 2026-12-25
 **Source**: [autodelete.ts](../../../../../../Hoshino-Backend/src/commands/group/autodelete.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 143
+- **Lines**: 107
 - **Symbols**: 1
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `command` | `command` | [L10-L140](../../../../../../Hoshino-Backend/src/commands/group/autodelete.ts#L10-L140) | `const command: ICommand = {` |
+| `command` | `command` | [L10-L104](../../../../../../Hoshino-Backend/src/commands/group/autodelete.ts#L10-L104) | `const command: ICommand = {` |

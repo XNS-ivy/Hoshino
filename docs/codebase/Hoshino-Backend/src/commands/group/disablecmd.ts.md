@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-25
+updated: 2026-12-31
 ---
 
 # `Hoshino-Backend/src/commands/group/disablecmd.ts`
@@ -8,9 +8,9 @@ updated: 2026-12-25
 **Source**: [disablecmd.ts](../../../../../../Hoshino-Backend/src/commands/group/disablecmd.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 81
+- **Lines**: 115
 - **Symbols**: 1
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `command` | `command` | [L6-L78](../../../../../../Hoshino-Backend/src/commands/group/disablecmd.ts#L6-L78) | `const command: ICommand = {` |
+| `command` | `command` | [L13-L112](../../../../../../Hoshino-Backend/src/commands/group/disablecmd.ts#L13-L112) | `const command: ICommand = {` |

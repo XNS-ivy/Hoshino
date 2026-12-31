@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, frontend-source]
-updated: 2026-12-25
+updated: 2026-12-31
 ---
 
 # `Hoshino-Frontend/src/components/settings/GroupSettingsTab.tsx`
@@ -8,7 +8,7 @@ updated: 2026-12-25
 **Source**: [GroupSettingsTab.tsx](../../../../../../Hoshino-Frontend/src/components/settings/GroupSettingsTab.tsx) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 533
+- **Lines**: 580
 - **Symbols**: 2
 
 | Symbol | Kind | Lines | Summary / Signature |

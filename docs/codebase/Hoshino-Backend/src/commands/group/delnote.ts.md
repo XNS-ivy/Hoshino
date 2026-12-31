@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-25
+updated: 2026-12-31
 ---
 
 # `Hoshino-Backend/src/commands/group/delnote.ts`
@@ -8,9 +8,9 @@ updated: 2026-12-25
 **Source**: [delnote.ts](../../../../../../Hoshino-Backend/src/commands/group/delnote.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 36
+- **Lines**: 62
 - **Symbols**: 1
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `command` | `command` | [L7-L33](../../../../../../Hoshino-Backend/src/commands/group/delnote.ts#L7-L33) | `const command: ICommand = {` |
+| `command` | `command` | [L7-L55](../../../../../../Hoshino-Backend/src/commands/group/delnote.ts#L7-L55) | `const command: ICommand = {` |
