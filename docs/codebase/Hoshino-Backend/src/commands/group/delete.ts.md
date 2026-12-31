@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-25
+updated: 2026-12-31
 ---
 
 # `Hoshino-Backend/src/commands/group/delete.ts`
@@ -8,9 +8,9 @@ updated: 2026-12-25
 **Source**: [delete.ts](../../../../../../Hoshino-Backend/src/commands/group/delete.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 81
+- **Lines**: 84
 - **Symbols**: 1
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `command` | `command` | [L5-L78](../../../../../../Hoshino-Backend/src/commands/group/delete.ts#L5-L78) | `const command: ICommand = {` |
+| `command` | `command` | [L6-L81](../../../../../../Hoshino-Backend/src/commands/group/delete.ts#L6-L81) | `const command: ICommand = {` |

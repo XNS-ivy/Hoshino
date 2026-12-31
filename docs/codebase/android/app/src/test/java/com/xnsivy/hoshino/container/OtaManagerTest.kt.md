@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, android-source]
-updated: 2026-12-25
+updated: 2026-12-31
 ---
 
 # `android/app/src/test/java/com/xnsivy/hoshino/container/OtaManagerTest.kt`

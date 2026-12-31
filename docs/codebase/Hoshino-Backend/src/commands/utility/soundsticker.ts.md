@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, backend-source]
-updated: 2026-12-25
+updated: 2026-12-31
 ---
 
 # `Hoshino-Backend/src/commands/utility/soundsticker.ts`
@@ -8,11 +8,11 @@ updated: 2026-12-25
 **Source**: [soundsticker.ts](../../../../../../Hoshino-Backend/src/commands/utility/soundsticker.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 135
+- **Lines**: 159
 - **Symbols**: 3
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `TargetMediaMessage` | `type` | [L12-L14](../../../../../../Hoshino-Backend/src/commands/utility/soundsticker.ts#L12-L14) | `type TargetMediaMessage =` |
-| `resolveVideoTarget` | `function` | [L16-L48](../../../../../../Hoshino-Backend/src/commands/utility/soundsticker.ts#L16-L48) | `async function resolveVideoTarget(` |
-| `command` | `command` | [L50-L132](../../../../../../Hoshino-Backend/src/commands/utility/soundsticker.ts#L50-L132) | `const command: ICommand = {` |
+| `TargetMediaMessage` | `type` | [L16-L17](../../../../../../Hoshino-Backend/src/commands/utility/soundsticker.ts#L16-L17) | `type TargetMediaMessage =` |
+| `resolveVideoTarget` | `function` | [L19-L51](../../../../../../Hoshino-Backend/src/commands/utility/soundsticker.ts#L19-L51) | `async function resolveVideoTarget(` |
+| `command` | `command` | [L53-L156](../../../../../../Hoshino-Backend/src/commands/utility/soundsticker.ts#L53-L156) | `const command: ICommand = {` |
