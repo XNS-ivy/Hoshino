@@ -7,6 +7,7 @@ import {
 	invalidateCachedGroupMetadata,
 	resolveUserIdentities,
 	setCachedGroupMetadata,
+	withTimeout,
 } from "@services/contextBuilder"
 import type { GroupMetadata, GroupParticipant, WASocket } from "baileys"
 
@@ -218,7 +219,12 @@ export async function extractTargetJidsFromContext(
 	const mentions = (await ctx.getMentions()).filter(Boolean)
 	candidates.push(...mentions)
 
-	for (const arg of args) {
+	const expandedArgs = args
+		.flatMap((token) => token.split(","))
+		.map((token) => token.trim())
+		.filter(Boolean)
+
+	for (const arg of expandedArgs) {
 		const cleanDigits = arg.replace(/[^0-9]/g, "")
 		if (cleanDigits.length >= 6 && cleanDigits.length <= 16) {
 			const normalized = commandRepository.normalizeJid(
@@ -255,7 +261,7 @@ export async function resolveBotIdentities(
 		sock,
 		[sock.user?.id, sock.user?.lid, credsMe?.id, credsMe?.lid],
 		groupMeta,
-		true,
+		false,
 	)
 }
 
@@ -271,18 +277,19 @@ export async function resolveGroupTarget(
 ): Promise<ResolvedGroupTarget> {
 	let groupMeta = initialMeta
 	const targetDigits = targetJid.split("@")[0]?.replace(/[^0-9]/g, "") || ""
-	const initialCandidates = [
+	const initialCandidates = commandRepository.normalizeJidList([
 		targetJid,
-		...(targetDigits.length >= 6
+		...(targetDigits.length >= 6 && !targetJid.endsWith("@lid")
 			? [`${targetDigits}@lid`, `${targetDigits}@s.whatsapp.net`]
 			: []),
-	]
+	])
 
+	// Resolve locally first (cache + groupMetadata + auth.keys) to avoid hanging on slow USync lookups
 	let targetIdentities = await resolveUserIdentities(
 		sock,
 		initialCandidates,
 		groupMeta,
-		true,
+		false,
 	)
 	let matchedParticipant = findGroupParticipant(
 		groupMeta?.participants,
@@ -291,7 +298,11 @@ export async function resolveGroupTarget(
 
 	if (!matchedParticipant) {
 		try {
-			const freshMeta = await sock.groupMetadata(groupJid)
+			const freshMeta = await withTimeout(
+				sock.groupMetadata(groupJid),
+				8_000,
+				null,
+			)
 			if (freshMeta) {
 				setCachedGroupMetadata(groupJid, freshMeta, sock)
 				groupMeta = freshMeta
@@ -299,7 +310,7 @@ export async function resolveGroupTarget(
 					sock,
 					initialCandidates,
 					groupMeta,
-					true,
+					false,
 				)
 				matchedParticipant = findGroupParticipant(
 					groupMeta.participants,
@@ -307,6 +318,19 @@ export async function resolveGroupTarget(
 				)
 			}
 		} catch {}
+	}
+
+	if (!matchedParticipant && !targetJid.endsWith("@lid")) {
+		targetIdentities = await resolveUserIdentities(
+			sock,
+			targetIdentities,
+			groupMeta,
+			true,
+		)
+		matchedParticipant = findGroupParticipant(
+			groupMeta?.participants,
+			targetIdentities,
+		)
 	}
 
 	if (matchedParticipant) {

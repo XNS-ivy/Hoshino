@@ -1,101 +1,78 @@
 import type { CommandContext, ICommand } from "@customTypes/command"
-import { commandRepository } from "@repositories/command.repository"
 import {
-	findGroupParticipant,
-	getParticipantIdentities,
-	resolveUserIdentities,
-} from "@services/contextBuilder"
+	extractTargetJidsFromContext,
+	resolveGroupTarget,
+} from "@modules/baileys/utils/groupHelper"
+import { commandRepository } from "@repositories/command.repository"
 
 const command: ICommand = {
 	name: ["disableautodelete", "delautodelete"],
 	category: "group",
-	description: "Remove user from auto-delete list",
-	usage: ["disableautodelete @user", "delautodelete @user"],
+	description: "Remove user(s) from auto-delete list",
+	usage: [
+		"disableautodelete @user",
+		"disableautodelete @user1 @user2",
+		"delautodelete 6281234567890, 6289876543210",
+		"disableautodelete (replying to message)",
+	],
 	inGroup: true,
 	inGroupAccess: "admin",
 	textOnly: true,
 	execute: async (args: string[], ctx: CommandContext) => {
-		const mentions = (await ctx.getMentions()).filter(Boolean)
-		const quoted = await ctx.getQuotedMessage()
-		let targetJid = mentions.length > 0 ? mentions[0] : null
-
-		if (!targetJid && args.length > 0) {
-			for (const arg of args) {
-				const cleanDigits = arg.replace(/[^0-9]/g, "")
-				if (cleanDigits.length >= 6 && cleanDigits.length <= 16) {
-					const candidate = commandRepository.normalizeJid(
-						arg.includes("@") ? arg : cleanDigits,
-					)
-					if (candidate && !candidate.endsWith("@g.us")) {
-						targetJid = candidate
-						break
-					}
-				}
-			}
-		}
-
-		if (!targetJid && quoted?.senderJid) {
-			targetJid = commandRepository.normalizeJid(quoted.senderJid)
-		}
-
-		if (!targetJid) {
+		const targets = await extractTargetJidsFromContext(ctx, args)
+		if (targets.length === 0) {
 			await ctx.reply(
-				`❌ Mention user or reply to their message to remove from auto-delete!\nExample: *${ctx.prefix}disableautodelete @user*`,
+				`❌ Mention user(s) or reply to their message to remove from auto-delete!\nExample: *${ctx.prefix}disableautodelete @user1 @user2*`,
 			)
 			return
 		}
 
-		const groupMeta = await ctx.getGroupMetadata()
-		const targetDigits = targetJid.split("@")[0]?.replace(/[^0-9]/g, "") || ""
-		const initialCandidates = commandRepository.normalizeJidList([
-			targetJid,
-			...(targetDigits.length >= 6 && !targetJid.endsWith("@lid")
-				? [`${targetDigits}@lid`, `${targetDigits}@s.whatsapp.net`]
-				: []),
-		])
+		let groupMeta = await ctx.getGroupMetadata()
+		const seenIdentities = new Set<string>()
+		const removed: string[] = []
 
-		// Resolve locally first (cache + groupMetadata + auth.keys) to avoid hanging on USync
-		let targetIdentities = await resolveUserIdentities(
-			ctx.sock,
-			initialCandidates,
-			groupMeta,
-			false,
-		)
-		let matchedParticipant = findGroupParticipant(
-			groupMeta?.participants,
-			targetIdentities,
-		)
-		if (!matchedParticipant && !targetJid.endsWith("@lid")) {
-			targetIdentities = await resolveUserIdentities(
+		for (const targetJid of targets) {
+			const resolved = await resolveGroupTarget(
 				ctx.sock,
-				targetIdentities,
+				ctx.jid,
+				targetJid,
 				groupMeta,
-				true,
 			)
-			matchedParticipant = findGroupParticipant(
-				groupMeta?.participants,
-				targetIdentities,
-			)
-		}
-		if (matchedParticipant) {
-			for (const pid of getParticipantIdentities(matchedParticipant)) {
-				if (!targetIdentities.includes(pid)) {
-					targetIdentities.push(pid)
-				}
+			groupMeta = resolved.groupMeta
+
+			if (resolved.targetIdentities.some((id) => seenIdentities.has(id))) {
+				continue
 			}
+			for (const id of resolved.targetIdentities) {
+				seenIdentities.add(id)
+			}
+
+			const targetDigits =
+				resolved.inputJid.split("@")[0]?.replace(/[^0-9]/g, "") || ""
+			const fallbackCandidates = commandRepository.normalizeJidList([
+				resolved.inputJid,
+				...(targetDigits.length >= 6 && !resolved.inputJid.endsWith("@lid")
+					? [`${targetDigits}@lid`, `${targetDigits}@s.whatsapp.net`]
+					: []),
+			])
+
+			await commandRepository.removeAutoDelete(
+				ctx.agentId,
+				resolved.targetIdentities.length > 0
+					? resolved.targetIdentities
+					: fallbackCandidates,
+				ctx.jid,
+			)
+
+			const displayJid = resolved.matchedParticipant?.id
+				? commandRepository.normalizeJid(resolved.matchedParticipant.id)
+				: resolved.preferredJid
+			removed.push(displayJid)
 		}
 
-		await commandRepository.removeAutoDelete(
-			ctx.agentId,
-			targetIdentities.length > 0 ? targetIdentities : initialCandidates,
-			ctx.jid,
-		)
-		const displayJid = matchedParticipant?.id
-			? commandRepository.normalizeJid(matchedParticipant.id)
-			: targetJid
 		await ctx.reply({
-			text: `✅ User *@${displayJid.split("@")[0]}* removed from Auto-Delete list for *this group*.`,
-			mentions: [displayJid],
+			text: `✅ *Removed from Auto-Delete (this group):* ${removed.map((j) => `*@${j.split("@")[0]}*`).join(", ")}`,
+			mentions: removed,
 		})
 	},
 }
