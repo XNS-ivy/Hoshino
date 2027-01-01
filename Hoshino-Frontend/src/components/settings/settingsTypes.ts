@@ -56,6 +56,7 @@ export interface GroupSettingsItem {
 	cooldownQuota?: number | null
 	aiAutoReplyEnabled?: boolean
 	aiReplyMode?: "concise" | "normal" | null
+	birthdayAnnounceEnabled?: boolean
 }
 
 export interface AutoDeleteItem {

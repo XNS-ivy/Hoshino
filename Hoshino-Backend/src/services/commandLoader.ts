@@ -17,6 +17,7 @@ import {
 } from "@repositories/agent.repository"
 import { commandRepository } from "@repositories/command.repository"
 import { analytics } from "@services/analytics"
+import { maybeHandlePassiveBirthdayWish } from "@services/birthdayClaimService"
 import { logger } from "@utils/logger"
 import type { WAMessage, WASocket } from "baileys"
 import NodeCache from "node-cache"
@@ -465,6 +466,19 @@ export class CommandLoader {
 				senderJid,
 				botIdentities,
 				groupSettings,
+				activePrefix,
+				body,
+			})
+			// Passive student birthday wish claim router (zero DB queries unless wish keyword matches)
+			void maybeHandlePassiveBirthdayWish({
+				agentId,
+				sock,
+				rawMsg,
+				jid,
+				isGroup,
+				isFromBot,
+				senderIdentities,
+				birthdayAnnounceEnabled: groupSettings?.birthdayAnnounceEnabled,
 				activePrefix,
 				body,
 			})

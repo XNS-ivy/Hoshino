@@ -25,6 +25,7 @@ export interface AgentBlueArchiveSettings {
 	bountyDropMultiplier: number
 	bondXpMultiplier: number
 	relationshipRewardPyroxenes: number
+	birthdayRewardPyroxenes: number
 	createdAt?: string
 	updatedAt?: string
 }
@@ -54,6 +55,7 @@ export const DEFAULT_BLUEARCHIVE_SETTINGS: Omit<
 	bountyDropMultiplier: 1.0,
 	bondXpMultiplier: 1.0,
 	relationshipRewardPyroxenes: 20,
+	birthdayRewardPyroxenes: 600,
 }
 
 export interface SenseiProfile {
@@ -224,6 +226,7 @@ export class GachaRepository {
 			relationshipRewardPyroxenes: Number(
 				r.relationship_reward_pyroxenes ?? 20,
 			),
+			birthdayRewardPyroxenes: Number(r.birthday_reward_pyroxenes ?? 600),
 			createdAt: r.created_at?.toISOString?.(),
 			updatedAt: r.updated_at?.toISOString?.(),
 		}
@@ -267,6 +270,7 @@ export class GachaRepository {
 				bounty_drop_multiplier,
 				bond_xp_multiplier,
 				relationship_reward_pyroxenes,
+				birthday_reward_pyroxenes,
 				updated_at
 			) VALUES (
 				${agentId},
@@ -291,6 +295,7 @@ export class GachaRepository {
 				${merged.bountyDropMultiplier},
 				${merged.bondXpMultiplier},
 				${merged.relationshipRewardPyroxenes},
+				${merged.birthdayRewardPyroxenes},
 				CURRENT_TIMESTAMP
 			)
 			ON CONFLICT (agent_id) DO UPDATE SET
@@ -315,6 +320,7 @@ export class GachaRepository {
 				bounty_drop_multiplier = EXCLUDED.bounty_drop_multiplier,
 				bond_xp_multiplier = EXCLUDED.bond_xp_multiplier,
 				relationship_reward_pyroxenes = EXCLUDED.relationship_reward_pyroxenes,
+				birthday_reward_pyroxenes = EXCLUDED.birthday_reward_pyroxenes,
 				updated_at = CURRENT_TIMESTAMP
 		`
 
