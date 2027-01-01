@@ -2,6 +2,7 @@ import type React from "react"
 import { useState } from "react"
 import {
 	BarChart3,
+	Bot,
 	Bug,
 	Cookie,
 	Database,
@@ -23,6 +24,7 @@ interface NavbarProps {
 	onOpenCreateModal: () => void
 	onOpenDatabaseModal?: () => void
 	onOpenCookiesModal?: () => void
+	onOpenAiStudioModal?: () => void
 	onOpenCrashlyticsModal?: () => void
 	onOpenAnalyticsModal?: () => void
 	openCrashCount?: number
@@ -38,6 +40,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 	onOpenCreateModal,
 	onOpenDatabaseModal,
 	onOpenCookiesModal,
+	onOpenAiStudioModal,
 	onOpenCrashlyticsModal,
 	onOpenAnalyticsModal,
 	openCrashCount = 0,
@@ -96,6 +99,13 @@ export const Navbar: React.FC<NavbarProps> = ({
 			badge: cookieCount > 0 ? cookieCount : undefined,
 			title: "Manage yt-dlp Downloader Cookies (*-cookie.txt)",
 			onClick: onOpenCookiesModal,
+		},
+		{
+			key: "ai-studio",
+			label: "AI Studio",
+			icon: <Bot size={14} color="var(--color-primary-pink)" />,
+			title: "Manage AI Provider API Keys, Models, Benchmark & Playground",
+			onClick: onOpenAiStudioModal,
 		},
 	].filter((item) => Boolean(item.onClick))
 

@@ -8,7 +8,7 @@ updated: 2027-01-01
 **Source**: [ai.ts](../../../../../Hoshino-Backend/src/utils/ai.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 713
+- **Lines**: 772
 - **Symbols**: 26
 
 | Symbol | Kind | Lines | Summary / Signature |
@@ -30,12 +30,12 @@ updated: 2027-01-01
 | `extractGeminiCandidateText` | `function` | [L309-L312](../../../../../Hoshino-Backend/src/utils/ai.ts#L309-L312) | Extracts all non-thought text parts from a Gemini candidate response so multi-part answers are never truncated. |
 | `buildGeminiUserParts` | `function` | [L338-L356](../../../../../Hoshino-Backend/src/utils/ai.ts#L338-L356) | Builds the Gemini user turn parts array combining optional inline media payloads with text prompt. |
 | `callGemini` | `function` | [L362-L367](../../../../../Hoshino-Backend/src/utils/ai.ts#L362-L367) | Calls Google Gemini REST API with multi-turn history, high output token budget, relaxed game/command safety thresholds, multi-part extraction, and automatic continuation if cut off by MAX_TOKENS. |
-| `parseHoshinoAgentResponse` | `function` | [L501-L526](../../../../../Hoshino-Backend/src/utils/ai.ts#L501-L526) | Parses any '[ [EXECUTE_CMD: command \| args...] ]' and '[ [MOOD: ...] ]' tags from Hoshino's response. |
-| `chatWithHoshinoAgent` | `function` | [L533-L604](../../../../../Hoshino-Backend/src/utils/ai.ts#L533-L604) | Chat with Hoshino AI Persona (Blue Archive), supporting full-throttle passive mentions, concise WhatsApp replies, curated signature noises with anti-repetition, dynamic local SchaleDB & command grounding, and isolated quoted-message context. |
-| `chatWithHoshinoPassive` | `function` | [L609-L619](../../../../../Hoshino-Backend/src/utils/ai.ts#L609-L619) | Convenience wrapper for Full-Throttle passive mentions & replies using the concise Hoshino persona. |
-| `chatWithHoshino` | `function` | [L624-L631](../../../../../Hoshino-Backend/src/utils/ai.ts#L624-L631) | Backwards-compatible wrapper for chatting with Hoshino AI Persona (returns text reply). |
-| `chatWithGeneralAI` | `function` | [L636-L672](../../../../../Hoshino-Backend/src/utils/ai.ts#L636-L672) | Chat with General AI Assistant (strictly isolated from Hoshino persona, with SchaleDB fact grounding if queried). |
-| `runGeminiTask` | `function` | [L678-L684](../../../../../Hoshino-Backend/src/utils/ai.ts#L678-L684) | Executes a single-shot stateless Gemini prompt (with optional media attachments) without polluting per-user chat memory or invoking SchaleDB context lookups. |
-| `resetHoshinoMemory` | `function` | [L689-L694](../../../../../Hoshino-Backend/src/utils/ai.ts#L689-L694) | Clears Hoshino AI persona conversation memory for a user. |
-| `resetGeneralAIMemory` | `function` | [L699-L704](../../../../../Hoshino-Backend/src/utils/ai.ts#L699-L704) | Clears General AI conversation memory for a user. |
-| `resetAIMemory` | `function` | [L709-L712](../../../../../Hoshino-Backend/src/utils/ai.ts#L709-L712) | Clears all AI conversation memory for a user. |
+| `parseHoshinoAgentResponse` | `function` | [L560-L585](../../../../../Hoshino-Backend/src/utils/ai.ts#L560-L585) | Parses any '[ [EXECUTE_CMD: command \| args...] ]' and '[ [MOOD: ...] ]' tags from Hoshino's response. |
+| `chatWithHoshinoAgent` | `function` | [L592-L663](../../../../../Hoshino-Backend/src/utils/ai.ts#L592-L663) | Chat with Hoshino AI Persona (Blue Archive), supporting full-throttle passive mentions, concise WhatsApp replies, curated signature noises with anti-repetition, dynamic local SchaleDB & command grounding, and isolated quoted-message context. |
+| `chatWithHoshinoPassive` | `function` | [L668-L678](../../../../../Hoshino-Backend/src/utils/ai.ts#L668-L678) | Convenience wrapper for Full-Throttle passive mentions & replies using the concise Hoshino persona. |
+| `chatWithHoshino` | `function` | [L683-L690](../../../../../Hoshino-Backend/src/utils/ai.ts#L683-L690) | Backwards-compatible wrapper for chatting with Hoshino AI Persona (returns text reply). |
+| `chatWithGeneralAI` | `function` | [L695-L731](../../../../../Hoshino-Backend/src/utils/ai.ts#L695-L731) | Chat with General AI Assistant (strictly isolated from Hoshino persona, with SchaleDB fact grounding if queried). |
+| `runGeminiTask` | `function` | [L737-L743](../../../../../Hoshino-Backend/src/utils/ai.ts#L737-L743) | Executes a single-shot stateless Gemini prompt (with optional media attachments) without polluting per-user chat memory or invoking SchaleDB context lookups. |
+| `resetHoshinoMemory` | `function` | [L748-L753](../../../../../Hoshino-Backend/src/utils/ai.ts#L748-L753) | Clears Hoshino AI persona conversation memory for a user. |
+| `resetGeneralAIMemory` | `function` | [L758-L763](../../../../../Hoshino-Backend/src/utils/ai.ts#L758-L763) | Clears General AI conversation memory for a user. |
+| `resetAIMemory` | `function` | [L768-L771](../../../../../Hoshino-Backend/src/utils/ai.ts#L768-L771) | Clears all AI conversation memory for a user. |

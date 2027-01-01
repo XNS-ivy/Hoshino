@@ -67,3 +67,4 @@ updated: 2026-12-25
 - [[tasks/solved/TASK-054-ba-quiz-and-downloader-probe|TASK-054 — Blue Archive Quiz (`3x/day`, `60` Pyroxenes) & Reddit/Bilibili Live Probe]] (`2026-12-25`)
 - [[tasks/solved/TASK-056-fix-android-ota-probe-timeout-and-restart-race|TASK-056 — Fix Android OTA `v2.7.0` 60s Probe Timeout & `:container` Restart Race (`v2.7.1`)]] (`2026-12-29`)
 - [[tasks/solved/TASK-057-student-birthday-announcements|TASK-057 — Student Birthday Announcements, Dynamic Sharp Banners & Pyroxene Claims]] (`2027-01-01`)
+- [[tasks/solved/TASK-058-multi-provider-ai-and-model-tester|TASK-058 — Multi-Provider AI API Key Vault, Model Fetcher, Quality Benchmark & Chatbot Playground (`v2.10.0`)]] (`2027-01-01`)

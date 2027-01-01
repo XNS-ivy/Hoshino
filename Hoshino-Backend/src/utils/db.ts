@@ -638,6 +638,48 @@ export async function initAuthDatabase(): Promise<void> {
 		`
 		await sql`CREATE INDEX IF NOT EXISTS idx_birthday_claims_day ON public.student_birthday_claims(agent_id, day_key, character_key);`
 
+		// 30. Create public.ai_providers table (Multi-provider encrypted API key vault, OTA-safe in PGlite/PostgreSQL)
+		await sql`
+			CREATE TABLE IF NOT EXISTS public.ai_providers (
+				id VARCHAR(64) PRIMARY KEY,
+				provider_type VARCHAR(32) NOT NULL,
+				display_name VARCHAR(120) NOT NULL,
+				base_url TEXT,
+				encrypted_api_key TEXT,
+				key_hint VARCHAR(32),
+				enabled BOOLEAN NOT NULL DEFAULT true,
+				priority INT NOT NULL DEFAULT 100,
+				selected_model VARCHAR(200),
+				fallback_model VARCHAR(200),
+				supports_vision BOOLEAN NOT NULL DEFAULT false,
+				supports_audio BOOLEAN NOT NULL DEFAULT false,
+				allow_private_url BOOLEAN NOT NULL DEFAULT false,
+				last_models_cache JSONB NOT NULL DEFAULT '[]'::jsonb,
+				last_models_fetched_at TIMESTAMPTZ,
+				last_test_status VARCHAR(24),
+				last_test_latency_ms INT,
+				last_test_summary JSONB,
+				last_tested_at TIMESTAMPTZ,
+				updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+			);
+		`
+
+		// 31. Create public.ai_routing_settings table (Per-capability default provider & model selection)
+		await sql`
+			CREATE TABLE IF NOT EXISTS public.ai_routing_settings (
+				scope_id VARCHAR(255) PRIMARY KEY,
+				chat_provider_id VARCHAR(64),
+				chat_model VARCHAR(200),
+				vision_provider_id VARCHAR(64),
+				vision_model VARCHAR(200),
+				audio_provider_id VARCHAR(64),
+				audio_model VARCHAR(200),
+				utility_provider_id VARCHAR(64),
+				utility_model VARCHAR(200),
+				updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+			);
+		`
+
 		logger.system(
 			"/utils/db.ts",
 			"PostgreSQL auth schema, agents, chats, messages, interactive_messages, reminders, afk, group_notes, gacha, momotalk, database_settings, crashlytics, and analytics tables initialized successfully",

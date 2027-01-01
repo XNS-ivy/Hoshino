@@ -74,6 +74,9 @@ export function redactSensitiveText(text: string): string {
 			"$1[REDACTED]",
 		)
 		.replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, "[REDACTED_API_KEY]")
+		.replace(/\bsk-(?:ant|or|proj)?-?[0-9A-Za-z_-]{20,}\b/g, "[REDACTED_API_KEY]")
+		.replace(/\bgsk_[0-9A-Za-z_-]{20,}\b/g, "[REDACTED_API_KEY]")
+		.replace(/((?:x-api-key|api-key)["']?\s*[:=]\s*["']?)[^\s"',}]+/gi, "$1[REDACTED]")
 		.replace(/\b(Bearer\s+)[A-Za-z0-9\-._~+/]+=*/gi, "$1[REDACTED]")
 }
 

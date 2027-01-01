@@ -7,6 +7,7 @@ import { MetricsSummary } from "../components/dashboard/MetricsSummary"
 import { Navbar } from "../components/dashboard/Navbar"
 import { AnalyticsModal } from "../components/modals/AnalyticsModal"
 import { AuthModal } from "../components/modals/AuthModal"
+import { AIProvidersModal } from "../components/modals/AIProvidersModal"
 import { CookiesModal } from "../components/modals/CookiesModal"
 import { CrashlyticsModal } from "../components/modals/CrashlyticsModal"
 import { CreateAgentModal } from "../components/modals/CreateAgentModal"
@@ -37,6 +38,7 @@ export const AgentListPage: React.FC = () => {
 	const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
 	const [isDatabaseModalOpen, setIsDatabaseModalOpen] = useState(false)
 	const [isCookiesModalOpen, setIsCookiesModalOpen] = useState(false)
+	const [isAiStudioModalOpen, setIsAiStudioModalOpen] = useState(false)
 	const [isCrashlyticsModalOpen, setIsCrashlyticsModalOpen] = useState(false)
 	const [isAnalyticsModalOpen, setIsAnalyticsModalOpen] = useState(false)
 	const [openCrashCount, setOpenCrashCount] = useState(0)
@@ -192,6 +194,10 @@ export const AgentListPage: React.FC = () => {
 						logAnalyticsEvent("modal_open", { modal: "cookies" })
 						setIsCookiesModalOpen(true)
 					}}
+					onOpenAiStudioModal={() => {
+						logAnalyticsEvent("modal_open", { modal: "ai_studio" })
+						setIsAiStudioModalOpen(true)
+					}}
 					onOpenCrashlyticsModal={() => {
 						logAnalyticsEvent("modal_open", { modal: "crashlytics" })
 						setIsCrashlyticsModalOpen(true)
@@ -273,6 +279,11 @@ export const AgentListPage: React.FC = () => {
 				isOpen={isCookiesModalOpen}
 				onClose={() => setIsCookiesModalOpen(false)}
 				onCountChanged={(count) => setCookieCount(count)}
+			/>
+
+			<AIProvidersModal
+				isOpen={isAiStudioModalOpen}
+				onClose={() => setIsAiStudioModalOpen(false)}
 			/>
 
 			{isCrashlyticsModalOpen && (

@@ -3,6 +3,7 @@ import { cors } from "@elysiajs/cors"
 import { node as nodeAdapter } from "@elysiajs/node"
 import { socketManager } from "@modules/baileys/socket"
 import { agentRoutes } from "@routes/agents"
+import { aiRoutes } from "@routes/ai"
 import { analyticsRoutes } from "@routes/analytics"
 import { cookieRoutes } from "@routes/cookies"
 import { crashlyticsRoutes } from "@routes/crashlytics"
@@ -43,6 +44,7 @@ function normalizeApiRoute(pathname: string): string {
 		.replace(/\/messages\/[^/]+/, "/messages/:msgId")
 		.replace(/\/issues\/\d+/, "/issues/:id")
 		.replace(/^\/api\/cookies\/[^/]+/, "/api/cookies/:platform")
+		.replace(/^\/api\/ai\/providers\/[^/]+/, "/api/ai/providers/:id")
 }
 
 function shouldSkipHttpAnalytics(method: string, pathname: string): boolean {
@@ -185,6 +187,7 @@ const app = new Elysia(
 		return { status: "online", service: "Hoshino Backend" }
 	})
 	.use(agentRoutes)
+	.use(aiRoutes)
 	.use(messageRoutes)
 	.use(databaseRoutes)
 	.use(cookieRoutes)

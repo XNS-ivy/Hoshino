@@ -366,10 +366,37 @@ async function callGemini(
 	attachments?: AIMediaAttachment[],
 	config?: { responseMode?: HoshinoReplyMode },
 ): Promise<string> {
-	const apiKey = process.env.GEMINI_API_KEY
+	const { completeWithAiRouter, resolveActiveGeminiApiKey } = await import(
+		"@services/aiRouter"
+	)
+	const apiKey = await resolveActiveGeminiApiKey()
 	if (!apiKey) {
+		if (!attachments?.length) {
+			const fallbackMessages = [
+				...history
+					.map((turn) => ({
+						role: (turn.role === "model" ? "assistant" : "user") as
+							| "user"
+							| "assistant",
+						content: turn.parts
+							.map((p) => ("text" in p ? p.text : ""))
+							.join("")
+							.trim(),
+					}))
+					.filter((m) => m.content.length > 0),
+				{ role: "user" as const, content: newMessage },
+			]
+			const routed = await completeWithAiRouter("chat", {
+				systemInstruction,
+				messages: fallbackMessages,
+				maxTokens: config?.responseMode === "concise" ? 512 : 1200,
+				temperature: config?.responseMode === "concise" ? 0.65 : 0.75,
+				timeoutMs: 20_000,
+			})
+			return routed.text
+		}
 		throw new Error(
-			"GEMINI_API_KEY is not configured in .env. Please add your Gemini API Key.",
+			"GEMINI_API_KEY is not configured. Open AI Studio in the Web Console or add it to .env.",
 		)
 	}
 
@@ -489,6 +516,38 @@ async function callGemini(
 			)
 			lastError =
 				fetchErr instanceof Error ? fetchErr : new Error(String(fetchErr))
+		}
+	}
+
+	if (!attachments?.length) {
+		try {
+			const fallbackMessages = [
+				...history
+					.map((turn) => ({
+						role: (turn.role === "model" ? "assistant" : "user") as
+							| "user"
+							| "assistant",
+						content: turn.parts
+							.map((p) => ("text" in p ? p.text : ""))
+							.join("")
+							.trim(),
+					}))
+					.filter((m) => m.content.length > 0),
+				{ role: "user" as const, content: newMessage },
+			]
+			const routed = await completeWithAiRouter("chat", {
+				systemInstruction,
+				messages: fallbackMessages,
+				maxTokens: config?.responseMode === "concise" ? 512 : 1200,
+				temperature: config?.responseMode === "concise" ? 0.65 : 0.75,
+				timeoutMs: 20_000,
+			})
+			if (routed.text) return routed.text
+		} catch (routerErr) {
+			logger.warn(
+				"/utils/ai.ts",
+				`Multi-provider fallback after Gemini failure also failed: ${routerErr}`,
+			)
 		}
 	}
 

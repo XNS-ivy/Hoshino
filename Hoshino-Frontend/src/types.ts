@@ -802,5 +802,133 @@ declare global {
 	}
 }
 
+export type AiProviderType =
+	| "gemini"
+	| "openai"
+	| "anthropic"
+	| "openrouter"
+	| "groq"
+	| "deepseek"
+	| "local_llm"
+	| "custom"
+
+export type AiTestStatus = "pass" | "warn" | "fail"
+export type AiSpeedTier = "fast" | "normal" | "slow"
+
+export interface AiModelInfo {
+	id: string
+	name: string
+	contextLength?: number
+	supportsVision: boolean
+	supportsAudio: boolean
+	supportsReasoning: boolean
+	isFree?: boolean
+	description?: string
+}
+
+export interface AiQualityCheckItem {
+	id: string
+	label: string
+	status: AiTestStatus
+	latencyMs: number
+	detail: string
+	preview?: string
+}
+
+export interface AiQualityReport {
+	mode: "quick" | "quality" | "custom"
+	providerId: string
+	model: string
+	status: AiTestStatus
+	score: number
+	speedTier: AiSpeedTier
+	latencyMs: number
+	finishReason: string | null
+	promptTokens?: number
+	completionTokens?: number
+	checks: AiQualityCheckItem[]
+	previewText: string
+	error?: string
+	testedAt: string
+}
+
+export interface AiProviderItem {
+	id: string
+	providerType: AiProviderType
+	displayName: string
+	baseUrl: string | null
+	defaultBaseUrl: string | null
+	envVarName: string | null
+	configured: boolean
+	keySource: "db" | "env" | "none"
+	keyHint: string | null
+	requiresApiKey: boolean
+	enabled: boolean
+	priority: number
+	selectedModel: string | null
+	fallbackModel: string | null
+	supportsVision: boolean
+	supportsAudio: boolean
+	allowPrivateUrl: boolean
+	isCustom: boolean
+	lastModelsCache: AiModelInfo[]
+	lastModelsFetchedAt: string | null
+	lastTestStatus: AiTestStatus | null
+	lastTestLatencyMs: number | null
+	lastTestSummary: AiQualityReport | null
+	lastTestedAt: string | null
+}
+
+export interface AiRoutingSettings {
+	scopeId: string
+	chatProviderId: string | null
+	chatModel: string | null
+	visionProviderId: string | null
+	visionModel: string | null
+	audioProviderId: string | null
+	audioModel: string | null
+	utilityProviderId: string | null
+	utilityModel: string | null
+	updatedAt?: string | null
+}
+
+export interface AiCompareEntry {
+	providerId: string
+	displayName: string
+	model: string
+	status: AiTestStatus
+	speedTier: AiSpeedTier
+	latencyMs: number
+	finishReason: string | null
+	promptTokens?: number
+	completionTokens?: number
+	text: string
+	error?: string
+}
+
+export type AiPlaygroundMode =
+	| "hoshino_concise"
+	| "hoshino_normal"
+	| "general"
+	| "custom"
+
+export interface AiPlaygroundTurn {
+	role: "user" | "assistant"
+	content: string
+	meta?: {
+		providerId: string
+		model: string
+		latencyMs: number
+		speedTier: AiSpeedTier
+		finishReason: string | null
+		promptTokens?: number
+		completionTokens?: number
+		mood?: string
+		action?: { command: string; args: string[] } | null
+	}
+	error?: boolean
+}
+
+
 
 
