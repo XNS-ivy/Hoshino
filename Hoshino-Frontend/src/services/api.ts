@@ -1,5 +1,12 @@
 import type {
 	Agent,
+	AiCompareEntry,
+	AiModelInfo,
+	AiPlaygroundMode,
+	AiProviderItem,
+	AiProviderType,
+	AiQualityReport,
+	AiRoutingSettings,
 	AnalyticsAppRecord,
 	AnalyticsBlueArchiveStats,
 	AnalyticsCommandStats,
@@ -750,6 +757,215 @@ export async function triageCrashIssue(
 		throw new Error(
 			json.message || "Failed to analyze crash issue with local AI engine",
 		)
+	}
+	return json.data
+}
+
+export async function listAiProviders(): Promise<AiProviderItem[]> {
+	const res = await fetch(`${API_BASE_URL}/api/ai/providers`)
+	const json: ApiResponse<AiProviderItem[]> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to load AI providers")
+	}
+	return json.data
+}
+
+export async function saveAiProvider(
+	id: string,
+	payload: {
+		providerType?: AiProviderType
+		displayName?: string
+		baseUrl?: string | null
+		apiKey?: string | null
+		clearApiKey?: boolean
+		enabled?: boolean
+		priority?: number
+		selectedModel?: string | null
+		fallbackModel?: string | null
+		supportsVision?: boolean
+		supportsAudio?: boolean
+		allowPrivateUrl?: boolean
+	},
+): Promise<AiProviderItem> {
+	const res = await fetch(
+		`${API_BASE_URL}/api/ai/providers/${encodeURIComponent(id)}`,
+		{
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(payload),
+		},
+	)
+	const json: ApiResponse<AiProviderItem> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to save AI provider")
+	}
+	return json.data
+}
+
+export async function createCustomAiProvider(payload: {
+	displayName: string
+	baseUrl: string
+	apiKey?: string | null
+	selectedModel?: string | null
+	supportsVision?: boolean
+	supportsAudio?: boolean
+	allowPrivateUrl?: boolean
+	priority?: number
+}): Promise<AiProviderItem> {
+	const res = await fetch(`${API_BASE_URL}/api/ai/providers/custom`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(payload),
+	})
+	const json: ApiResponse<AiProviderItem> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to add custom AI provider")
+	}
+	return json.data
+}
+
+export async function deleteAiProvider(id: string): Promise<void> {
+	const res = await fetch(
+		`${API_BASE_URL}/api/ai/providers/${encodeURIComponent(id)}`,
+		{ method: "DELETE" },
+	)
+	const json: ApiResponse<unknown> = await res.json()
+	if (!res.ok || !json.success) {
+		throw new Error(json.message || "Failed to remove AI provider")
+	}
+}
+
+export async function fetchAiProviderModels(
+	id: string,
+	overrides?: {
+		apiKey?: string
+		baseUrl?: string
+		providerType?: AiProviderType
+		allowPrivateUrl?: boolean
+	},
+): Promise<AiModelInfo[]> {
+	const res = await fetch(
+		`${API_BASE_URL}/api/ai/providers/${encodeURIComponent(id)}/models`,
+		{
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(overrides ?? {}),
+		},
+	)
+	const json: ApiResponse<AiModelInfo[]> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to fetch models")
+	}
+	return json.data
+}
+
+export async function testAiProvider(
+	id: string,
+	payload: {
+		mode: "quick" | "quality" | "custom"
+		model?: string
+		customPrompt?: string
+		apiKey?: string
+		baseUrl?: string
+		allowPrivateUrl?: boolean
+	},
+): Promise<AiQualityReport> {
+	const res = await fetch(
+		`${API_BASE_URL}/api/ai/providers/${encodeURIComponent(id)}/test`,
+		{
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(payload),
+		},
+	)
+	const json: ApiResponse<AiQualityReport> = await res.json()
+	if (!json.data) {
+		throw new Error(json.message || "Failed to test AI provider")
+	}
+	return json.data
+}
+
+export async function compareAiProviders(payload: {
+	targets: Array<{ providerId: string; model?: string }>
+	prompt: string
+	systemInstruction?: string
+}): Promise<AiCompareEntry[]> {
+	const res = await fetch(`${API_BASE_URL}/api/ai/compare`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(payload),
+	})
+	const json: ApiResponse<AiCompareEntry[]> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to compare AI providers")
+	}
+	return json.data
+}
+
+export async function getAiRoutingSettings(): Promise<AiRoutingSettings> {
+	const res = await fetch(`${API_BASE_URL}/api/ai/routing`)
+	const json: ApiResponse<AiRoutingSettings> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to load AI routing settings")
+	}
+	return json.data
+}
+
+export async function saveAiRoutingSettings(
+	payload: Partial<AiRoutingSettings>,
+): Promise<AiRoutingSettings> {
+	const res = await fetch(`${API_BASE_URL}/api/ai/routing`, {
+		method: "PUT",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(payload),
+	})
+	const json: ApiResponse<AiRoutingSettings> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Failed to save AI routing settings")
+	}
+	return json.data
+}
+
+export async function sendAiPlaygroundChat(payload: {
+	providerId: string
+	model?: string
+	mode: AiPlaygroundMode
+	customSystemPrompt?: string
+	temperature?: number
+	messages: Array<{ role: "user" | "assistant"; content: string }>
+}): Promise<{
+	reply: string
+	rawText: string
+	providerId: string
+	model: string
+	latencyMs: number
+	speedTier: "fast" | "normal" | "slow"
+	finishReason: string | null
+	promptTokens?: number
+	completionTokens?: number
+	mood?: string
+	action?: { command: string; args: string[] } | null
+}> {
+	const res = await fetch(`${API_BASE_URL}/api/ai/playground`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(payload),
+	})
+	const json: ApiResponse<{
+		reply: string
+		rawText: string
+		providerId: string
+		model: string
+		latencyMs: number
+		speedTier: "fast" | "normal" | "slow"
+		finishReason: string | null
+		promptTokens?: number
+		completionTokens?: number
+		mood?: string
+		action?: { command: string; args: string[] } | null
+	}> = await res.json()
+	if (!res.ok || !json.success || !json.data) {
+		throw new Error(json.message || "Playground request failed")
 	}
 	return json.data
 }

@@ -8,8 +8,8 @@ updated: 2027-01-01
 **Source**: [types.ts](../../../../Hoshino-Frontend/src/types.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Frontend Source
-- **Lines**: 807
-- **Symbols**: 64
+- **Lines**: 935
+- **Symbols**: 75
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
@@ -77,3 +77,14 @@ updated: 2027-01-01
 | `ChatUnreadSummaryResult` | `interface` | [L769-L778](../../../../Hoshino-Frontend/src/types.ts#L769-L778) | `export interface ChatUnreadSummaryResult {` |
 | `CrashTriageResult` | `interface` | [L780-L789](../../../../Hoshino-Frontend/src/types.ts#L780-L789) | `export interface CrashTriageResult {` |
 | `HoshinoAndroidBridge` | `interface` | [L791-L797](../../../../Hoshino-Frontend/src/types.ts#L791-L797) | `export interface HoshinoAndroidBridge {` |
+| `AiProviderType` | `type` | [L805-L827](../../../../Hoshino-Frontend/src/types.ts#L805-L827) | `export type AiProviderType =` |
+| `AiTestStatus` | `type` | [L815-L827](../../../../Hoshino-Frontend/src/types.ts#L815-L827) | `export type AiTestStatus = "pass" \| "warn" \| "fail"` |
+| `AiSpeedTier` | `type` | [L816-L827](../../../../Hoshino-Frontend/src/types.ts#L816-L827) | `export type AiSpeedTier = "fast" \| "normal" \| "slow"` |
+| `AiModelInfo` | `interface` | [L818-L827](../../../../Hoshino-Frontend/src/types.ts#L818-L827) | `export interface AiModelInfo {` |
+| `AiQualityCheckItem` | `interface` | [L829-L836](../../../../Hoshino-Frontend/src/types.ts#L829-L836) | `export interface AiQualityCheckItem {` |
+| `AiQualityReport` | `interface` | [L838-L853](../../../../Hoshino-Frontend/src/types.ts#L838-L853) | `export interface AiQualityReport {` |
+| `AiProviderItem` | `interface` | [L855-L880](../../../../Hoshino-Frontend/src/types.ts#L855-L880) | `export interface AiProviderItem {` |
+| `AiRoutingSettings` | `interface` | [L882-L893](../../../../Hoshino-Frontend/src/types.ts#L882-L893) | `export interface AiRoutingSettings {` |
+| `AiCompareEntry` | `interface` | [L895-L907](../../../../Hoshino-Frontend/src/types.ts#L895-L907) | `export interface AiCompareEntry {` |
+| `AiPlaygroundMode` | `type` | [L909-L930](../../../../Hoshino-Frontend/src/types.ts#L909-L930) | `export type AiPlaygroundMode =` |
+| `AiPlaygroundTurn` | `interface` | [L915-L930](../../../../Hoshino-Frontend/src/types.ts#L915-L930) | `export interface AiPlaygroundTurn {` |
