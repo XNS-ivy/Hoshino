@@ -54,14 +54,62 @@ function escapeRegexLiteral(text: string): string {
 	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 }
 
-function normalizeTextForWordFilter(raw: string): {
-	clean: string
-	collapsed: string
-} {
-	const clean = raw.replace(/[\u200B-\u200D\uFEFF\u00AD]/g, "").toLowerCase()
+const INVISIBLE_CHARS_REGEX =
+	/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD]/g
+const COMBINING_MARKS_REGEX = /[\u0300-\u036f]/g
+const SINGLE_CHAR_RUN_REGEX =
+	/(^|[^a-z0-9])([a-z0-9](?:[\s._*\-•]+[a-z0-9]){2,})(?=$|[^a-z0-9])/gi
+
+const LEET_CHAR_MAP: Record<string, string> = {
+	"4": "a",
+	"@": "a",
+	"0": "o",
+	"1": "i",
+	"!": "i",
+	"3": "e",
+	"5": "s",
+	$: "s",
+	"7": "t",
+	"8": "b",
+	"6": "g",
+}
+
+function stripInvisibleAndCompatibility(raw: string): string {
+	// NFKD + explicit combining mark range (non-ICU safe for Android nodejs-mobile v18.20.4)
+	return raw
+		.normalize("NFKD")
+		.replace(COMBINING_MARKS_REGEX, "")
+		.replace(INVISIBLE_CHARS_REGEX, "")
+}
+
+function foldLeetspeak(text: string): string {
+	return text.replace(/[4@01!35$786]/g, (ch) => LEET_CHAR_MAP[ch] ?? ch)
+}
+
+function collapseSingleCharRuns(text: string): string {
+	return text.replace(SINGLE_CHAR_RUN_REGEX, (_match, lead: string, run: string) => {
+		return `${lead}${run.replace(/[\s._*\-•]+/g, "")}`
+	})
+}
+
+function normalizeTextForWordFilter(raw: string): string[] {
+	const clean = stripInvisibleAndCompatibility(raw).toLowerCase()
 	// Collapse 3+ repeated characters ("gobloook" -> "goblok") while preserving natural doubles ("cook", "class").
 	const collapsed = clean.replace(/(.)\1{2,}/gu, "$1")
-	return { clean, collapsed }
+	const leetFolded = foldLeetspeak(clean)
+	const leetCollapsed = leetFolded.replace(/(.)\1{2,}/gu, "$1")
+	const deSpaced = collapseSingleCharRuns(leetFolded)
+	const deSpacedCollapsed = deSpaced.replace(/(.)\1{2,}/gu, "$1")
+	return Array.from(
+		new Set([
+			clean,
+			collapsed,
+			leetFolded,
+			leetCollapsed,
+			deSpaced,
+			deSpacedCollapsed,
+		]),
+	)
 }
 
 function buildToxicWordPattern(word: string): RegExp {
@@ -91,18 +139,18 @@ export function containsToxicWord(
 ): string | null {
 	if (!text) return null
 	const bounded = text.length > 4000 ? text.slice(0, 4000) : text
-	const { clean, collapsed } = normalizeTextForWordFilter(bounded)
+	const variants = normalizeTextForWordFilter(bounded)
 
 	const dictionary =
 		customWords.length > 0
 			? customWords
-					.map((w) => w.trim().toLowerCase())
+					.map((w) => stripInvisibleAndCompatibility(w).trim().toLowerCase())
 					.filter((w) => w.length >= 2 && w.length <= 64)
 			: DEFAULT_TOXIC_WORDS
 
 	for (const word of dictionary) {
 		const pattern = buildToxicWordPattern(word)
-		if (pattern.test(clean) || pattern.test(collapsed)) {
+		if (variants.some((variant) => pattern.test(variant))) {
 			return word
 		}
 	}
@@ -163,7 +211,8 @@ export function extractMessageText(m: proto.IMessage): string {
 export function containsExternalLink(text: string): boolean {
 	if (!text) return false
 	const bounded = text.length > 4000 ? text.slice(0, 4000) : text
-	return EXTERNAL_LINK_PATTERN.test(bounded)
+	const clean = stripInvisibleAndCompatibility(bounded)
+	return EXTERNAL_LINK_PATTERN.test(clean)
 }
 
 /**

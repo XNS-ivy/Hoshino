@@ -8,12 +8,12 @@ updated: 2027-01-01
 **Source**: [commandLoader.ts](../../../../../Hoshino-Backend/src/services/commandLoader.ts) · **Index**: [[codebase/INDEX|Codebase Symbol Index]] · **Hub**: [[README|Internal Memory Hub]]
 
 - **Category**: Backend Source
-- **Lines**: 1260
+- **Lines**: 1261
 - **Symbols**: 7
 
 | Symbol | Kind | Lines | Summary / Signature |
 | :--- | :--- | :--- | :--- |
-| `CommandLoader` | `class` | [L32-L1257](../../../../../Hoshino-Backend/src/services/commandLoader.ts#L32-L1257) | `export class CommandLoader {` |
+| `CommandLoader` | `class` | [L32-L1258](../../../../../Hoshino-Backend/src/services/commandLoader.ts#L32-L1258) | `export class CommandLoader {` |
 | `CommandLoader.constructor` | `method` | [L51-L51](../../../../../Hoshino-Backend/src/services/commandLoader.ts#L51-L51) | `private constructor() {}` |
 | `CommandLoader.getInstance` | `method` | [L53-L58](../../../../../Hoshino-Backend/src/services/commandLoader.ts#L53-L58) | `public static getInstance(): CommandLoader {` |
 | `CommandLoader.init` | `method` | [L121-L144](../../../../../Hoshino-Backend/src/services/commandLoader.ts#L121-L144) | Dynamically loads all commands from src/commands directory. |

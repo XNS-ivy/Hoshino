@@ -1,7 +1,7 @@
 ---
 tags: [memory, backend, baileys, utils, moderation, antilink, antitoxic]
 aliases: [GroupModeration, groupModeration.ts, handleGroupModeration, extractMessageText, containsExternalLink]
-updated: 2026-12-09
+updated: 2027-01-01
 ---
 
 # 🛡️ Baileys Group Auto-Moderation (`groupModeration.ts`)
@@ -22,13 +22,13 @@ updated: 2026-12-09
 ## 🔧 Functions
 
 ### `containsToxicWord(text: string, customWords?: string[]): string | null`
-Strips invisible zero-width characters (`\u200B-\u200D`, `\uFEFF`, `\u00AD`), collapses 3+ character elongations (`gobloook` -> `goblok` while preserving double-char words like `cook` and `class`), and matches custom or default blocked words on alphanumeric boundaries including trailing emphasis and Indonesian suffixes (`-nya`, `-mu`, `-ku`, `-lah`) for terms `>= 4` chars.
+Applies **non-ICU safe** `NFKD` normalization + explicit combining-mark strip (`[\u0300-\u036f]`), strips invisible zero-width/bidi/soft-hyphen characters, lowercases, folds leetspeak substitutions (`4/@->a`, `0->o`, `1/!->i`, `3->e`, `5/$->s`, `7->t`, `8->b`, `6->g`), collapses single-character separator runs (`a.n.j.i.n.g`, `k o n t o l`, `f*u*c*k`), collapses 3+ character elongations (`gobloook` -> `goblok` while preserving double-char words like `cook` and `class`), and matches custom or default blocked words on alphanumeric boundaries including Indonesian suffixes (`-nya`, `-mu`, `-ku`, `-lah`) for terms `>= 4` chars.
 
 ### `extractMessageText(m: proto.IMessage): string`
 Unwraps nested `editedMessage`, `protocolMessage.editedMessage`, `ephemeralMessage`, `viewOnce*`, `associatedChildMessage`, `deviceSentMessage`, `groupStatusMessage*`, and `documentWithCaptionMessage` containers via `normalizeMessageContent()`, extracting visible text or caption across text, image, video, PTV video note, document, button, and interactive payloads.
 
 ### `containsExternalLink(text: string): boolean`
-Bounds inspection to 4,000 characters and tests against non-backtracking URL / invite regex matching `http(s)://`, `www.`, `chat.whatsapp.com/`, `whatsapp.com/channel/`, `wa.me/`, and `t.me/`.
+Bounds inspection to 4,000 characters, applies non-ICU safe `NFKD` + invisible-character stripping (blocking zero-width/fullwidth URL bypasses), and tests against non-backtracking URL / invite regex matching `http(s)://`, `www.`, `chat.whatsapp.com/`, `whatsapp.com/channel/`, `wa.me/`, and `t.me/`.
 
 ### `handleGroupModeration(params: GroupModerationParams): Promise<{ deletedForAntiLink: boolean; deletedForAntiToxic: boolean }>`
 1. Returns `{ deletedForAntiLink: false, deletedForAntiToxic: false }` immediately unless the chat is a group (`@g.us`), non-`fromMe`, `groupSettings.botEnabled === true`, and at least one moderation flag is enabled.
