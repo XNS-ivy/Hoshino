@@ -22,7 +22,7 @@ export const BUILTIN_AI_PROVIDERS: readonly BuiltInProviderSpec[] = [
 		envVarName: "GEMINI_API_KEY",
 		requiresApiKey: true,
 		defaultPriority: 10,
-		defaultModel: "gemini-2.5-flash",
+		defaultModel: "gemini-3.5-flash-lite",
 		supportsVision: true,
 		supportsAudio: true,
 	},

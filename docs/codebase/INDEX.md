@@ -153,7 +153,7 @@ updated: 2027-01-01
 - [[codebase/Hoshino-Backend/src/modules/baileys/utils/stickerMediaHelper.ts|Hoshino-Backend/src/modules/baileys/utils/stickerMediaHelper.ts]] — 672 lines, 14 symbols
 - [[codebase/Hoshino-Backend/src/modules/baileys/utils/waVersion.ts|Hoshino-Backend/src/modules/baileys/utils/waVersion.ts]] — 201 lines, 8 symbols
 - [[codebase/Hoshino-Backend/src/repositories/agent.repository.ts|Hoshino-Backend/src/repositories/agent.repository.ts]] — 440 lines, 9 symbols
-- [[codebase/Hoshino-Backend/src/repositories/aiConfig.repository.ts|Hoshino-Backend/src/repositories/aiConfig.repository.ts]] — 469 lines, 12 symbols
+- [[codebase/Hoshino-Backend/src/repositories/aiConfig.repository.ts|Hoshino-Backend/src/repositories/aiConfig.repository.ts]] — 474 lines, 12 symbols
 - [[codebase/Hoshino-Backend/src/repositories/birthday.repository.ts|Hoshino-Backend/src/repositories/birthday.repository.ts]] — 240 lines, 7 symbols
 - [[codebase/Hoshino-Backend/src/repositories/command.repository.ts|Hoshino-Backend/src/repositories/command.repository.ts]] — 983 lines, 18 symbols
 - [[codebase/Hoshino-Backend/src/repositories/database.repository.ts|Hoshino-Backend/src/repositories/database.repository.ts]] — 487 lines, 12 symbols
@@ -174,7 +174,7 @@ updated: 2027-01-01
 - [[codebase/Hoshino-Backend/src/routes/messages.ts|Hoshino-Backend/src/routes/messages.ts]] — 667 lines, 3 symbols
 - [[codebase/Hoshino-Backend/src/routes/system.ts|Hoshino-Backend/src/routes/system.ts]] — 120 lines, 4 symbols
 - [[codebase/Hoshino-Backend/src/services/aiDiagnostics.ts|Hoshino-Backend/src/services/aiDiagnostics.ts]] — 504 lines, 7 symbols
-- [[codebase/Hoshino-Backend/src/services/aiRouter.ts|Hoshino-Backend/src/services/aiRouter.ts]] — 191 lines, 6 symbols
+- [[codebase/Hoshino-Backend/src/services/aiRouter.ts|Hoshino-Backend/src/services/aiRouter.ts]] — 220 lines, 6 symbols
 - [[codebase/Hoshino-Backend/src/services/analytics.ts|Hoshino-Backend/src/services/analytics.ts]] — 2027 lines, 32 symbols
 - [[codebase/Hoshino-Backend/src/services/birthdayClaimService.ts|Hoshino-Backend/src/services/birthdayClaimService.ts]] — 265 lines, 6 symbols
 - [[codebase/Hoshino-Backend/src/services/birthdayScheduler.ts|Hoshino-Backend/src/services/birthdayScheduler.ts]] — 363 lines, 9 symbols
@@ -195,7 +195,7 @@ updated: 2027-01-01
 - [[codebase/Hoshino-Backend/src/utils/birthdayBanner.ts|Hoshino-Backend/src/utils/birthdayBanner.ts]] — 328 lines, 7 symbols
 - [[codebase/Hoshino-Backend/src/utils/birthdayHelper.ts|Hoshino-Backend/src/utils/birthdayHelper.ts]] — 485 lines, 20 symbols
 - [[codebase/Hoshino-Backend/src/utils/cookies.ts|Hoshino-Backend/src/utils/cookies.ts]] — 618 lines, 19 symbols
-- [[codebase/Hoshino-Backend/src/utils/db.ts|Hoshino-Backend/src/utils/db.ts]] — 692 lines, 2 symbols
+- [[codebase/Hoshino-Backend/src/utils/db.ts|Hoshino-Backend/src/utils/db.ts]] — 708 lines, 2 symbols
 - [[codebase/Hoshino-Backend/src/utils/dbAdapter.ts|Hoshino-Backend/src/utils/dbAdapter.ts]] — 290 lines, 17 symbols
 - [[codebase/Hoshino-Backend/src/utils/expressions.ts|Hoshino-Backend/src/utils/expressions.ts]] — 977 lines, 21 symbols
 - [[codebase/Hoshino-Backend/src/utils/facebook.ts|Hoshino-Backend/src/utils/facebook.ts]] — 676 lines, 13 symbols
@@ -317,7 +317,7 @@ updated: 2027-01-01
 
 ## Backend Tests (28 files)
 
-- [[codebase/Hoshino-Backend/tests/aiProviders.test.ts|Hoshino-Backend/tests/aiProviders.test.ts]] — 122 lines, 4 symbols
+- [[codebase/Hoshino-Backend/tests/aiProviders.test.ts|Hoshino-Backend/tests/aiProviders.test.ts]] — 124 lines, 4 symbols
 - [[codebase/Hoshino-Backend/tests/aiUtilityCommands.test.ts|Hoshino-Backend/tests/aiUtilityCommands.test.ts]] — 68 lines, 2 symbols
 - [[codebase/Hoshino-Backend/tests/antiDelete.test.ts|Hoshino-Backend/tests/antiDelete.test.ts]] — 356 lines, 4 symbols
 - [[codebase/Hoshino-Backend/tests/autodeleteIdentitySafety.test.ts|Hoshino-Backend/tests/autodeleteIdentitySafety.test.ts]] — 381 lines, 2 symbols

@@ -215,11 +215,11 @@ interface GeminiModelSpec {
 
 const GEMINI_MODELS: GeminiModelSpec[] = [
 	{
-		name: "gemini-3-flash-preview",
+		name: "gemini-3.5-flash-lite",
 		maxOutputTokens: 16384,
 	},
 	{
-		name: "gemini-3.5-flash-lite",
+		name: "gemini-3-flash-preview",
 		maxOutputTokens: 16384,
 	},
 	{
@@ -410,7 +410,7 @@ async function callGemini(
 		},
 	]
 
-	const requestTimeoutMs = attachments?.length ? 20_000 : 7_000
+	const requestTimeoutMs = attachments?.length ? 20_000 : 12_000
 
 	let lastError: Error | null = null
 

@@ -7,6 +7,7 @@ import type {
 	AiCompletionResult,
 	AiProviderRecord,
 } from "@utils/aiProviders/types"
+import { isAndroidContainerMode } from "@utils/androidShim"
 import { resolveLocalLlmConfig } from "@utils/localLlm"
 import { logger } from "@utils/logger"
 
@@ -23,12 +24,15 @@ function isCoolingDown(key: string): boolean {
 }
 
 function markCooldown(key: string, errMsg: string): void {
-	const durationMs =
-		errMsg.includes("401") || errMsg.includes("403")
-			? 60_000
-			: errMsg.includes("429")
-				? 30_000
-				: 15_000
+	const durationMs = errMsg.includes("404")
+		? 15 * 60_000
+		: errMsg.includes("ECONNREFUSED") || errMsg.includes("Unable to connect")
+			? 5 * 60_000
+			: errMsg.includes("401") || errMsg.includes("403")
+				? 60_000
+				: errMsg.includes("429")
+					? 30_000
+					: 15_000
 	cooldownUntil.set(key, Date.now() + durationMs)
 }
 
@@ -111,6 +115,16 @@ export async function resolveCandidateChain(
 		if (capability === "vision" && !record.supportsVision) continue
 		if (capability === "audio" && !record.supportsAudio) continue
 
+		// Never auto-probe local loopback llama.cpp on VPS/desktop unless explicitly configured
+		if (
+			record.providerType === "local_llm" &&
+			!isAndroidContainerMode() &&
+			!process.env.LOCAL_LLM_URL?.trim() &&
+			!record.baseUrl?.trim()
+		) {
+			continue
+		}
+
 		const spec = getBuiltInProviderSpec(record.id)
 		const cred = aiConfigRepository.resolveCredential(record)
 		const requiresKey = spec?.requiresApiKey ?? false
@@ -131,6 +145,21 @@ export async function resolveCandidateChain(
 				model: record.fallbackModel,
 				apiKey: cred.apiKey,
 			})
+		}
+		if (record.providerType === "gemini") {
+			for (const fallbackId of [
+				"gemini-3.5-flash-lite",
+				"gemini-3-flash-preview",
+				"gemini-flash-latest",
+			]) {
+				if (fallbackId !== primaryModel && fallbackId !== record.fallbackModel) {
+					candidates.push({
+						record,
+						model: fallbackId,
+						apiKey: cred.apiKey,
+					})
+				}
+			}
 		}
 	}
 

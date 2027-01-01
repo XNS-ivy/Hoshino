@@ -1,3 +1,4 @@
+import { isAndroidContainerMode } from "@utils/androidShim"
 import { createConfiguredSqlClient } from "@utils/dbAdapter"
 import type { SQL as BunSqlType } from "bun"
 
@@ -679,6 +680,21 @@ export async function initAuthDatabase(): Promise<void> {
 				updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 			);
 		`
+
+		// Safe idempotent migration: replace deprecated Gemini 2.5 Flash default with active 3.5 Flash-Lite
+		await sql`
+			UPDATE public.ai_providers
+			SET selected_model = 'gemini-3.5-flash-lite', updated_at = CURRENT_TIMESTAMP
+			WHERE id = 'gemini' AND selected_model = 'gemini-2.5-flash';
+		`
+		// Disable unconfigured local_llm on non-Android servers without LOCAL_LLM_URL to prevent ECONNREFUSED spam
+		if (!isAndroidContainerMode() && !process.env.LOCAL_LLM_URL?.trim()) {
+			await sql`
+				UPDATE public.ai_providers
+				SET enabled = false, updated_at = CURRENT_TIMESTAMP
+				WHERE id = 'local_llm' AND base_url IS NULL AND enabled = true;
+			`
+		}
 
 		logger.system(
 			"/utils/db.ts",
