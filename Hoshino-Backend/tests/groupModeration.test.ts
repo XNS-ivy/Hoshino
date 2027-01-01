@@ -57,6 +57,10 @@ describe("Group Helper, Anti-Link & Anti-Toxic Utilities", () => {
 			true,
 		)
 		expect(containsExternalLink("Visit www.example.org/docs")).toBe(true)
+		expect(
+			containsExternalLink("Join h\u200Bttps://chat.whatsapp.com/ABC123"),
+		).toBe(true)
+		expect(containsExternalLink("Visit ｗｗｗ.example.org/docs")).toBe(true)
 		expect(containsExternalLink("Hello Sensei, how is Abydos today?")).toBe(
 			false,
 		)
@@ -69,12 +73,24 @@ describe("Group Helper, Anti-Link & Anti-Toxic Utilities", () => {
 		expect(containsToxicWord("gobloknya kebangetan")).toBe("goblok")
 		expect(containsToxicWord("an\u200Bjing\u200B banget")).toBe("anjing")
 		expect(containsToxicWord("tololmu keluar")).toBe("tolol")
+		expect(containsToxicWord("AnJiNg BANGET")).toBe("anjing")
+		expect(containsToxicWord("dasar 𝐀𝐧𝐣𝐢𝐧𝐠")).toBe("anjing")
+		expect(containsToxicWord("dasar ａnｊiｎg")).toBe("anjing")
+		expect(containsToxicWord("dasar 4nj1ng")).toBe("anjing")
+		expect(containsToxicWord("dasar g0bl0k")).toBe("goblok")
+		expect(containsToxicWord("dasar @njing")).toBe("anjing")
+		expect(containsToxicWord("what the f*u*c*k")).toBe("fuck")
+		expect(containsToxicWord("dasar a.n.j.i.n.g")).toBe("anjing")
+		expect(containsToxicWord("dasar k o n t o l")).toBe("kontol")
+		expect(containsToxicWord("dasar b-a-b-i")).toBe("babi")
+		expect(containsToxicWord("total $h!t")).toBe("shit")
 
 		// False-positive protection
 		expect(containsToxicWord("Hello class, check this asset please")).toBeNull()
 		expect(containsToxicWord("Mau makan roti coklat nanti")).toBeNull()
 		expect(containsToxicWord("Jalan ke pantai yuk")).toBeNull()
 		expect(containsToxicWord("Let him cook")).toBeNull()
+		expect(containsToxicWord("Price is $50 for 10 items")).toBeNull()
 	})
 
 	test("extractMessageText unwraps nested ephemeral, document, edited, PTV & interactive layers", () => {

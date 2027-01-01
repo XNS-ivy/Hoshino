@@ -432,8 +432,9 @@ export class CommandLoader {
 		// Layer 1b: Check Custom Agent / Group Prefix early for AFK awareness
 		const activePrefix = groupSettings?.customPrefix || "."
 		const defaultPrefixes = [activePrefix, ".", "!", "/", "#"]
+		const lowerBody = body.toLowerCase()
 		const matchedPrefix = body
-			? defaultPrefixes.find((p) => body.startsWith(p))
+			? defaultPrefixes.find((p) => lowerBody.startsWith(p.toLowerCase()))
 			: undefined
 		const candidateCmd = matchedPrefix
 			? (

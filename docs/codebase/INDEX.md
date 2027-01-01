@@ -11,7 +11,7 @@ updated: 2027-01-01
 > Sync after code edits via `bun run .agents/skills/code-search/scripts/search-code.ts --sync`.
 
 - **Total Files Indexed**: 340
-- **Total Symbols Indexed**: 1722
+- **Total Symbols Indexed**: 1725
 - **Vector Cache**: `docs/codebase/.cache/tfidf_vectors.json` *(gitignored)*
 
 ## Backend Source (195 files)
@@ -144,7 +144,7 @@ updated: 2027-01-01
 - [[codebase/Hoshino-Backend/src/modules/baileys/utils/chatConsoleHelper.ts|Hoshino-Backend/src/modules/baileys/utils/chatConsoleHelper.ts]] — 529 lines, 14 symbols
 - [[codebase/Hoshino-Backend/src/modules/baileys/utils/commandMenuPanel.ts|Hoshino-Backend/src/modules/baileys/utils/commandMenuPanel.ts]] — 591 lines, 21 symbols
 - [[codebase/Hoshino-Backend/src/modules/baileys/utils/groupHelper.ts|Hoshino-Backend/src/modules/baileys/utils/groupHelper.ts]] — 523 lines, 12 symbols
-- [[codebase/Hoshino-Backend/src/modules/baileys/utils/groupModeration.ts|Hoshino-Backend/src/modules/baileys/utils/groupModeration.ts]] — 301 lines, 9 symbols
+- [[codebase/Hoshino-Backend/src/modules/baileys/utils/groupModeration.ts|Hoshino-Backend/src/modules/baileys/utils/groupModeration.ts]] — 350 lines, 12 symbols
 - [[codebase/Hoshino-Backend/src/modules/baileys/utils/interactiveMessages.ts|Hoshino-Backend/src/modules/baileys/utils/interactiveMessages.ts]] — 1125 lines, 24 symbols
 - [[codebase/Hoshino-Backend/src/modules/baileys/utils/messageParser.ts|Hoshino-Backend/src/modules/baileys/utils/messageParser.ts]] — 485 lines, 3 symbols
 - [[codebase/Hoshino-Backend/src/modules/baileys/utils/progressMessage.ts|Hoshino-Backend/src/modules/baileys/utils/progressMessage.ts]] — 57 lines, 2 symbols
@@ -174,7 +174,7 @@ updated: 2027-01-01
 - [[codebase/Hoshino-Backend/src/services/analytics.ts|Hoshino-Backend/src/services/analytics.ts]] — 2027 lines, 32 symbols
 - [[codebase/Hoshino-Backend/src/services/birthdayClaimService.ts|Hoshino-Backend/src/services/birthdayClaimService.ts]] — 265 lines, 6 symbols
 - [[codebase/Hoshino-Backend/src/services/birthdayScheduler.ts|Hoshino-Backend/src/services/birthdayScheduler.ts]] — 363 lines, 9 symbols
-- [[codebase/Hoshino-Backend/src/services/commandLoader.ts|Hoshino-Backend/src/services/commandLoader.ts]] — 1260 lines, 7 symbols
+- [[codebase/Hoshino-Backend/src/services/commandLoader.ts|Hoshino-Backend/src/services/commandLoader.ts]] — 1261 lines, 7 symbols
 - [[codebase/Hoshino-Backend/src/services/contextBuilder.ts|Hoshino-Backend/src/services/contextBuilder.ts]] — 1270 lines, 14 symbols
 - [[codebase/Hoshino-Backend/src/services/crashlytics.ts|Hoshino-Backend/src/services/crashlytics.ts]] — 607 lines, 21 symbols
 - [[codebase/Hoshino-Backend/src/services/databaseMaintenance.ts|Hoshino-Backend/src/services/databaseMaintenance.ts]] — 118 lines, 6 symbols
@@ -318,7 +318,7 @@ updated: 2027-01-01
 - [[codebase/Hoshino-Backend/tests/downloaderAlbums.test.ts|Hoshino-Backend/tests/downloaderAlbums.test.ts]] — 643 lines, 1 symbols
 - [[codebase/Hoshino-Backend/tests/expressions.test.ts|Hoshino-Backend/tests/expressions.test.ts]] — 121 lines, 1 symbols
 - [[codebase/Hoshino-Backend/tests/fullThrottleAi.test.ts|Hoshino-Backend/tests/fullThrottleAi.test.ts]] — 293 lines, 4 symbols
-- [[codebase/Hoshino-Backend/tests/groupModeration.test.ts|Hoshino-Backend/tests/groupModeration.test.ts]] — 118 lines, 1 symbols
+- [[codebase/Hoshino-Backend/tests/groupModeration.test.ts|Hoshino-Backend/tests/groupModeration.test.ts]] — 134 lines, 1 symbols
 - [[codebase/Hoshino-Backend/tests/groupWarningsAndTopchat.test.ts|Hoshino-Backend/tests/groupWarningsAndTopchat.test.ts]] — 71 lines, 1 symbols
 - [[codebase/Hoshino-Backend/tests/interactiveMessages.test.ts|Hoshino-Backend/tests/interactiveMessages.test.ts]] — 369 lines, 1 symbols
 - [[codebase/Hoshino-Backend/tests/localLlmAndSystem.test.ts|Hoshino-Backend/tests/localLlmAndSystem.test.ts]] — 276 lines, 1 symbols
