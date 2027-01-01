@@ -698,6 +698,7 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 				aiReplyMode: t.Optional(
 					t.Nullable(t.Union([t.Literal("concise"), t.Literal("normal")])),
 				),
+				birthdayAnnounceEnabled: t.Optional(t.Boolean()),
 			}),
 		},
 	)
@@ -1305,6 +1306,7 @@ export const agentRoutes = new Elysia({ prefix: "/api/agents" })
 				bountyDropMultiplier: t.Optional(t.Number()),
 				bondXpMultiplier: t.Optional(t.Number()),
 				relationshipRewardPyroxenes: t.Optional(t.Integer()),
+				birthdayRewardPyroxenes: t.Optional(t.Integer({ minimum: 0 })),
 			}),
 		},
 	)

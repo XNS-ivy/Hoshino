@@ -500,6 +500,14 @@ export const GroupSettingsTab: React.FC<GroupSettingsTabProps> = ({
 													title:
 														"Enable Hoshino Full-Throttle AI mention/reply auto-reply (requires Agent master switch ON; auto-disables .ai/.hoshino with snapshot)",
 												},
+												{
+													key: "birthdayAnnounceEnabled" as const,
+													label: "Student Birthday",
+													checked: Boolean(group.birthdayAnnounceEnabled),
+													activeColor: "var(--color-primary-pink)",
+													title:
+														"Announce Blue Archive student birthdays at 06:00, 12:00 & 18:00 with Pyroxene claim buttons",
+												},
 											].map((toggle) => (
 												<label
 													key={toggle.key}

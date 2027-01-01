@@ -48,6 +48,7 @@ export interface GroupSettings {
 	aiAutoReplyEnabled?: boolean
 	aiReplyMode?: "concise" | "normal" | null
 	aiDisabledCmdSnapshot?: AiCmdSnapshot | null
+	birthdayAnnounceEnabled?: boolean
 	customizedCommandsCount?: number
 }
 
@@ -429,7 +430,8 @@ export class CommandRepository {
 				cooldown_quota as "cooldownQuota",
 				COALESCE(ai_auto_reply_enabled, false) as "aiAutoReplyEnabled",
 				ai_reply_mode as "aiReplyMode",
-				ai_disabled_cmd_snapshot as "aiDisabledCmdSnapshot"
+				ai_disabled_cmd_snapshot as "aiDisabledCmdSnapshot",
+				COALESCE(birthday_announce_enabled, false) as "birthdayAnnounceEnabled"
 			FROM public.agent_group_settings
 			WHERE agent_id = ${agentId} AND jid = ${groupJid}
 		`
@@ -453,6 +455,7 @@ export class CommandRepository {
 				aiAutoReplyEnabled: false,
 				aiReplyMode: null,
 				aiDisabledCmdSnapshot: null,
+				birthdayAnnounceEnabled: false,
 			}
 		}
 		return rows[0] as unknown as GroupSettings
@@ -490,6 +493,7 @@ export class CommandRepository {
 				COALESCE(s.ai_auto_reply_enabled, false) as "aiAutoReplyEnabled",
 				s.ai_reply_mode as "aiReplyMode",
 				s.ai_disabled_cmd_snapshot as "aiDisabledCmdSnapshot",
+				COALESCE(s.birthday_announce_enabled, false) as "birthdayAnnounceEnabled",
 				COALESCE((
 					SELECT COUNT(*)::int
 					FROM public.agent_group_commands gc
@@ -567,6 +571,10 @@ export class CommandRepository {
 					? settings.aiReplyMode
 					: null
 				: (current.aiReplyMode ?? null)
+		const birthdayAnnounceEnabled =
+			settings.birthdayAnnounceEnabled !== undefined
+				? settings.birthdayAnnounceEnabled
+				: (current.birthdayAnnounceEnabled ?? false)
 
 		await sql`
 			INSERT INTO public.agent_group_settings (
@@ -574,14 +582,14 @@ export class CommandRepository {
 				anti_link_enabled, anti_toxic_enabled, anti_delete_enabled, toxic_words,
 				welcome_template, goodbye_template, custom_prefix,
 				cooldown_enabled, cooldown_window_minutes, cooldown_quota,
-				ai_auto_reply_enabled, ai_reply_mode, updated_at
+				ai_auto_reply_enabled, ai_reply_mode, birthday_announce_enabled, updated_at
 			)
 			VALUES (
 				${agentId}, ${groupJid}, ${botEnabled}, ${welcomeEnabled}, ${goodbyeEnabled},
 				${antiLinkEnabled}, ${antiToxicEnabled}, ${antiDeleteEnabled}, ${toxicWordsLiteral}::text[],
 				${welcomeTemplate}, ${goodbyeTemplate}, ${customPrefix},
 				${cooldownEnabled}, ${cooldownWindowMinutes ?? null}, ${cooldownQuota ?? null},
-				${aiAutoReplyEnabled}, ${aiReplyMode}, CURRENT_TIMESTAMP
+				${aiAutoReplyEnabled}, ${aiReplyMode}, ${birthdayAnnounceEnabled}, CURRENT_TIMESTAMP
 			)
 			ON CONFLICT (agent_id, jid)
 			DO UPDATE SET
@@ -600,6 +608,7 @@ export class CommandRepository {
 				cooldown_quota = EXCLUDED.cooldown_quota,
 				ai_auto_reply_enabled = EXCLUDED.ai_auto_reply_enabled,
 				ai_reply_mode = EXCLUDED.ai_reply_mode,
+				birthday_announce_enabled = EXCLUDED.birthday_announce_enabled,
 				updated_at = CURRENT_TIMESTAMP;
 		`
 
@@ -622,6 +631,7 @@ export class CommandRepository {
 			aiAutoReplyEnabled,
 			aiReplyMode,
 			aiDisabledCmdSnapshot: current.aiDisabledCmdSnapshot ?? null,
+			birthdayAnnounceEnabled,
 		}
 	}
 

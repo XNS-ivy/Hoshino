@@ -1,6 +1,6 @@
 ---
 tags: [codebase-mirror, auto-generated, frontend-source]
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # `Hoshino-Frontend/src/components/ui/SharpButton.tsx`

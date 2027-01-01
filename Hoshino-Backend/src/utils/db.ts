@@ -226,6 +226,7 @@ export async function initAuthDatabase(): Promise<void> {
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS ai_auto_reply_enabled BOOLEAN DEFAULT false;`
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS ai_reply_mode VARCHAR(16);`
 		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS ai_disabled_cmd_snapshot JSONB;`
+		await sql`ALTER TABLE public.agent_group_settings ADD COLUMN IF NOT EXISTS birthday_announce_enabled BOOLEAN DEFAULT false;`
 
 		// 13. Create public.agent_command_toggles table
 		await sql`
@@ -406,10 +407,12 @@ export async function initAuthDatabase(): Promise<void> {
 				bounty_drop_multiplier NUMERIC(4,2) DEFAULT 1.00,
 				bond_xp_multiplier NUMERIC(4,2) DEFAULT 1.00,
 				relationship_reward_pyroxenes INT DEFAULT 20,
+				birthday_reward_pyroxenes INT DEFAULT 600,
 				created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 				updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 			);
 		`
+		await sql`ALTER TABLE public.agent_bluearchive_settings ADD COLUMN IF NOT EXISTS birthday_reward_pyroxenes INT DEFAULT 600;`
 
 		// 20. Create Crashlytics tables (self-hosted crash grouping & telemetry)
 		await sql`
@@ -603,6 +606,37 @@ export async function initAuthDatabase(): Promise<void> {
 				PRIMARY KEY (agent_id, user_jid, day_key)
 			);
 		`
+
+		// 28. Create public.student_birthday_announcements table (Prevents duplicate slot broadcasts across restarts)
+		await sql`
+			CREATE TABLE IF NOT EXISTS public.student_birthday_announcements (
+				agent_id VARCHAR(255) NOT NULL,
+				group_jid VARCHAR(255) NOT NULL,
+				day_key VARCHAR(10) NOT NULL,
+				slot_hour INT NOT NULL,
+				character_keys TEXT[] NOT NULL DEFAULT '{}',
+				message_id VARCHAR(255),
+				sent_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+				PRIMARY KEY (agent_id, group_jid, day_key, slot_hour)
+			);
+		`
+
+		// 29. Create public.student_birthday_claims table (Atomic 1x/day claim per user per birthday student across all slots/groups)
+		await sql`
+			CREATE TABLE IF NOT EXISTS public.student_birthday_claims (
+				agent_id VARCHAR(255) NOT NULL,
+				user_jid VARCHAR(255) NOT NULL,
+				character_key VARCHAR(128) NOT NULL,
+				day_key VARCHAR(10) NOT NULL,
+				group_jid VARCHAR(255),
+				matched_student_id INT,
+				reward_pyroxenes INT NOT NULL,
+				claim_source VARCHAR(16) NOT NULL,
+				claimed_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+				PRIMARY KEY (agent_id, user_jid, character_key, day_key)
+			);
+		`
+		await sql`CREATE INDEX IF NOT EXISTS idx_birthday_claims_day ON public.student_birthday_claims(agent_id, day_key, character_key);`
 
 		logger.system(
 			"/utils/db.ts",

@@ -53,6 +53,7 @@ const DEFAULT_SETTINGS: AgentBlueArchiveSettings = {
 	bountyDropMultiplier: 1.0,
 	bondXpMultiplier: 1.0,
 	relationshipRewardPyroxenes: 20,
+	birthdayRewardPyroxenes: 600,
 }
 
 const GACHA_FIELDS: NumericFieldConfig[] = [
@@ -217,6 +218,13 @@ const PROGRESSION_FIELDS: NumericFieldConfig[] = [
 		hint: "Default: 20 Pyroxenes",
 		min: 0,
 		fallback: 0,
+	},
+	{
+		key: "birthdayRewardPyroxenes",
+		label: "Student Birthday Pyroxenes",
+		hint: "Default: 600 Pyroxenes (half of 10x pull, 1×/student/day)",
+		min: 0,
+		fallback: 600,
 	},
 ]
 

@@ -249,6 +249,7 @@ export interface AgentBlueArchiveSettings {
 	bountyDropMultiplier: number
 	bondXpMultiplier: number
 	relationshipRewardPyroxenes: number
+	birthdayRewardPyroxenes?: number
 	createdAt?: string
 	updatedAt?: string
 }

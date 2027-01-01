@@ -10,6 +10,7 @@ import { databaseRoutes } from "@routes/database"
 import { messageRoutes } from "@routes/messages"
 import { registerShutdownHandler, systemRoutes } from "@routes/system"
 import { analytics } from "@services/analytics"
+import { birthdayScheduler } from "@services/birthdayScheduler"
 import { crashlytics } from "@services/crashlytics"
 import { databaseMaintenance } from "@services/databaseMaintenance"
 import { reminderScheduler } from "@services/reminderScheduler"
@@ -214,6 +215,7 @@ async function performGracefulShutdown(): Promise<void> {
 	}, 5000)
 	forceExitTimer.unref?.()
 
+	birthdayScheduler.stop()
 	reminderScheduler.stop()
 	databaseMaintenance.stop()
 	try {
@@ -252,9 +254,10 @@ socketManager
 			"/index.ts",
 			`Hoshino Backend running at http://${app.server?.hostname}:${app.server?.port}`,
 		)
-		// Start automated database pruning and reminder delivery loops
+		// Start automated database pruning, reminder, and student birthday loops
 		databaseMaintenance.start()
 		reminderScheduler.start()
+		birthdayScheduler.start()
 		await socketManager.bootAllAgents()
 	})
 	.catch((err) => {
