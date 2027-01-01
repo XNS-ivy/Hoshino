@@ -65,6 +65,8 @@ describe("AI provider catalog & SSRF guard", () => {
 		expect(ids).toContain("groq")
 		expect(ids).toContain("deepseek")
 		expect(ids).toContain("local_llm")
+		const gemini = BUILTIN_AI_PROVIDERS.find((p) => p.id === "gemini")
+		expect(gemini?.defaultModel).toBe("gemini-3.5-flash-lite")
 	})
 
 	test("infers vision, audio, and reasoning capabilities from model IDs", () => {

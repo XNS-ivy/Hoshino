@@ -11,6 +11,7 @@ import type {
 	AiRoutingSettings,
 	AiTestStatus,
 } from "@utils/aiProviders/types"
+import { isAndroidContainerMode } from "@utils/androidShim"
 import { sql } from "@utils/db"
 import { decryptSecret, encryptSecret, maskApiKey } from "@utils/secretBox"
 
@@ -190,7 +191,11 @@ export class AiConfigRepository {
 					baseUrl: null,
 					encryptedApiKey: null,
 					keyHint: null,
-					enabled: true,
+					enabled:
+						spec.providerType === "local_llm"
+							? isAndroidContainerMode() ||
+								Boolean(process.env.LOCAL_LLM_URL?.trim())
+							: true,
 					priority: spec.defaultPriority,
 					selectedModel: spec.defaultModel,
 					fallbackModel: null,
